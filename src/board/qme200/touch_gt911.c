@@ -88,6 +88,13 @@ static void make_info(const uint8_t id[4])
 
 void touch_init(void)
 {
+#if WAVEOD_QME100
+    /* no touch panel: GPIO3[4] / GPIO3[5] are the shift register's load and latch there (shift_reg.c) */
+    struct fmt f;
+    fmt_init(&f, t.info, sizeof t.info);
+    fmt_str(&f, "no touch panel (QME-100)");
+    return;
+#endif
     gpio_init(RST_GPIO, RST_PIN, 1, 0);
     time_delay_ms(1);
     gpio_write(RST_GPIO, RST_PIN, 1);

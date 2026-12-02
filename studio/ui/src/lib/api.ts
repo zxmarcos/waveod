@@ -15,6 +15,9 @@ export interface Backend {
   setLanguage(code: string): Promise<void>;
   status(): Promise<LinkStatus>;
   retry(): Promise<void>;
+  // several pedals plugged in: which one; and the model of a port (null: back to the suggestion)
+  selectDevice(name: string): Promise<void>;
+  setModel(name: string, model: string | null): Promise<void>;
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -93,6 +96,8 @@ interface PyApi {
   set_language(code: string): Promise<null>;
   status(): Promise<LinkStatus>;
   retry(): Promise<null>;
+  select_device(name: string): Promise<null>;
+  set_model(name: string, model: string | null): Promise<null>;
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -177,6 +182,8 @@ class PyBackend implements Backend {
   async setLanguage(code: string) { await this.api.set_language(code); }
   status() { return this.api.status(); }
   async retry() { await this.api.retry(); }
+  async selectDevice(name: string) { await this.api.select_device(name); }
+  async setModel(name: string, model: string | null) { await this.api.set_model(name, model); }
   hello() { return this.api.hello(); }
   rig() { return this.api.rig(); }
   block(slot: number) { return this.api.block(slot); }

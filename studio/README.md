@@ -5,18 +5,27 @@ The PC app of the waveod firmware (QME-200 / Sonicake Matribox II Pro). It talks
 what the original PC editor knows.
 
 Self-contained: Python 3.10+ and its standard library only (Tkinter; USB MIDI through the Windows multimedia API
-with ctypes, or CoreMIDI on macOS). Releases bring it as an app for Windows and for macOS (`tools/package_studio.py`). The new interface (`--web`, below) adds pywebview. The visual kit, the USB MIDI transport and the firmware updater started as copies of Matribox
+with ctypes, or CoreMIDI on macOS); the repository's uv environment (`uv sync` at the root) has it and pywebview. Releases bring it as an app for Windows and for macOS (`tools/package_studio.py`). The new interface (`--web`, below) adds pywebview. The visual kit, the USB MIDI transport and the firmware updater started as copies of Matribox
 Studio's (MIT licence) and live in `waveod_studio/ui` and `waveod_studio/usb`; the IBM Plex fonts are under the
 SIL Open Font License (`waveod_studio/fonts/OFL.txt`).
 
 ## Running
 
-    pip install -e studio            # from the repository root, or: cd studio && python -m waveod_studio
-    python -m waveod_studio          # the app
+    uv sync                          # from the repository root: waveod Studio (editable) and pywebview in .venv
+    uv run python -m waveod_studio   # the app (or activate .venv and run python -m waveod_studio)
     python -m waveod_studio --emu out/QME-200_waveod.bin     # the firmware in the emulator (tools/emu.py), no pedal
     python -m waveod_studio --emu FW.bin --select 0 --controls 12 --shot c.png   # screenshot of the controls editor
 
 Close the original editor first: the MIDI port is exclusive. The app opens it only while an operation runs.
+
+**Which pedal, which model.** Every MIDI port that looks like the pedal's is a device: the Matribox II Pro
+(QME-200) and the Matribox II (QME-100) can be plugged in together, and the status bar's model menu switches
+between them (the pick is kept for the next start). The model shown is a suggestion (`waveod_studio/models.py`):
+what a waveod firmware reports about its board (protocol 16), else what the port's name says ("Matribox II PRO"
+is a QME-200, "Matribox II" a QME-100); the same menu corrects it, per port. The model decides which update files
+the Studio accepts: a file for the other model is refused, and the QME-100's (HTFW) are read but not written
+(`../docs/qme100.md`); the updater also stops before writing anything when the bootloader that answers names
+another device.
 
 Command line, without the window: `python -m waveod_studio info | list | backup F | restore F | dump F [--all] |
 latency [L|R|SEND|PRESET]`.
@@ -167,15 +176,15 @@ on the pedal, rename (F2), empty. A MIDI file comes in through a preview of what
 again when the kick / snare kit or the ending (loop or once) changes, with what was left out; nothing is written
 before "Gravar".
 
-    waveod-studio-web.bat                          # all of the below: finds Python 3.10+, installs pywebview,
-                                                   # builds the page when it changed, opens the window
+    waveod-studio-web.bat                          # all of the below: uv sync (Python and pywebview), builds
+                                                   # the page when it changed, opens the window
     waveod-studio-web-emu.bat                      # the same on the emulated pedal (out/QME-200_waveod_grid.bin)
     python ..\tools\buildfw.py                     # that firmware from the last commit, with its ELF beside it
                                                    # (out/QME-200_waveod_grid.elf: the emulator runs the ELF next to
                                                    # the .bin, so the pair always matches; it is also the update
                                                    # file for the pedal)
 
-    pip install pywebview                          # once (or: pip install -e studio[web])
+    uv sync                                        # once, from the repository root (pywebview comes with it)
     cd studio/ui && npm install && npm run build   # once, and after changing the page (Node 20+)
     python -m waveod_studio --web                  # the pedal on USB (waveod with protocol 8; 9 for Global)
     python -m waveod_studio --web --emu out/QME-200_waveod.bin     # the firmware in the emulator

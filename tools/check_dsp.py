@@ -13,7 +13,7 @@ the factory settings to extreme ones) go through waveod's code with `waveod-test
   - global EQ coefficients: waveod's own design against the original's, relative difference. The math
     libraries round sin / cos / pow differently, so these are close but not equal, and resonant low bands turn
     that into small output differences (printed, not judged).
-Needs the 'unicorn' package (PYTHONPATH) and the host build (tools/wvbuild.py).
+Needs the 'unicorn' package (uv sync: pyproject.toml's tools group) and the host build (tools/wvbuild.py).
 """
 import argparse
 import math

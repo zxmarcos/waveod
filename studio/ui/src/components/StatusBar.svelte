@@ -3,6 +3,7 @@
   // is reached and the editor protocol it speaks.
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import { studio } from '../lib/store.svelte';
+  import ModelMenu from './ModelMenu.svelte';
 
   const l = $derived(studio.link);
   const PHASES: Record<string, MsgKey> = {
@@ -23,6 +24,7 @@
   <span class="item main" class:ok={tone === 'ok'} class:bad={tone === 'bad'} class:look={tone === 'look'}>
     <span class="dot"></span>{state}
   </span>
+  <ModelMenu />
   {#if connected && l}
     <span class="item">{t('status.firmware', { version: l.version })}</span>
     {#if l.transport === 'usb'}<span class="item">USB</span>{/if}
@@ -44,7 +46,7 @@
     white-space: nowrap;
     overflow: hidden;
   }
-  .item { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-left: 1px solid var(--line); }
+  .item, .status :global(.item) { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-left: 1px solid var(--line); }
   .item:first-child { padding-left: 0; border-left: 0; }
   .main { color: var(--text); }
   .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }

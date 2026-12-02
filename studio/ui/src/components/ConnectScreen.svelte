@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import ModelMenu from './ModelMenu.svelte';
   import { studio } from '../lib/store.svelte';
   import { pedal } from '../lib/pedal.svelte';
   import { t, type MsgKey } from '../lib/i18n.svelte';
@@ -81,6 +82,12 @@
       <p class="lead">{t('connect.updating_lead')}</p>
     {:else if phase === 'failed'}
       <p class="lead">{s?.message}</p>
+    {/if}
+
+    {#if s?.devices?.length && !loading && phase !== 'updating'}
+      <div class="found" title={t('connect.found_model', { port: s.device ?? '', model: s.model || t('model.unknown') })}>
+        <span class="pick"><ModelMenu /></span>
+      </div>
     {/if}
 
     {#if !loading && phase !== 'failed' && phase !== 'updating'}
@@ -185,6 +192,12 @@
   }
   .fw:hover { background: #f7c169; }
   .foot { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .found {
+    display: flex; align-items: center; justify-content: center; gap: 10px; margin: -6px auto 18px; max-width: 480px;
+    font: 500 12.5px var(--f-value); color: var(--label);
+  }
+  .pick { display: flex; height: 30px; border: 1px solid var(--border-off); border-radius: var(--r-sm); white-space: nowrap; }
+  .pick :global(.item) { padding: 0 12px; display: flex; align-items: center; gap: 8px; }
   .mono { font: 500 12px var(--f-value); color: var(--dim); }
   .foot button {
     height: 34px;

@@ -12,7 +12,11 @@ static uint32_t core_hz, boot_hz;
 
 const char *plat_name(void)
 {
+#if WAVEOD_QME100
+    return "QME-100";
+#else
     return "QME-200";
+#endif
 }
 
 uint32_t plat_core_hz(void)
@@ -52,7 +56,10 @@ void plat_init(void)
 #endif
     pins_init();
     gpio_write(GPIO2, 22, 1);                   /* analog section enable: without it the inputs read silence */
-    shift_reg_xfer(shift_boot_v122, 0);         /* virtual pin 27 stays 0 until the audio is up */
+    {
+        static const uint8_t boot[SHIFT_OUT];   /* all 0: virtual pin 27 (QME-100: 0x3B) stays 0 until the audio is up */
+        shift_reg_xfer(boot, 0);
+    }
     time_delay_ms(10);
     controls_init();
     lcd_init();

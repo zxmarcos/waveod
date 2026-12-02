@@ -280,3 +280,30 @@ the rig, the screens' state, the tuner and the preset store's work buffers. The 
 - The models screen and the edit screen in the simulator (VOL › Utility › Stereo Util, "0.0 dB", "Center",
   "100%", "Normal", "Stereo"); the Studio's Efeitos tab against the emulated pedal.
 - Not on the pedal yet: see docs/verification.md, "Effect blocks on the pedal".
+
+## Pitch Shift (FX › Pitch)
+
+`blocks/pitch_shift.c`, a module like the other own effects: the guitar transposed by a fixed interval or swept by
+an expression pedal, chords included. A delay line is read at 2^(s / 12); before the read head runs into the write
+head (shifting up) or falls too far behind (down), it jumps by a whole number of the signal's periods, chosen where
+the signal matches itself best (normalised cross-correlation on an 8x decimated copy, then sample by sample around
+the best), over a raised-cosine crossfade. Jumps up to 54 ms let a chord find a place where all its notes line up.
+
+Knobs: Shift and Toe Shift (-24 .. +24 semitones at Pedal 0 and 100), Pedal (link an expression pedal: a whammy; a
+footswitch link: a momentary shift), Glide (0 .. 200 ms), Fine (-50 .. +50 cents), Mix (0 dry .. 50 both .. 100
+shifted), Level (-12 .. +12 dB). At unison the dry guitar takes over (no delay, no colour).
+
+Measured on synthetic notes and a four-note chord (110 to 440 Hz; delay = onset to half level; cleanliness = the
+shifted partials' energy against everything else, single note / chord):
+
+| | delay | single note | chord |
+|---|---|---|---|
+| +12 | 4-9 ms | 57 dB | 32 dB |
+| +7 | 4-6 ms | 58 dB | 32 dB |
+| -2 | 4-8 ms | 46 dB | 32 dB |
+| -12 | 24-30 ms | 47 dB | 36 dB |
+| the stock Pitch, +12 / -12 / -2 | 25-55 ms | 16 / 30 / 46 dB | 8 / 21 / 41 dB |
+
+The search runs once per splice (every few hundred to few thousand samples): about 30 k multiply-adds on the
+decimated copy and 12 k around the best, on top of some 60 instructions a sample. Not measured on a pedal yet.
+

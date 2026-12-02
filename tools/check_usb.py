@@ -6,7 +6,7 @@ Boots the firmware in tools/emu.py, whose ChipIdea model runs the real driver (b
 plays the host: bus reset, descriptors (checked against the original's identity and layout), address,
 configuration, the UAC2 clock / feature unit requests, both streams at 24 bits (recording packet sizes and
 contents, playback reaching the converters through the monitor and re-amp paths), and the MIDI endpoints.
-Needs the 'unicorn' package (PYTHONPATH).
+Needs the 'unicorn' package (uv sync: pyproject.toml's tools group).
 """
 import argparse
 import math

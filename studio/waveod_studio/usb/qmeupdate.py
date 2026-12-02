@@ -80,16 +80,72 @@ class FirmwareError(ValueError):
     pass
 
 
+def crc16_modbus(data):
+    """CRC-16/MODBUS (poly 0xA001 reflected, init 0xFFFF): the QME-100's HTFW checks"""
+    c = 0xFFFF
+    for b in data:
+        c ^= b
+        for _ in range(8):
+            c = (c >> 1) ^ 0xA001 if c & 1 else c >> 1
+    return c
+
+
+class HtfwImage:
+    """a QME-100 (Matribox II) update file, HTFW: read and checked only. Its updater protocol is not this module's
+    (the QME-200's), so the Studio never sends one; the QME-100's own tool installs it.
+
+        0x00 "HTFW"   0x04 u16 CRC-16/MODBUS (big-endian) of everything from 0x06   0x08 u32 file size
+        0x0C device name ("QME-100")   0x1C 'V', major, minor, patch   0x24 u32 size after the header
+        0x38 4 x {u16 CRC of the section (big-endian), u8, u8 type, u32 flash address, u32 offset, u32 size}
+        0x78 the sections"""
+    FORMAT = 'HTFW'
+
+    def __init__(self, data, path=''):
+        data = bytes(data)
+        self.path, self.raw = path, data
+        if len(data) < 0x78 or data[:4] != b'HTFW':
+            raise FirmwareError(tr('py.fw_no_header'))
+        self.device = data[0x0C:0x1C].split(b'\0')[0].decode('latin-1')
+        if struct.unpack_from('<I', data, 8)[0] != len(data):
+            raise FirmwareError(tr('py.fw_size', size=struct.unpack_from('<I', data, 8)[0], have=len(data)))
+        if struct.unpack_from('>H', data, 4)[0] != crc16_modbus(data[6:]):
+            raise FirmwareError(tr('py.fw_checksum'))
+        self.version = 'V%d.%d.%d' % (data[0x1D], data[0x1E], data[0x1F])
+        self.flash, self.sections = {}, {}
+        for k in range(4):
+            crc, _, kind, flash, off, size = struct.unpack_from('<HBBIII', data, 0x38 + 16 * k)
+            body = data[0x78 + off:0x78 + off + size]
+            if len(body) != size or struct.unpack('>H', struct.pack('<H', crc))[0] != crc16_modbus(body):
+                raise FirmwareError(tr('py.fw_section', section=k))
+            self.sections[k], self.flash[k] = body, flash
+
+    def describe(self):
+        out = ['%s  %s %s, %s' % (os.path.basename(self.path) or 'firmware', self.device, self.version,
+                                   fmt_size(len(self.raw)))]
+        for k, body in self.sections.items():
+            out.append('  section %d at %#08x  %s' % (k, self.flash[k], fmt_size(len(body))))
+        return '\n'.join(out)
+
+
+def load_any(path):
+    """an update file of either pedal: Image (QME-200, FRMW) or HtfwImage (QME-100, HTFW)"""
+    with open(path, 'rb') as f:
+        data = f.read()
+    return HtfwImage(data, path) if data[:4] == b'HTFW' else Image(data, path)
+
+
 class Image:
     """a QME-200 .bin as the editor reads it (isDeviceFirmware + isValidFirmwareFile + the section table)"""
+    FORMAT = 'FRMW'
 
     def __init__(self, data, path=''):
         data = bytes(data)
         self.path = path
         if len(data) < 0x60 or data[:4] != b'FRMW':
             raise FirmwareError(tr('py.fw_no_header'))
+        self.device = data[16:32].split(b'\0')[0].decode('latin-1')
         if data[16:23] != DEVICE:
-            raise FirmwareError(tr('py.fw_other_device', device=repr(data[16:32].split(b'\0')[0].decode('latin-1'))))
+            raise FirmwareError(tr('py.fw_other_device', device=repr(self.device)))
         n = struct.unpack_from('<I', data, 4)[0]
         if n > len(data) - 0x30:
             raise FirmwareError(tr('py.fw_size', size=n, have=len(data) - 0x30))
@@ -232,6 +288,10 @@ class Updater:
                 return
             text = lambda b: b.split(b'\0')[0].decode('latin-1', 'replace')
             self.device = dict(name=text(m[4:0x14]), version=text(m[0x14:0x24]), raw=m)    # "QME-200", "V1.0.0"
+            want = getattr(self.img, 'device', DEVICE.decode())
+            if self.device['name'] and self.device['name'] != want:
+                # another pedal's bootloader answered (two pedals plugged in, a wrong pick): nothing is written
+                return self._fail(tr('py.up_other_device', device=self.device['name'], file=want))
             self.pkt = m[0x24] << 4 | m[0x25]
             if not self.pkt:
                 return self._fail(tr('py.up_packet_zero'))

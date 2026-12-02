@@ -185,7 +185,9 @@ class Pedal:
         sectors, used, free, live = struct.unpack_from('<4I', r, 12)
         return dict(protocol=proto, presets=presets, active=active, modified=bool(dirty),
                     store=dict(sectors=sectors, used=used, free=free, live=live),
-                    version=r[28:52].split(b'\0')[0].decode('latin-1'))
+                    version=r[28:52].split(b'\0')[0].decode('latin-1'),
+                    # protocol 16: the board (the pedal's model); older firmware: only the QME-200 existed
+                    board=r[52:68].split(b'\0')[0].decode('latin-1') if len(r) >= 68 else 'QME-200')
 
     def flash_status(self):
         """the flash chip's JEDEC id, status registers 1-3 as the chip came up (`sr`) and as last read, after the

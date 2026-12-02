@@ -224,6 +224,10 @@ def _pick(names, want):
     if want is not None:
         if str(want).isdigit():
             return int(want)
+        # a port's own name first: "Matribox II" must not also find "Matribox II PRO" when both are plugged in
+        exact = [i for i, n in enumerate(names) if n.lower() == str(want).lower()]
+        if exact:
+            return exact[0]
         hits = [i for i, n in enumerate(names) if str(want).lower() in n.lower()]
     else:
         hits = [i for i, n in enumerate(names) if any(h in n.lower() for h in PORT_HINTS)]

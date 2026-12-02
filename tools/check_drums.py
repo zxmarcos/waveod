@@ -7,7 +7,7 @@ banks up from the application's own SDRAM image, FUN_00042534 queues a hit, FUN_
 16 voices into 64 int32. The same hits (random samples and velocities, now and then several in a block, more
 than 16 at once to fill the voices) go through waveod (`waveod-tests --drums-apply FW OPS OUT`, which takes
 the sounds from the same file the way tools/mkfw.py does). The blocks must be identical.
-Needs the 'unicorn' package (PYTHONPATH) and the host build (tools/wvbuild.py).
+Needs the 'unicorn' package (uv sync: pyproject.toml's tools group) and the host build (tools/wvbuild.py).
 """
 import argparse
 import os

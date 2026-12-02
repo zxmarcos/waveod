@@ -210,6 +210,9 @@ export interface FirmwareFile {
   version: string;
   size: number;
   sections: { name: string; size: number }[];
+  device?: string;          // the model the file is for ('QME-100', 'QME-200')
+  model?: string;           // the connected pedal's model as the Studio has it
+  problem?: string;         // why it must not be written into this pedal ('' when it may)
 }
 export interface UpdateDone { seconds: number; version: string; log: string }
 
@@ -289,6 +292,23 @@ export interface LinkStatus {
   name: string;
   version: string;
   protocol: number;
+  // which pedal (webapp.Api._models_status, waveod_studio/models.py): every port that looks like one, the one in
+  // use and its model, a suggestion the user may correct
+  devices?: DeviceInfo[];
+  device?: string;
+  model?: string;           // 'QME-100' | 'QME-200' | '' (unknown)
+  model_source?: ModelSource | '';
+  model_suggested?: string;
+  models?: { id: string; name: string }[];
+}
+
+/** where a model came from: the port's name, what the firmware reported, the user's choice */
+export type ModelSource = 'port' | 'firmware' | 'user';
+export interface DeviceInfo {
+  name: string;             // the MIDI port
+  model: string | null;
+  source: ModelSource | null;
+  suggested: string | null;
 }
 
 export interface Hello {

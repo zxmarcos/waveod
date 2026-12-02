@@ -24,5 +24,16 @@
   "studio.link.demo": "dimostrazione",
   "studio.status.aria": "Connessione",
   "studio.status.firmware": "firmware {version}",
-  "studio.status.protocol": "protocollo {n}"
+  "studio.status.protocol": "protocollo {n}",
+  "studio.model.hint": "Il modello è un suggerimento: clicca per correggerlo o scegliere un'altra pedaliera",
+  "studio.model.unknown": "modello sconosciuto",
+  "studio.model.from_port": "suggerito dal nome USB",
+  "studio.model.from_firmware": "indicato dal firmware",
+  "studio.model.from_user": "scelto da te",
+  "studio.model.count": "{n} pedaliere",
+  "studio.model.devices": "Pedaliere collegate",
+  "studio.model.title": "Modello di {port}",
+  "studio.model.auto": "Automatico (suggerito)",
+  "studio.model.note": "Trattata come {name}. Il modello decide quali file di firmware lo Studio accetta per questa pedaliera; se il suggerimento è sbagliato, scegli quello giusto.",
+  "studio.connect.found_model": "{port}: {model}"
 }

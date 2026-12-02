@@ -19,7 +19,7 @@
 <div class="veil" role="presentation" onclick={() => (pedal.fw = null)}></div>
 <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fw-title" tabindex="-1" onkeydown={key} use:take>
   <h3 id="fw-title">{t('fw.title')}</h3>
-  <p class="file"><Icon name="file" size={15} stroke={2} /> {f.file} · {f.version} · {mb(f.size)}</p>
+  <p class="file"><Icon name="file" size={15} stroke={2} /> {f.file} · {f.device ? f.device + ' · ' : ''}{f.version} · {mb(f.size)}</p>
   <ul class="secs">
     {#each f.sections as s (s.name)}<li><span>{s.name}</span><b>{mb(s.size)}</b></li>{/each}
   </ul>
@@ -29,13 +29,17 @@
     <li>{@html t('fw.note_keep')}</li>
     <li><b>{t('fw.note_power')}</b></li>
   </ul>
-  <label class="agree">
-    <input type="checkbox" bind:checked={pedal.agree} />
-    <span>{t('fw.agree')}</span>
-  </label>
+  {#if f.problem}
+    <p class="problem" role="alert">{f.problem}</p>
+  {:else}
+    <label class="agree">
+      <input type="checkbox" bind:checked={pedal.agree} />
+      <span>{t('fw.agree')}</span>
+    </label>
+  {/if}
   <footer>
     <button onclick={() => (pedal.fw = null)}>{t('common.cancel')}</button>
-    <button class="primary" disabled={!pedal.agree} onclick={() => pedal.update()}>{t('fw.write', { version: f.version })}</button>
+    <button class="primary" disabled={!pedal.agree || !!f.problem} onclick={() => pedal.update()}>{t('fw.write', { version: f.version })}</button>
   </footer>
 </div>
 
@@ -55,6 +59,10 @@
   .notes { margin: 0 0 14px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: var(--label); }
   .notes li { margin-bottom: 6px; }
   .notes b { color: #f6dcae; font-weight: 600; }
+  .problem {
+    margin: 0 0 16px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--error);
+    background: rgba(251, 88, 85, 0.08); font-size: 14px; line-height: 1.5;
+  }
   .agree { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px; font-size: 14px; cursor: pointer; }
   .agree input { margin-top: 3px; accent-color: var(--accent); }
   footer { display: flex; justify-content: flex-end; gap: 8px; }

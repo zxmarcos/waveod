@@ -24,5 +24,16 @@
   "studio.link.demo": "Demo",
   "studio.status.aria": "Verbindung",
   "studio.status.firmware": "Firmware {version}",
-  "studio.status.protocol": "Protokoll {n}"
+  "studio.status.protocol": "Protokoll {n}",
+  "studio.model.hint": "Das Modell ist ein Vorschlag: zum Korrigieren oder für ein anderes Gerät klicken",
+  "studio.model.unknown": "Modell unbekannt",
+  "studio.model.from_port": "vom USB-Namen vorgeschlagen",
+  "studio.model.from_firmware": "von der Firmware gemeldet",
+  "studio.model.from_user": "von dir gewählt",
+  "studio.model.count": "{n} Geräte",
+  "studio.model.devices": "Angeschlossene Geräte",
+  "studio.model.title": "Modell von {port}",
+  "studio.model.auto": "Automatisch (Vorschlag)",
+  "studio.model.note": "Behandelt als {name}. Das Modell bestimmt, welche Firmware-Dateien das Studio für dieses Gerät annimmt; ist der Vorschlag falsch, wähle das richtige.",
+  "studio.connect.found_model": "{port}: {model}"
 }

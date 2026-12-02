@@ -3,8 +3,19 @@
 /* The original's descriptors (V1.2.2, RAM image 0x202365CC..0x20236898), byte for byte: the same identity
    (VID 0x84EF, PID 0x0282) and interfaces keep the PC editor, the audio driver and the Studio working. */
 
+#if WAVEOD_QME100
+/* the QME-100's identity (V1.3.0: PID 0x0280, the names below), so the computer and waveod Studio tell it apart */
+#define PID_LO 0x80
+#define NAME "Matribox II"
+#define SERIAL "20230302"
+#else
+#define PID_LO 0x82
+#define NAME "Matribox II PRO"
+#define SERIAL "20240618"
+#endif
+
 const uint8_t usb_desc_device[18] = {
-    0x12, 0x01, 0x00, 0x02, 0xef, 0x02, 0x01, 0x40, 0xef, 0x84, 0x82, 0x02, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01,  /* device */
+    0x12, 0x01, 0x00, 0x02, 0xef, 0x02, 0x01, 0x40, 0xef, 0x84, PID_LO, 0x02, 0x01, 0x01, 0x01, 0x02, 0x03, 0x01,  /* device */
 };
 
 const uint8_t usb_desc_qualifier[10] = {
@@ -87,8 +98,7 @@ const uint8_t usb_desc_config_6x4[USB_DESC_CONFIG_6X4_LEN] = {
 };
 
 static const char *const strings[USB_STRINGS] = {
-    0, "Sonicake", "Matribox II PRO", "20240618", "Matribox II PRO HS Config", "Matribox II PRO Audio",
-    "Matribox II PRO MIDI",
+    0, "Sonicake", NAME, SERIAL, NAME " HS Config", NAME " Audio", NAME " MIDI",
 };
 
 int usb_desc_string(int index, uint8_t *out, int max)

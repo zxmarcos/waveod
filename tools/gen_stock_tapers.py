@@ -5,7 +5,7 @@
 The original's effects look their knobs up in 256-point tables (knob x 2.55), the same in every module that has one
 (TAPERS below; measured curves rounded to 4 decimals, not formulas). They are read from the first module of the
 library that has each, by the module's symbol (the others are checked to hold the same table), and written with the
-shortest decimals that give the same floats. Needs matribox-studio (pip install -e).
+shortest decimals that give the same floats. Needs matribox-studio (uv pip install -e PATH).
 """
 import os
 import struct

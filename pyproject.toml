@@ -1,0 +1,26 @@
+# The Python side of the repository, managed with uv (https://docs.astral.sh/uv/): one environment (.venv) and one
+# lock file (uv.lock) for the tools, waveod Studio and the release builds. The root is a virtual workspace: no package
+# of its own; waveod Studio (studio/) is its member.
+#
+#   uv sync                                   the tools' packages (numpy, unicorn) and waveod Studio, editable
+#   uv run python tools/emu.py FW.bin ...     any tool, in that environment
+#   uv run python -m waveod_studio --web      waveod Studio's new interface
+#   uv sync --group build --group release     + Ninja, PyInstaller and Pillow (what the release workflow uses)
+[dependency-groups]
+# tools/*.py: the emulator and the checks (unicorn), the generators (numpy)
+tools = ["numpy>=1.26", "unicorn>=2.1.1,<2.2"]
+# waveod Studio from studio/, editable, with the new interface's window (pywebview)
+studio = ["waveod-studio[web]"]
+# CMake's generator for the firmware and the PC builds
+build = ["ninja>=1.11"]
+# tools/package_studio.py: the app without Python (PyInstaller; Pillow turns the icon into .icns on macOS)
+release = ["pyinstaller==6.22.3", "pywebview==6.2.1", "pillow>=10"]
+
+[tool.uv]
+default-groups = ["tools", "studio"]
+
+[tool.uv.workspace]
+members = ["studio"]
+
+[tool.uv.sources]
+waveod-studio = { workspace = true }

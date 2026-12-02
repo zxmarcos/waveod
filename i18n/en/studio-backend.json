@@ -63,7 +63,7 @@
   "studio.py.arg_port": "the pedal's MIDI port (default: its own)",
   "studio.py.arg_dev": "the page from Vite's server (npm run dev), with reload",
   "studio.py.arg_debug": "developer tools in the window",
-  "studio.py.need_pywebview": "The new interface needs pywebview: pip install pywebview",
+  "studio.py.need_pywebview": "The new interface needs pywebview: uv sync (or uv pip install pywebview)",
   "studio.py.page_missing": "The page was not built: cd studio/ui && npm install && npm run build",
   "studio.py.cancelled": "cancelled",
   "studio.py.empty": "empty",
@@ -289,5 +289,10 @@
   "studio.py.cli_slot_written": "slot {n} written",
   "studio.py.cli_restored": "{n} presets written",
   "studio.py.cli_lat_result": "{mean} samples = {ms} ms ({runs} runs from {min} to {max}, similarity {match}%{level})",
-  "studio.py.cli_lat_parts": "buffers {buffers} samples + converters {conv} samples ({ms} ms)"
+  "studio.py.cli_lat_parts": "buffers {buffers} samples + converters {conv} samples ({ms} ms)",
+  "studio.py.link_switching": "Switching to the pedal you picked.",
+  "studio.py.up_other_device": "The bootloader that answered is a {device}'s, but the file is for the {file}: nothing was written.",
+  "studio.py.update_wrong_model": "This file is for the {file}, and this pedal is a {pedal}. If the pedal's model is wrong, correct it in the status bar.",
+  "studio.py.update_unsupported": "The Studio does not write updates into the {model} ({name}) yet: its update protocol has not been checked on a pedal. Install the file with Sonicake's own tool, once a way to recover the pedal is known (docs/qme100.md).",
+  "studio.py.update_model_unknown": "The pedal's model is not known: pick it in the status bar before writing a firmware."
 }

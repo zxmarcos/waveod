@@ -33,9 +33,18 @@ void pins_init(void);
 void gpio_write(uint32_t gpio, int pin, int value);
 void gpio_init(uint32_t gpio, int pin, int output, int value);
 
-/* shift_reg.c: buttons in, LEDs / analog switches out */
-void shift_reg_xfer(const uint8_t out[4], uint8_t in[4]);
-extern uint8_t shift_reg_out[4];
+/* shift_reg.c: buttons in, LEDs / analog switches out (QME-200: 4 bytes each way; QME-100: 8 out, 4 in) */
+#if WAVEOD_QME100
+#define SHIFT_OUT 8
+#else
+#define SHIFT_OUT 4
+#endif
+#define SHIFT_IN 4
+/* the byte of the outputs that holds the analog switches (virtual pins 0x19.. on the QME-200, 0x39.. on the QME-100:
+   the QME-200's chain is the QME-100's last four bytes) */
+#define SHIFT_SWITCHES (SHIFT_OUT - 1)
+void shift_reg_xfer(const uint8_t out[SHIFT_OUT], uint8_t in[SHIFT_IN]);
+extern uint8_t shift_reg_out[SHIFT_OUT];
 
 /* lcd.c */
 void lcd_init(void);

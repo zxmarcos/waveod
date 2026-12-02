@@ -8,7 +8,7 @@ import { EDIT } from './types';
 import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
-  PresetEntry, PresetFile, Progress, Rig, Profile, BenchModule, BenchTarget, BenchOpts, BenchResult,
+  PresetEntry, PresetFile, Progress, Rig, Profile, BenchModule, BenchTarget, BenchOpts, BenchResult, ModelSource,
 } from './types';
 import data from './demo.json';
 
@@ -106,9 +106,32 @@ export class DemoBackend implements Backend {
   }
   async setLanguage(_code: string) { /* the demonstration's messages stay as they are */ }
 
+  // two pedals plugged in (?devices=1 leaves one): the Matribox II Pro in use, a Matribox II beside it
+  private device = 'Matribox II PRO';
+  private chosen: Record<string, string> = {};
+  private devices() {
+    const ports = new URLSearchParams(location.search).get('devices') === '1' ? ['Matribox II PRO'] : ['Matribox II PRO', 'Matribox II'];
+    return ports.map((name) => {
+      const suggested = /pro/i.test(name) ? 'QME-200' : 'QME-100';
+      const user = this.chosen[name];
+      return { name, model: user ?? suggested, source: (user ? 'user' : name === this.device && /pro/i.test(name) ? 'firmware' : 'port') as ModelSource, suggested };
+    });
+  }
+  async selectDevice(name: string) { this.device = name; this.tries = 0; }
+  async setModel(name: string, model: string | null) {
+    if (model) this.chosen[name] = model;
+    else delete this.chosen[name];
+  }
+
   async status(): Promise<LinkStatus> {
-    const base = { transport: 'demonstração', attempts: ++this.tries, name: 'Matribox II Pro', version: FIX.info.version,
-                   protocol: FIX.info.protocol, message: '', connections: 1 };
+    const devices = this.devices();
+    const cur = devices.find((d) => d.name === this.device) ?? devices[0];
+    const base = { transport: 'demonstração', attempts: ++this.tries, name: cur.name, version: FIX.info.version,
+                   protocol: FIX.info.protocol, message: '', connections: 1, devices, device: cur.name, model: cur.model,
+                   model_source: cur.source, model_suggested: cur.suggested,
+                   models: [{ id: 'QME-200', name: 'Matribox II Pro' }, { id: 'QME-100', name: 'Matribox II' }] };
+    if (cur.name === 'Matribox II')         // the Matribox II runs its original firmware here: no answer
+      return { ...base, phase: 'silent', message: 'O pedal está conectado mas não respondeu.' } as LinkStatus;
     const t = (Date.now() - this.born) / 1000;
     const fixed: Record<string, Partial<LinkStatus>> = {
       searching: { phase: 'searching', message: 'Nenhum pedal conectado.', name: '' },

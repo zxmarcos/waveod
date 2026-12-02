@@ -213,6 +213,19 @@ class Studio {
     await this.checkLink();
   }
 
+  /** several pedals plugged in: use this one (the one in use is let go, this one connected) */
+  async selectDevice(name: string) {
+    await this.backend?.selectDevice(name);
+    await sleep(250);
+    await this.checkLink();
+  }
+
+  /** the model of a port, when the suggestion is wrong (null: back to the suggestion) */
+  async setModel(name: string, model: string | null) {
+    await this.backend?.setModel(name, model);
+    await this.checkLink();
+  }
+
   private poll() {
     setTimeout(async () => {
       if (this.pending === 0 && !document.hidden && this.online && !this.connecting) {

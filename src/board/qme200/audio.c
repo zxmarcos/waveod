@@ -115,12 +115,12 @@ static void codec_write(uint8_t addr, uint8_t reg, uint8_t value)
 void audio_set_input_mode(int mode)
 {
     /* virtual pins 0x19 / 0x1A (byte 3, bits 1 and 2) = inverted bits 0 and 1 of the mode */
-    uint8_t b = (uint8_t)(shift_reg_out[3] & ~6u);
+    uint8_t b = (uint8_t)(shift_reg_out[SHIFT_SWITCHES] & ~6u);
     if (!(mode & 1))
         b |= 2u;
     if (!(mode & 2))
         b |= 4u;
-    shift_reg_out[3] = b;
+    shift_reg_out[SHIFT_SWITCHES] = b;
 }
 
 #define SAI_ENABLED     (1u << 31)              /* TCSR: the transmitter runs */
@@ -167,8 +167,10 @@ int audio_start(audio_callback cb)
     }
     sai_tx_start();
     /* running state of the shift register outputs; byte 3 bits 1-2 = the input mode (audio_set_input_mode) */
-    for (int i = 0; i < 4; i++)
-        shift_reg_out[i] = shift_final_v122[i];
+    for (int i = 0; i < 4; i++)                 /* the QME-100's extra first bytes: its LEDs, all off (high) */
+        shift_reg_out[SHIFT_OUT - 4 + i] = shift_final_v122[i];
+    for (int i = 0; i < SHIFT_OUT - 4; i++)
+        shift_reg_out[i] = 0xff;
     audio_set_input_mode(0);
     R8(NVIC_IPR + 0) = 0x20;                    /* below the USB (usb_dcd.c) and MIDI (midi_hw.c) interrupts */
     R32(NVIC_ISER) = 1u;                        /* IRQ 0: eDMA channels 0 / 16 */

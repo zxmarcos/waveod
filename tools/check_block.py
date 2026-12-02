@@ -12,7 +12,7 @@ of 64 frames (the reference) and in blocks of 32 (two calls per 64 frames). Then
     python tools/check_block.py BASE.bin [--seconds 0.75] [--menu M] [--json OUT.json]
 
 Cab blocks run their engine (library entry 5.0) with a few factory cabs; User IR and Clone need slot data
-and are left out. Needs matribox-studio (pip install -e) and unicorn.
+and are left out. Needs matribox-studio (uv pip install -e PATH) and unicorn.
 
 Result on the V1.2.2 library (docs/latency.md): every module honours the size except the Cab and User IR
 engines, which always process 64 frames.

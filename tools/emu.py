@@ -2,6 +2,11 @@
 
     python tools/emu.py FIRMWARE.bin [--elf build/fw/waveod.elf] [--out DIR] [COMMAND ...]
 
+FIRMWARE.bin is a QME-200 update file (FRMW) or a QME-100 one (HTFW, tools/mkfw_qme100.py, with
+--elf build/fw-qme100/waveod.elf). The QME-100 board differs where its hardware does (docs/qme100.md): the button /
+LED chain's load and latch are GPIO3[4] / GPIO3[5] (it has no touch controller), the chain is 8 bytes out, its keys
+have their own names (BUTTONS_QME100) and the flash holds its own layout (fw/flash_map.h).
+
 The MCU section is loaded like the bootloader does; the flash is built from the firmware's own sections
 (effects 0x480000, IRs 0x700000, factory presets 0x440000, an erased record store). Peripherals are plain
 registers with a few behaviours: DWT / GPT count, SysTick is applied between instruction chunks (the
@@ -19,7 +24,7 @@ SysTick runs the firmware's handler every millisecond; the RTWDOG counts at 32.7
 expires. A reset requested through AIRCR or by the RTWDOG restarts the firmware at once, keeping the flash and the
 SNVS general purpose registers (a warm reset). The FlexSPI model executes the firmware's erase and program
 commands on the emulated flash and reports a fault for any write outside the record store.
-Needs the 'unicorn' package (PYTHONPATH).
+Needs the 'unicorn' package (uv sync: pyproject.toml's tools group).
 """
 import argparse
 import collections
@@ -44,6 +49,12 @@ CHUNK = 300000                      # instructions between SysTick ticks (~0.5 m
 RETURN_STUB = 0x0007fff0            # end of ITCM, never used by the image
 BUTTONS = {'MENU': 31, 'EXIT': 24, 'EFX': 25, 'SAVE': 26, 'DRUM': 27, 'GLOBAL': 28, 'CTRL': 29, 'EXP': 30,
            'A': 21, 'B': 20, 'C': 23, 'D': 22, 'UP': 17, 'DOWN': 16}
+# the QME-100's keys in the same word (in[0] << 24 | in[1] << 16 | in[2] << 8 | in[3]): the original's key code n is
+# bit n of in[0..2] (board/qme200/controls.c has what each does in waveod); MENU and EXP are GPIO3 pins of their own
+BUTTONS_QME100 = {'FX1': 24, 'FX2': 25, 'AMP': 26, 'NR': 27, 'CAB': 28, 'EQ': 29, 'MOD': 30, 'DLY': 31, 'RVB': 16,
+                  'GLOBAL': 17, 'HOME': 18, 'EXIT': 19, 'SAVE': 20, 'EFX': 21, 'A': 8, 'B': 9, 'C': 10,
+                  'FS1': 8, 'FS2': 9, 'FS3': 10}
+GPIO3_KEYS_QME100 = {'MENU': 3, 'EXP': 17}          # 0 = pressed
 ENCODERS = {'MENU': 0, 'K1': 1, 'K2': 2, 'K3': 3}
 EXT_SWITCHES = {'FS1': 16, 'FS2': 22}       # GPIO1 pins of the EXP 2 jack's switches, 0 = pressed
 POT_CHANNELS = {'MASTER': 13, 'EXP1': 15, 'EXP2': 11}   # ADC_ETC result slots (board/qme200/controls.c)
@@ -55,6 +66,9 @@ FLEXSPI_INTR, FLEXSPI_IPCR0, FLEXSPI_IPCR1, FLEXSPI_IPCMD = FLEXSPI + 0x14, FLEX
 WRITABLE = 0x780000                 # the record store (the snapshot "reboot" keeps)
 WRITE_AREAS = ((0x753000, 0x800000), (0x2A0000, 0x440000))   # user IRs + record store; waveod's effect library,
                                                               # its store + Clone captures (src/platform/flash.h)
+# the QME-100: the user IRs only up there (its record store is the original's); waveod's own areas, its record
+# store included, below the original's Clone captures (fw/flash_map.h)
+WRITE_AREAS_QME100 = ((0x753000, 0x780000), (0x2A0000, 0x4C0000))
 DMA_INT, DMA_CITER0 = 0x400e8024, 0x400e9016
 AIRCR, CFSR = 0xe000ed0c, 0xe000ed28
 RTWDOG_CS, RTWDOG_CNT, RTWDOG_TOVAL = 0x400bc000, 0x400bc004, 0x400bc008
@@ -67,6 +81,8 @@ WARM_KEPT = (0x400d4100, 0x400d4104, 0x400d4108, 0x400d410c, 0x400a4000, SRC_SRS
 # footswitch LEDs: (red, green, blue) virtual pins of the shift register outputs (board/qme200/leds.c), active low
 LED_PINS = {'A': (0x09, 0x0a, 0x0b), 'B': (0x0e, 0x0d, 0x0c), 'C': (0x03, 0x02, 0x01), 'D': (0x04, 0x05, 0x06),
             'BANK-': (0x11, 0x12, 0x13), 'BANK+': (0x16, 0x15, 0x14), 'EXP': (0x1d, 0x1c, None)}
+LED_PINS_QME100 = {'FS1': (0x29, 0x2a, 0x2b), 'FS2': (0x2e, 0x2d, 0x2c), 'FS3': (0x23, 0x22, 0x21),
+                   'EXP': (0x3d, 0x3c, None)}
 LED_NAMES = ('off', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white')
 
 
@@ -307,11 +323,22 @@ class ChipIdea:
         return b''
 
 
+def read_update(data):
+    """(board, MCU section, [(flash address, section)]) of a QME-200 (FRMW) or QME-100 (HTFW) update file"""
+    if data[:4] == b'HTFW':
+        import mkfw_qme100
+        _, secs = mkfw_qme100.read_htfw(data)
+        return 'QME-100', secs[0][3], [(flash, body) for _, _, flash, body in secs]
+    _, secs = mkfw.read_frmw(data)
+    return 'QME-200', secs[0], [(0x480000, secs[1]), (0x700000, secs[2]), (0x440000, secs[3])]
+
+
 class Board:
     def __init__(self, fw_path, elf_path, flash=None):
         """flash: {offset: bytes} written into the flash image before start-up (waveod's library at 0x2A0000)"""
         data = open(fw_path, 'rb').read()
-        _, secs = mkfw.read_frmw(data)
+        self.board, mcu, placed = read_update(data)
+        self.qme100 = self.board == 'QME-100'
         self.syms = mkfw.symbols(open(elf_path, 'rb').read())
         # Unicorn's Cortex-M7 has no double-precision FPU (the RT1062 has one and modules use it), so the
         # A-profile 'max' core runs the Thumb-2 code and the few M-profile system instructions are emulated
@@ -325,13 +352,12 @@ class Board:
             uc.mem_map(base, size)
         for base, size in ((0x40000000, 0x2400000), (0xe0000000, 0x100000)):
             uc.mmio_map(base, size, self.mmio_read, base, self.mmio_write, base)
-        mcu = secs[0]
         for at in (0x10, 0x1c):
             fa, size, dst = struct.unpack_from('<3I', mcu, at)
             uc.mem_write(dst, mcu[fa - 0x20000:fa - 0x20000 + size])
         uc.mem_write(FLASH, b'\xff' * 0x800000)
-        for s, off in ((1, 0x480000), (2, 0x700000), (3, 0x440000)):
-            uc.mem_write(FLASH + off, secs[s])
+        for off, body in placed:
+            uc.mem_write(FLASH + off, body)         # the QME-100's app section carries its factory presets
         for off, blob in (flash or {}).items():
             uc.mem_write(FLASH + off, bytes(blob))
         uc.mem_write(RETURN_STUB, b'\xfe\xe7')
@@ -344,8 +370,9 @@ class Board:
         self.played = {}                        # what that output played, by sample
         self.buttons = 0xffffffff               # shift register word, 0 = pressed
         self.ext = 0                            # EXT_SWITCHES pressed (GPIO1 bits)
+        self.gpio3_keys = 0                     # QME-100: GPIO3_KEYS_QME100 pressed (GPIO3 bits)
         self.enc = [0, 0, 0, 0]
-        self.shift_word, self.shift_bit, self.g1, self.g2 = 0xffffffff, 0, 0, 0
+        self.shift_word, self.shift_bit, self.g1, self.g2, self.g3 = 0xffffffff, 0, 0, 0, 0
         self.touch = GT911()
         self.t_scl, self.t_sda = 1, 1
         self.wel, self.flash_log, self.last_cmd, self.txfifo = False, [], 0, bytearray()
@@ -396,6 +423,9 @@ class Board:
             self.primask = uc.reg_read(getattr(arm_const, 'UC_ARM_REG_R%d' % (hw1 & 0xf))) & 1
         uc.reg_write(UC_ARM_REG_PC, (address + 4) | 1)
 
+    def write_areas(self):
+        return WRITE_AREAS_QME100 if self.qme100 else WRITE_AREAS
+
     def sym(self, name):
         for k, v in self.syms.items():
             if k == name or k.startswith(name + '.'):
@@ -444,7 +474,10 @@ class Board:
             return
         self.regs[a4] = (self.regs.get(a4, 0) & ~mask) | ((value << sh) & mask)
         self.poll.clear()
-        if a4 in (GPIO3, GPIO3 + 4):
+        if a4 == GPIO3 and self.qme100:        # the QME-100's load (GPIO3[4]) and latch (GPIO3[5])
+            self.shift_edges(self.regs[a4], self.g3, 4, 5)
+            self.g3 = self.regs[a4]
+        elif a4 in (GPIO3, GPIO3 + 4):
             self.touch_bus()
         elif a4 == FLEXSPI_IPCMD and value & 1:
             self.flexspi_command()
@@ -453,14 +486,9 @@ class Board:
             self.set_prep(True)
         elif a4 == FLEXSPI_INTR and value & 0x40:
             self.flexspi_tx()
-        if a4 == GPIO2:                         # parallel load of the button register on the rising edge
+        if a4 == GPIO2 and not self.qme100:    # parallel load of the button register on the rising edge
             v = self.regs[a4]
-            if (v >> 23) & 1 and not (self.g2 >> 23) & 1:
-                self.shift_word, self.shift_bit = self.buttons, 0
-                self.out_bits = []
-            if (v >> 24) & 1 and not (self.g2 >> 24) & 1 and len(self.out_bits) >= 32:     # output latch
-                bits = self.out_bits[:32]
-                self.shift_out = bytes(sum(bits[8 * i + k] << (7 - k) for k in range(8)) for i in range(4))
+            self.shift_edges(v, self.g2, 23, 24)
             self.g2 = v
         elif a4 == GPIO1:
             v = self.regs[a4]
@@ -468,6 +496,16 @@ class Board:
                 self.shift_bit += 1
                 self.out_bits.append((v >> 1) & 1)  # data out, first bit = bit 7 of output byte 0
             self.g1 = v
+
+    def shift_edges(self, v, old, load, latch):
+        """the button / LED chain: parallel load and output latch on their rising edges"""
+        if (v >> load) & 1 and not (old >> load) & 1:
+            self.shift_word, self.shift_bit = self.buttons, 0
+            self.out_bits = []
+        n = 64 if self.qme100 else 32
+        if (v >> latch) & 1 and not (old >> latch) & 1 and len(self.out_bits) >= n:     # output latch
+            bits = self.out_bits[:n]
+            self.shift_out = bytes(sum(bits[8 * i + k] << (7 - k) for k in range(8)) for i in range(n // 8))
 
     def touch_lines(self):
         """SCL / SDA levels: an input pin reads the pull-up, SDA is also pulled low by the slave"""
@@ -531,7 +569,7 @@ class Board:
         elif cmd == 0x06:
             self.wel = True
         elif cmd in (0x20, 0x02):
-            if not self.wel or not any(lo <= addr < hi for lo, hi in WRITE_AREAS):
+            if not self.wel or not any(lo <= addr < hi for lo, hi in self.write_areas()):
                 self.faults.append('flash command %#x at %#x (write enable %s)' % (cmd, addr, self.wel))
                 return
             self.wel = False
@@ -618,6 +656,9 @@ class Board:
             v = (v & ~4) | (bit << 2)
             for pin in EXT_SWITCHES.values():   # the jack's switches idle high (pulled up)
                 v = v & ~(1 << pin) if self.ext >> pin & 1 else v | 1 << pin
+        elif a4 == GPIO3 and self.qme100:       # the QME-100's MENU / EXP keys idle high (pulled up)
+            for pin in GPIO3_KEYS_QME100.values():
+                v = v & ~(1 << pin) if self.gpio3_keys >> pin & 1 else v | 1 << pin
         elif a4 == GPIO3 + 8:                   # PSR: the touch bus lines, INT idle high
             scl, sda = self.touch_lines()
             v = (v & ~(1 << TOUCH_SCL | 1 << TOUCH_SDA)) | scl << TOUCH_SCL | sda << TOUCH_SDA | 1 << TOUCH_INT
@@ -845,7 +886,7 @@ def warm_reset(b, fw, elf, boot_ms):
     """the chip restarted (AIRCR or RTWDOG): the firmware boots again on the same flash; the SNVS general
     purpose registers, the bootloader's request word and the reset status survive"""
     print('reset: %s at %.0f ms' % (b.reset_req, b.emu_ms))
-    areas = [(lo, bytes(b.uc.mem_read(FLASH + lo, hi - lo))) for lo, hi in WRITE_AREAS]
+    areas = [(lo, bytes(b.uc.mem_read(FLASH + lo, hi - lo))) for lo, hi in b.write_areas()]
     kept = {a: b.regs[a] for a in WARM_KEPT if a in b.regs}
     log = b.flash_log
     nb = Board(fw, elf)
@@ -862,7 +903,7 @@ def leds_text(b):
         return 'nothing latched'
     word = b.shift_out
     out = []
-    for name, pins in LED_PINS.items():
+    for name, pins in (LED_PINS_QME100 if b.qme100 else LED_PINS).items():
         colour = sum(1 << c for c, pin in enumerate(pins) if pin is not None and not (word[pin >> 3] >> (pin & 7)) & 1)
         out.append('%s=%s' % (name, LED_NAMES[colour]))
     return ' '.join(out)
@@ -890,13 +931,17 @@ def main():
             print('leds: ' + leds_text(b))
         elif p[0] in ('press', 'hold'):                # press:A+B presses both at once
             names = p[1].split('+')
-            mask = sum(1 << BUTTONS[n] for n in names if n in BUTTONS)
+            keys = BUTTONS_QME100 if b.qme100 else BUTTONS
+            mask = sum(1 << keys[n] for n in names if n in keys)
             ext = sum(1 << EXT_SWITCHES[n] for n in names if n in EXT_SWITCHES)
+            g3 = sum(1 << GPIO3_KEYS_QME100[n] for n in names if b.qme100 and n in GPIO3_KEYS_QME100)
             b.buttons &= ~mask
             b.ext |= ext
+            b.gpio3_keys |= g3
             b.run_ms(800 if p[0] == 'hold' else 60)
             b.buttons |= mask
             b.ext &= ~ext
+            b.gpio3_keys &= ~g3
             b.run_ms(60)
         elif p[0] in ('tap', 'long', 'drag'):
             pts = [tuple(int(v) for v in q.split(',')) for q in p[1:]]
@@ -912,7 +957,7 @@ def main():
             b.touch_report(False, *pts[-1])
             b.run_ms(100)
         elif p[0] == 'reboot':                  # power cycle: same flash, fresh everything else
-            areas = [(lo, bytes(b.uc.mem_read(FLASH + lo, hi - lo))) for lo, hi in WRITE_AREAS]
+            areas = [(lo, bytes(b.uc.mem_read(FLASH + lo, hi - lo))) for lo, hi in b.write_areas()]
             log = b.flash_log
             b = Board(a.fw, a.elf)
             for lo, data in areas:

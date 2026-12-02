@@ -10,7 +10,7 @@ waveod applies the same writes with `waveod-tests --store-apply IN OPS OUT`. Thr
   2. the result of 1 aged by hand (superseded copies marked in use again, as after power cuts), then N/4
      more writes, so the start-up clean-up is compared too;
   3. the original reads every record of waveod's result (FUN_000260DC) and gets what was written last.
-Needs the 'unicorn' package (PYTHONPATH) and the host build (tools/wvbuild.py).
+Needs the 'unicorn' package (uv sync: pyproject.toml's tools group) and the host build (tools/wvbuild.py).
 """
 import argparse
 import os

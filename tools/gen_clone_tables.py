@@ -7,7 +7,7 @@ real FFT (a 64-point complex one and the real split), and two half-band IIR resa
 module: twiddleCoef_64, twiddleCoef_rfft_128 and armBitRevIndexTable64 by name, the 128-point complex FFT's
 twiddles and bit reversal through arm_cfft_sR_f32_len128 (fftLen, pTwiddle, pBitRevTable, bitRevLength), and
 HT_COEFFS_UP_IIR / HT_COEFFS_DOWN_IIR; written with the shortest decimals that give the same floats. Needs
-matribox-studio (pip install -e).
+matribox-studio (uv pip install -e PATH).
 """
 import os
 import struct

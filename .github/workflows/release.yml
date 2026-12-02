@@ -3,11 +3,16 @@
 #                                        own effects (tools/portfw.py; what the pedal runs)
 #   waveod-vX.Y.Z-stock.bin              the same application over the stock effect library as Sonicake ships it
 #   waveod-vX.Y.Z.elf                    the application with its symbols (the emulator, crash addresses)
-#   waveod-studio-vX.Y.Z-windows.zip     waveod Studio for Windows, no Python needed (tools/package_studio.py)
-#   waveod-studio-vX.Y.Z-macos.zip       the same for macOS (Apple silicon)
+#   waveod-studio-vX.Y.Z-windows.exe     waveod Studio for Windows in one file, no Python needed (tools/package_studio.py)
+#   waveod-studio-vX.Y.Z-windows.zip     the same as a folder (starts faster: nothing to unpack at each start)
+#   waveod-studio-vX.Y.Z-macos.dmg       waveod Studio for macOS (Apple silicon): the app in a disk image
+#   waveod-studio-vX.Y.Z-macos.zip       the same app zipped
 #   SHA256SUMS.txt
+# The Python side runs in uv's environment (pyproject.toml, uv.lock): `uv sync --locked` installs exactly the
+# locked packages, so a release builds with the same PyInstaller and pywebview every time.
 # Runs when a release is published, or by hand for a tag (Actions > Release firmware > Run workflow). The Windows
-# and macOS jobs leave their files as artifacts; the last job checks them all and attaches them.
+# and macOS jobs leave their files as artifacts; the last job checks them all and attaches them. A pull request
+# that touches the Studio or its packaging builds the two apps too (artifacts only, nothing attached).
 name: Release firmware
 
 on:
@@ -16,8 +21,22 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag to build (vX.Y.Z)
-        required: true
+        description: Tag to build (vX.Y.Z); empty = only the two Studio apps of the chosen branch, as artifacts
+        required: false
+        default: ''
+      mac_runner:
+        description: "macOS runner (Apple silicon: macos-latest, macos-14, macos-15; Intel: macos-15-intel, when those queue)"
+        required: false
+        default: macos-latest
+        type: choice
+        options: [macos-latest, macos-14, macos-15, macos-15-intel]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/package_studio.py
+      - studio/**
+      - pyproject.toml
+      - uv.lock
 
 permissions:
   contents: write
@@ -25,10 +44,15 @@ permissions:
 env:
   ATFE_VERSION: 23.1.0
   ATFE_SHA256: f1aec4fd8ae5c74186c00f620a8c1eea9d03d4d51db2eba5bcd4e707b4c19fe7
+  UV_VERSION: 0.9.15
+  PYTHON_VERSION: '3.13'
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  # a pull request builds the apps of its own head, named after it (nothing is released)
+  NAME: ${{ github.event.release.tag_name || inputs.tag || (github.event.pull_request.number && format('pr{0}', github.event.pull_request.number)) || format('dev-{0}', github.sha) }}
 
 jobs:
   firmware:
+    if: github.event_name == 'release' || inputs.tag != ''
     runs-on: windows-latest
     defaults:
       run:
@@ -43,18 +67,15 @@ jobs:
           submodules: true
           fetch-depth: 0              # the tags: the firmware shows vX.Y.Z only on the tagged commit
 
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: '3.13'
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          activate-environment: true          # python and the tools below are the environment's
+          enable-cache: true
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: studio/ui/package-lock.json
-
-      - name: Python packages and Ninja
-        run: python -m pip install numpy ninja pyinstaller==6.22.3 pywebview==6.2.1
+      - name: Python packages and Ninja (uv.lock)
+        run: uv sync --locked --group build
 
       - name: Arm Toolchain for Embedded (cache)
         id: atfe-cache
@@ -110,6 +131,42 @@ jobs:
           Copy-Item "work/waveod-$env:TAG.bin" dist/
           Copy-Item build/fw/waveod.elf "dist/waveod-$env:TAG.elf"
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: dist/*
+          if-no-files-found: error
+
+  studio-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.sha }}
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          activate-environment: true
+          enable-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: studio/ui/package-lock.json
+
+      - name: Python packages (uv.lock)
+        run: uv sync --locked --group release
+
       - name: NAM -> Clone converter
         run: |
           $clang = Get-Command clang++ -ErrorAction SilentlyContinue
@@ -117,14 +174,20 @@ jobs:
           python tools/wvbuild.py clonefit
           if ($LASTEXITCODE) { throw 'clonefit failed' }
           # it must run on a Windows without the Visual C++ redistributable: only the system's DLLs
-          $dlls = & "$env:ATFE_ROOT/bin/llvm-objdump.exe" -p out/clonefit/clonefit.exe | Select-String 'DLL Name'
+          $objdump = (Get-Command llvm-objdump -ErrorAction SilentlyContinue).Source
+          if (-not $objdump) { $objdump = 'C:\Program Files\LLVM\bin\llvm-objdump.exe' }
+          $dlls = & $objdump -p out/clonefit/clonefit.exe | Select-String 'DLL Name'
           Write-Output $dlls
           if ($dlls -match 'vcruntime|msvcp') { throw 'clonefit needs the Visual C++ runtime DLLs' }
 
-      - name: waveod Studio for Windows
+      - name: waveod Studio for Windows (one .exe, and a folder in a .zip)
         run: |
-          python tools/package_studio.py "dist/waveod-studio-$env:TAG-windows.zip" --clonefit out/clonefit/clonefit.exe
+          New-Item -ItemType Directory -Force dist | Out-Null
+          python tools/package_studio.py "dist/waveod-studio-$env:NAME-windows.zip" --exe "dist/waveod-studio-$env:NAME-windows.exe" --clonefit out/clonefit/clonefit.exe
           if ($LASTEXITCODE) { throw 'package_studio failed' }
+          # the single file starts by itself (no Python, no console): its version answers and it exits
+          $p = Start-Process "dist/waveod-studio-$env:NAME-windows.exe" -ArgumentList '--version' -Wait -PassThru
+          if ($p.ExitCode) { throw "the .exe exited with $($p.ExitCode)" }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -133,19 +196,22 @@ jobs:
           if-no-files-found: error
 
   studio-macos:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac_runner || 'macos-latest' }}
     env:
       MACOSX_DEPLOYMENT_TARGET: '11.0'
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ env.TAG || github.sha }}
           submodules: true
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: '3.13'
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          activate-environment: true
+          enable-cache: true
 
       - uses: actions/setup-node@v4
         with:
@@ -153,10 +219,11 @@ jobs:
           cache: npm
           cache-dependency-path: studio/ui/package-lock.json
 
-      - name: Python packages
-        run: python -m pip install pyinstaller==6.22.3 pywebview==6.2.1 pillow
+      - name: Python packages (uv.lock)
+        run: uv sync --locked --group release
 
       - name: The tag is the version
+        if: env.TAG != ''
         run: |
           python tools/version.py check
           test "v$(head -n 1 VERSION | tr -d '[:space:]')" = "$TAG" || { echo "tag $TAG, but VERSION differs"; exit 1; }
@@ -172,7 +239,9 @@ jobs:
           otool -L out/clonefit/clonefit
 
       - name: waveod Studio for macOS
-        run: python tools/package_studio.py "dist/waveod-studio-$TAG-macos.zip" --clonefit out/clonefit/clonefit
+        run: |
+          python tools/package_studio.py "dist/waveod-studio-$NAME-macos.zip" --dmg "dist/waveod-studio-$NAME-macos.dmg" --clonefit out/clonefit/clonefit
+          hdiutil verify "dist/waveod-studio-$NAME-macos.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -181,7 +250,8 @@ jobs:
           if-no-files-found: error
 
   attach:
-    needs: [firmware, studio-macos]
+    if: github.event_name == 'release' || inputs.tag != ''
+    needs: [firmware, studio-windows, studio-macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

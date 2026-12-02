@@ -63,7 +63,7 @@
   "studio.py.arg_port": "el puerto MIDI del pedal (predeterminado: el suyo)",
   "studio.py.arg_dev": "la página del servidor de Vite (npm run dev), con recarga",
   "studio.py.arg_debug": "herramientas de desarrollador en la ventana",
-  "studio.py.need_pywebview": "La interfaz nueva necesita pywebview: pip install pywebview",
+  "studio.py.need_pywebview": "La interfaz nueva necesita pywebview: uv sync (o uv pip install pywebview)",
   "studio.py.page_missing": "La página no se generó: cd studio/ui && npm install && npm run build",
   "studio.py.cancelled": "cancelado",
   "studio.py.empty": "vacío",
@@ -289,5 +289,10 @@
   "studio.py.cli_slot_written": "slot {n} escrito",
   "studio.py.cli_restored": "{n} presets escritos",
   "studio.py.cli_lat_result": "{mean} muestras = {ms} ms ({runs} mediciones de {min} a {max}, similitud {match}%{level})",
-  "studio.py.cli_lat_parts": "buffers {buffers} muestras + conversores {conv} muestras ({ms} ms)"
+  "studio.py.cli_lat_parts": "buffers {buffers} muestras + conversores {conv} muestras ({ms} ms)",
+  "studio.py.link_switching": "Cambiando a la pedalera elegida.",
+  "studio.py.up_other_device": "El bootloader que respondió es de una {device}, pero el archivo es para la {file}: no se grabó nada.",
+  "studio.py.update_wrong_model": "Este archivo es para la {file}, y esta pedalera es una {pedal}. Si el modelo de la pedalera es incorrecto, corrígelo en la barra de estado.",
+  "studio.py.update_unsupported": "El Studio aún no graba actualizaciones en la {model} ({name}): su protocolo de actualización no se ha comprobado en una pedalera. Instala el archivo con la herramienta de Sonicake, cuando se conozca una forma de recuperar la pedalera (docs/qme100.md).",
+  "studio.py.update_model_unknown": "No se conoce el modelo de la pedalera: elígelo en la barra de estado antes de grabar un firmware."
 }

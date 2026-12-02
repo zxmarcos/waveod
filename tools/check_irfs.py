@@ -13,7 +13,7 @@ waveod applies the same operations with `waveod-tests --irfs-apply IN OPS OUT`. 
   4. waveod's Clone slots 11..20 (fw/ir_store.h IR_CLONE_SLOTS, which the original never writes): waveod fills
      them, the original mounts the result and works on its own 10 slots; both must end the same, and slots
      11..20 (their entries and their data) must come out of the original untouched.
-Needs the 'unicorn' package (PYTHONPATH) and the host build (tools/wvbuild.py).
+Needs the 'unicorn' package (uv sync: pyproject.toml's tools group) and the host build (tools/wvbuild.py).
 """
 import argparse
 import os

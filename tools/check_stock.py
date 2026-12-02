@@ -13,7 +13,7 @@ for the PC (tools/circuits/wvfx_host.c). Pass: all three outputs identical, ever
 difference: the first differing frame and the error in dB under the original's level.
 
 The input is the guitar DI (out/circuits/di.f32, left and right from different takes; a synthetic pluck without
-it). Needs matribox-studio (pip install -e) and unicorn.
+it). Needs matribox-studio (uv pip install -e PATH) and unicorn.
 """
 import argparse
 import math

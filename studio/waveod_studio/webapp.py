@@ -24,6 +24,7 @@ from waveod_studio import controls as CT
 from waveod_studio import drums as D
 from waveod_studio import flashmap as FM
 from waveod_studio import i18n as I18N
+from waveod_studio import models as M
 from waveod_studio import irs as IRS
 from waveod_studio import nam as NAM
 from waveod_studio import protocol as P
@@ -298,6 +299,8 @@ class Api:
         self._attempts = 0
         self._connections = 0                       # bumped on every connection: the page reads everything again
         self._link = None
+        self._devices = []                          # the pedals' MIDI ports seen at the last look
+        self._device = None                         # the port picked (by the user, or the first one found)
         self._booted = threading.Event()            # the emulator's first (and only) attempt is over
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
         threading.Thread(target=self._watch, daemon=True).start()
@@ -343,6 +346,59 @@ class Api:
         self._link = dict(phase=phase, message=message, transport='emulador' if self._emu else 'usb',
                           attempts=self._attempts, connections=self._connections, name='', version='', protocol=0)
         self._link.update(kw)
+        self._link.update(self._models_status(self._link.get('name') or self._device,
+                                              self._board() if phase == 'connected' else None))
+
+    # ------------------------------------------------------------------ which pedal, which model
+    # Every port that looks like the pedal's is a device; with more than one plugged in, the user picks it (the
+    # status bar's menu) and the first one found is used until then. A device's model is a suggestion: what a
+    # waveod firmware reports (protocol 16), else what its port's name says (models.py); the user may set it
+    # (kept per port name in the preferences), e.g. when a renamed port or another firmware fools the guess.
+
+    def _chosen_models(self):
+        m = self.prefs().get('models')
+        return m if isinstance(m, dict) else {}
+
+    def _models_status(self, port, board=None):
+        chosen = self._chosen_models()
+        devices = []
+        for name in self._devices or ([port] if port else []):
+            model, source, suggested = M.resolve(name, board if name == port else None, chosen.get(name))
+            devices.append(dict(name=name, model=model, source=source, suggested=suggested))
+        cur = next((d for d in devices if d['name'] == port), None)
+        return dict(devices=devices, device=port or '', model=(cur or {}).get('model') or '',
+                    model_source=(cur or {}).get('source') or '', model_suggested=(cur or {}).get('suggested') or '',
+                    models=[dict(id=k, name=M.MODELS[k]['name']) for k in M.ORDER])
+
+    def _board(self):
+        """what the connected pedal's firmware says it runs on (protocol 16), None when not connected"""
+        return (self._info or {}).get('board') if self._pedal is not None else None
+
+    def model(self):
+        """the model of the connected (or picked) pedal, '' when unknown"""
+        return self._models_status(self._device, self._board())['model']
+
+    def select_device(self, name):
+        """use this port's pedal (several plugged in): the one in use is let go and this one connected"""
+        name = str(name or '')
+        if name == self._device:
+            return
+        self._device = name
+        self.set_prefs({'device': name})
+        if self._pedal is not None:
+            self._lost('py.link_switching')
+        self._wake.set()
+
+    def set_model(self, name, model):
+        """the user's model for a port ('' or None: back to the suggestion)"""
+        chosen = self._chosen_models()
+        if model in M.MODELS:
+            chosen[str(name)] = model
+        else:
+            chosen.pop(str(name), None)
+        self.set_prefs({'models': chosen})
+        if self._link:
+            self._link.update(self._models_status(self._link.get('name') or self._device, self._board()))
 
     def _watch(self):
         if self._emu:
@@ -370,13 +426,18 @@ class Api:
 
     def _matches(self, name):
         n = name.lower()
-        return str(self._port).lower() in n if self._port else any(h in n for h in htmidi.PORT_HINTS)
+        return str(self._port).lower() in n if self._port else M.is_pedal_port(name, htmidi.PORT_HINTS)
 
     def _present(self):
         try:
-            return self._pedal is not None and self._pedal.name in htmidi.list_ports()[1]
+            outs = htmidi.list_ports()[1]
         except Exception:                           # noqa: BLE001 - winmm itself failing: keep what we have
             return True
+        devices = [n for n in outs if self._matches(n)]
+        if devices != self._devices and self._link and self._link.get('phase') == 'connected':
+            self._devices = devices                 # another pedal plugged in or out: the menu follows
+            self._link.update(self._models_status(self._link.get('name'), self._board()))
+        return self._pedal is not None and self._pedal.name in outs
 
     def _try(self):
         self._attempts += 1
@@ -385,17 +446,19 @@ class Api:
         except Exception as e:                      # noqa: BLE001
             self._set('searching', msg('py.link_no_ports', error=e))
             return
+        self._devices = outs
         if not outs:                                # still away: why, until it comes back
             self._set('searching', msg(self._sticky or 'py.link_none'))
             return
-        if len(outs) > 1:
-            self._set('searching', msg('py.link_many', ports=', '.join(outs)))
-            return
+        if self._device not in outs:                # the one picked before, else the last used, else the first
+            last = self.prefs().get('device')
+            self._device = last if last in outs else outs[0]
+        port = self._device
         try:
-            pedal = P.Pedal(self._port).__enter__()
+            pedal = P.Pedal(port).__enter__()
         except RuntimeError as e:
             if isinstance(e, htmidi.PortError):
-                self._set('busy', msg('py.link_busy'), name=outs[0])
+                self._set('busy', msg('py.link_busy'), name=port)
             else:
                 self._set('searching', str(e))
             return
@@ -403,11 +466,11 @@ class Api:
             info = pedal.info()
         except Exception:                           # noqa: BLE001 - no answer, or not waveod's
             pedal.close()
-            self._set('silent', msg('py.link_silent'), name=outs[0])
+            self._set('silent', msg('py.link_silent'), name=port)
             return
         if info['protocol'] < NEEDS:
             pedal.close()
-            self._set('old', msg('py.link_old', have=info['protocol'], need=NEEDS), name=outs[0],
+            self._set('old', msg('py.link_old', have=info['protocol'], need=NEEDS), name=port,
                       version=info['version'], protocol=info['protocol'])
             return
         self._attach(pedal, info)
@@ -847,11 +910,30 @@ class Api:
 
     def firmware_info(self, path):
         try:
-            img = U.Image.load(path)
+            img = U.load_any(path)
         except (OSError, U.FirmwareError) as e:
             raise RuntimeError(tr('py.file_unusable', file=os.path.basename(path), error=e)) from None
+        if isinstance(img, U.HtfwImage):
+            sections = [dict(name='%#08x' % img.flash[k], size=len(b)) for k, b in img.sections.items()]
+        else:
+            sections = [dict(name=U.LOC_NAMES[loc], size=len(img.sections[loc])) for loc in U.ORDER]
+        model = self.model()
+        problem = self._update_problem(img, model)
         return dict(path=path, file=os.path.basename(path), version=img.version, size=len(img.raw),
-                    sections=[dict(name=U.LOC_NAMES[loc], size=len(img.sections[loc])) for loc in U.ORDER])
+                    sections=sections, device=img.device, model=model, problem=problem)
+
+    @staticmethod
+    def _update_problem(img, model):
+        """why this file must not go into this pedal ('' when it may): the file is another model's, or the Studio
+        cannot write that model's updates (the QME-100's: its own update tool installs them)"""
+        if not model:                               # nothing to compare yet: the bootloader's own name is checked
+            return '' if M.MODELS.get(img.device, {}).get('updates') else \
+                tr('py.update_unsupported', model=img.device, name=M.MODELS.get(img.device, {}).get('name', ''))
+        if img.device != model:
+            return tr('py.update_wrong_model', file=img.device, pedal=model)
+        if not M.MODELS[model]['updates']:
+            return tr('py.update_unsupported', model=model, name=M.MODELS[model]['name'])
+        return ''
 
     def update_firmware(self, path):
         """write a firmware .bin into the pedal like the original editor: the port taken from the connection, the
@@ -860,7 +942,10 @@ class Api:
         every message goes to %APPDATA%\\waveodStudio\\update-*.log. dict(seconds, version, log)"""
         if self._emu:
             raise RuntimeError(tr('py.update_emu'))
-        img = U.Image.load(path)
+        img = U.load_any(path)
+        problem = self._update_problem(img, self.model())
+        if problem:                                 # checked again here: the page may have been bypassed
+            raise RuntimeError(problem)
         self._updating, self._cancel_update = True, False
         with self._lock:                            # after the call under way
             pedal, self._pedal = self._pedal, None
@@ -885,13 +970,14 @@ class Api:
         try:
             log('firmware %s (%s)' % (path, img.version))
             step(tr('py.update_looking'))
-            port = htmidi.Port(self._port)
+            want = self._device or self._port      # this pedal's port, never a guess among several
+            port = htmidi.Port(want)
             if not U.probe(port, log=log):           # the app: reboot it into the bootloader
                 step(tr('py.update_rebooting'))
                 log('pedido de reinício no modo de atualização (0x0500000E)')
                 U.request_jump(port)
                 port.close()
-                port = U.wait_bootloader(self._port, log=log, cancel=lambda: self._cancel_update)
+                port = U.wait_bootloader(want, log=log, cancel=lambda: self._cancel_update)
                 if port is None:
                     raise U.UpdateError(tr('py.cancelled'))
             log('pedal em modo de atualização: %s' % port.name)

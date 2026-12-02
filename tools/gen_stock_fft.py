@@ -5,7 +5,7 @@
 The original's Harmony D (FX, id 0x0100004E) runs CMSIS-DSP's arm_rfft_fast_f32 for 512 points (a 256-point
 complex FFT, radix 8 by 4, and the real split). Its tables are read from the module's symbols: twiddleCoef_256 (256
 complex twiddles), twiddleCoef_rfft_512 (the split's 256) and armBitRevIndexTable256 (220 swaps as byte offsets),
-written with the shortest decimals that give the same floats. Needs matribox-studio (pip install -e).
+written with the shortest decimals that give the same floats. Needs matribox-studio (uv pip install -e PATH).
 """
 import os
 import struct

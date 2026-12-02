@@ -20,12 +20,18 @@
 #define FLASH_WRITABLE_START  0x753000u        /* user IR file system, then the record store */
 #define FLASH_LOW_START     0x2A0000u        /* waveod's effect library (FLASH_WV_LIBRARY), its store (FLASH_WV_STORE),
                                                 then the Clone file system */
+#if WAVEOD_QME100
+#define FLASH_LOW_END       0x4C0000u        /* ... and waveod's record store (fw/flash_map.h) */
+#define FLASH_WRITABLE_END  0x780000u        /* the user IRs only: the original's record store is not waveod's */
+#else
 #define FLASH_LOW_END       0x440000u
+#define FLASH_WRITABLE_END  FLASH_SIZE
+#endif
 
 /* 1 when [offset, offset + len) lies in one of the areas above */
 static inline int flash_writable(uint32_t offset, uint32_t len)
 {
-    if (offset >= FLASH_WRITABLE_START && offset <= FLASH_SIZE && len <= FLASH_SIZE - offset)
+    if (offset >= FLASH_WRITABLE_START && offset <= FLASH_WRITABLE_END && len <= FLASH_WRITABLE_END - offset)
         return 1;
     return offset >= FLASH_LOW_START && offset <= FLASH_LOW_END && len <= FLASH_LOW_END - offset;
 }

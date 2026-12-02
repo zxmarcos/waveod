@@ -46,12 +46,15 @@ Then the public repository (`D:/dev/waveod`, github.com/zxmarcos/waveod):
    The workflow `.github/workflows/release.yml` builds the firmware of the tag on GitHub (Windows, the same
    Arm Toolchain for Embedded, checksum checked) and attaches `waveod-vX.Y.Z.bin` (the stock effects on their
    ports and waveod's own effects), `waveod-vX.Y.Z-stock.bin` (over the stock library), `waveod-vX.Y.Z.elf`,
-   `waveod-studio-vX.Y.Z-windows.zip` (waveod Studio without Python: `tools/package_studio.py`, PyInstaller,
-   the NAM -> Clone converter built with the static C++ runtime), `waveod-studio-vX.Y.Z-macos.zip` (the same
+   `waveod-studio-vX.Y.Z-windows.exe` (waveod Studio without Python in one file) and
+   `waveod-studio-vX.Y.Z-windows.zip` (the same as a folder: `tools/package_studio.py`, PyInstaller,
+   the NAM -> Clone converter built with the static C++ runtime), `waveod-studio-vX.Y.Z-macos.dmg` and `-macos.zip` (the same
    built on a macOS runner: the .app for Apple silicon, the pedal's MIDI on CoreMIDI) and `SHA256SUMS.txt` (made
    by the last job over all of them). It refuses a tag that differs from `VERSION`, a build that would not show
    `vX.Y.Z`, or a converter that needs the Visual C++ runtime DLLs. To build an existing tag again: Actions ›
-   Release firmware › Run workflow.
+   Release firmware › Run workflow. Run it with the tag left empty (or open a pull request that touches the
+   Studio) and only the two Studio apps of that branch are built, as the run's artifacts: an `.exe` and a `.dmg`
+   to try before a release. The Python side comes from `uv.lock` (`uv sync --locked`).
 
 The two repositories' commits differ, but a tag names the same source in both: the public tree is the private
 tag's, so a build of either shows `vX.Y.Z`.

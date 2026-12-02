@@ -24,5 +24,16 @@
   "studio.link.demo": "demonstration",
   "studio.status.aria": "Connection",
   "studio.status.firmware": "firmware {version}",
-  "studio.status.protocol": "protocol {n}"
+  "studio.status.protocol": "protocol {n}",
+  "studio.model.hint": "The pedal model is a suggestion: click to correct it or to pick another pedal",
+  "studio.model.unknown": "unknown model",
+  "studio.model.from_port": "suggested by its USB name",
+  "studio.model.from_firmware": "reported by the firmware",
+  "studio.model.from_user": "chosen by you",
+  "studio.model.count": "{n} pedals",
+  "studio.model.devices": "Pedals connected",
+  "studio.model.title": "Model of {port}",
+  "studio.model.auto": "Automatic (suggested)",
+  "studio.model.note": "Shown as {name}. The model decides which firmware files the Studio accepts for this pedal; if the suggestion is wrong, pick the right one.",
+  "studio.connect.found_model": "{port}: {model}"
 }

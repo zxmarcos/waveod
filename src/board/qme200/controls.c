@@ -16,6 +16,23 @@
 #define POLL_MS 5
 
 /* shift register word (in[0] << 24 | ... | in[3]) bit of each button */
+#if WAVEOD_QME100
+/*
+ * The QME-100's keys, found by pressing each bit in the original V1.3.0 under emulation and watching what its own
+ * screens did (docs/qme100.md): the original's key code n is bit n of in[0], in[1], in[2] in turn, here at word
+ * bit 24 + n (n < 8), 16 + n - 8 (n < 16), 8 + n - 16. Its three footswitches play A-C; the keys with no screen of
+ * their own on the QME-200 (the nine block buttons FX1 ... RVB) are not mapped yet. GPIO3[3] and GPIO3[17] (codes
+ * 30 / 31) are read on their own (below): MENU and EXP here, to be confirmed on a pedal.
+ */
+static const struct { uint32_t raw; uint32_t button; } button_map[] = {
+    { 1u << 8, BTN_FS_A },       { 1u << 9, BTN_FS_B },       { 1u << 10, BTN_FS_C },      /* codes 16-18 */
+    { 1u << 17, BTN_GLOBAL },    { 1u << 18, BTN_EXIT },      { 1u << 19, BTN_EXIT },      /* codes 9-11: 10 goes
+                                                                     home, 11 one level back in the original */
+    { 1u << 20, BTN_SAVE },      { 1u << 21, BTN_EFX },                                    /* codes 12, 13 */
+};
+#define GPIO3_MENU 3
+#define GPIO3_EXP  17
+#else
 static const struct { uint32_t raw; uint32_t button; } button_map[] = {
     { 1u << 31, BTN_MENU },      { 1u << 24, BTN_EXIT },      { 1u << 25, BTN_EFX },
     { 1u << 26, BTN_SAVE },      { 1u << 27, BTN_DRUM },      { 1u << 28, BTN_GLOBAL },
@@ -23,6 +40,7 @@ static const struct { uint32_t raw; uint32_t button; } button_map[] = {
     { 1u << 20, BTN_FS_B },      { 1u << 23, BTN_FS_C },      { 1u << 22, BTN_FS_D },
     { 1u << 17, BTN_BANK_UP },   { 1u << 16, BTN_BANK_DOWN },
 };
+#endif
 
 /* decoder of each encoder, and its direction (+1 = clockwise counts up) */
 static const uint8_t enc_unit[ENC_COUNT] = { 0, 1, 2, 3 };
@@ -126,6 +144,13 @@ void controls_read(struct controls_raw *out)
             buttons |= BTN_EXT1;
         if (!(gpio1 & (1u << 22)))
             buttons |= BTN_EXT2;
+#if WAVEOD_QME100
+        uint32_t gpio3 = R32(GPIO3);
+        if (!(gpio3 & (1u << GPIO3_MENU)))
+            buttons |= BTN_MENU;
+        if (!(gpio3 & (1u << GPIO3_EXP)))
+            buttons |= BTN_EXP;
+#endif
         last.buttons = buttons;
         adc_collect(last.pot);
         adc_start();

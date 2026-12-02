@@ -2,6 +2,21 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- Pitch Shift (FX › Pitch): a fixed shift or a pedal-swept one (Shift, Toe Shift, Pedal, Glide), chords
+  included, a short delay (a few ms up to a fifth, 25-30 ms an octave down), Fine for doubling, Mix and Level.
+- waveod Studio knows two pedals: the Matribox II Pro (QME-200) and the Matribox II (QME-100). The model is
+  suggested (what the firmware reports, else the USB port's name) and corrected in the status bar's menu, which
+  also switches between two pedals plugged in. Update files for the other model are refused; the QME-100's are
+  read but not written; the updater stops when another pedal's bootloader answers.
+- Editor protocol 16: the info answer carries the board.
+- QME-100: an experimental build for the Matribox II (`cmake --preset fw-qme100`, `tools/mkfw_qme100.py`),
+  emulator only so far (docs/qme100.md).
+- Releases attach waveod Studio as one Windows `.exe` and a macOS `.dmg` besides the zips; a manual run without a
+  tag, or a pull request touching the Studio, builds the two apps as artifacts.
+- Python through uv: `pyproject.toml` and `uv.lock` at the root, `uv sync` instead of pip.
+
 ## v0.2.1
 
 - Expression pedals answer at once: a parameter on a pedal follows it within about 20 ms (it was 100 to 170 ms,

@@ -4,32 +4,24 @@ rem Arguments go to the app, e.g.
 rem     waveod-studio-web.bat                                   the pedal on USB
 rem     waveod-studio-web.bat --emu ..\out\QME-200_waveod.bin   the firmware in the emulator
 rem The page is built again (npm run build) when a file of ui\src is newer than the build.
-rem Another Python: set WAVEOD_PYTHON=C:\caminho\python.exe before running.
+rem Needs uv (https://docs.astral.sh/uv/): it brings the Python and the packages of ..\pyproject.toml.
 setlocal
 cd /d "%~dp0"
 
-set "PY=%WAVEOD_PYTHON%"
-if not defined PY (
-    rem the newest Python 3.10+ installed (find-python.ps1)
-    for /f "usebackq delims=" %%P in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0find-python.ps1"`) do set "PY="%%P""
-)
-if not defined PY (
-    echo Python 3.10 ou mais novo nao foi encontrado.
-    echo Instale de python.org marcando "Add python.exe to PATH", ou defina WAVEOD_PYTHON.
+where uv >nul 2>nul
+if errorlevel 1 (
+    echo O uv nao foi encontrado: instale com  powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+    echo e rode de novo.
     pause
     exit /b 1
 )
 
-rem pywebview: the window
-%PY% -c "import webview" >nul 2>nul
+rem the Python and the packages (pywebview: the window) of ..\pyproject.toml, in ..\.venv
+uv sync --project "%~dp0.." --quiet
 if errorlevel 1 (
-    echo A interface nova precisa do pywebview. Instalando...
-    %PY% -m pip install "pywebview>=6.2"
-    if errorlevel 1 (
-        echo Nao foi possivel instalar o pywebview.
-        pause
-        exit /b 1
-    )
+    echo Nao foi possivel preparar o ambiente Python ^(uv sync^).
+    pause
+    exit /b 1
 )
 
 rem the page: built when missing or older than its sources
@@ -64,5 +56,5 @@ if defined BUILD (
     )
 )
 
-%PY% -m waveod_studio --web %*
+uv run --project "%~dp0.." python -m waveod_studio --web %*
 if errorlevel 1 pause

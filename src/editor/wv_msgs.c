@@ -7,7 +7,9 @@
  *                                                                     the 8 MB); read only (tools/flashdump.py)
  *   0x1F000001 info    {}                                        -> "WVOD", u16 protocol, u16 presets, u16 active,
  *                                                                     u8 modified, u8 0, u32 store sectors, used,
- *                                                                     free, live bytes, char version[24]
+ *                                                                     free, live bytes, char version[24], char
+ *                                                                     board[16] (protocol 16: "QME-100" / "QME-200",
+ *                                                                     the model waveod Studio suggests)
  *   0x1F000002 list    {}                                        -> u16 presets, u16 active, then per preset
  *                                                                     {u8 origin, u8 place, char name[17]}
  *   0x1F000003 get     {u32 index (WV_EDITED: the edited preset)} -> {u32 index, i32 origin, u32 n, the preset in
@@ -112,6 +114,7 @@
 #include "platform/audio.h"
 #include "platform/display.h"
 #include "platform/flash.h"
+#include "platform/platform.h"
 #include "platform/sdram.h"
 #include "ui/ui.h"
 #include <string.h>
@@ -121,14 +124,15 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 15                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 16                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
                                                (wv_bench_msgs.c), 12: the edited preset's name (wv_rig_msgs.c),
                                                13: the flash chip's status registers, 14: their start-up values
                                                and the lock, 15: the controls from the computer and the
-                                               display's picture */
+                                               display's picture, 16: the board in
+                                               the info answer (the pedal's model) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -253,7 +257,9 @@ static void info(const struct msg *m)
     w32(20, s.free);
     w32(24, s.live_bytes);
     strncpy((char *)out + 28, WAVEOD_VERSION, 23);
-    reply(m->cmd, out, 52);
+    memset(out + 52, 0, 16);
+    strncpy((char *)out + 52, plat_name(), 15);       /* protocol 16: QME-100, QME-200, simulator */
+    reply(m->cmd, out, 68);
 }
 
 static void list(const struct msg *m)

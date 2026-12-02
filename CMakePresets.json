@@ -11,6 +11,13 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CMAKE_EXPORT_COMPILE_COMMANDS": "ON" }
     },
     {
+      "name": "fw-qme100",
+      "inherits": "fw",
+      "displayName": "QME-100 (Matribox II) firmware (Arm Toolchain for Embedded)",
+      "binaryDir": "${sourceDir}/build/fw-qme100",
+      "cacheVariables": { "WAVEOD_BOARD": "QME100" }
+    },
+    {
       "name": "fw-locktest",
       "inherits": "fw",
       "displayName": "QME-200 firmware with the flash lock test command (WAVEOD_LOCK_TEST, never for release)",
@@ -28,6 +35,7 @@
   ],
   "buildPresets": [
     { "name": "fw", "configurePreset": "fw" },
+    { "name": "fw-qme100", "configurePreset": "fw-qme100" },
     { "name": "fw-locktest", "configurePreset": "fw-locktest" },
     { "name": "host", "configurePreset": "host" }
   ]

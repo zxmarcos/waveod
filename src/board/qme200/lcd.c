@@ -1,9 +1,12 @@
 /*
- * 480 x 272 RGB panel (Sitronix ST7701S) on the eLCDIF, XRGB8888 frame buffers at 0x81F00000 and +0x7F800
- * (the original app's), backlight on FlexPWM1 submodule 2 output A at 2 kHz.
+ * 480 x 272 RGB panel on the eLCDIF, XRGB8888 frame buffers at 0x81F00000 and +0x7F800 (the original app's),
+ * backlight on FlexPWM1 submodule 2 output A at 2 kHz. The QME-200's panel (Sitronix ST7701S) is set up by
+ * commands over a bit-banged SPI first; the QME-100's needs none and has its own sync timing (board_qme100.h).
+ * Both pixel clocks are 9 MHz (the originals' PLL5 / LCDIF divider writes are the same).
  */
 #include "board/qme200/board.h"
 #include "board/qme200/board_v122.h"
+#include "board/qme200/board_qme100.h"
 #include "board/qme200/regs.h"
 #include "platform/display.h"
 #include "platform/time.h"
@@ -43,10 +46,15 @@ static void lcdif_init(void)
     R32(LCDIF_CTRL) = 0x000a0320u;
     R32(LCDIF_CTRL1) = 0x00070000u;
     R32(LCDIF_TRANSFER) = (DISPLAY_H << 16) | DISPLAY_W;
+#if WAVEOD_QME100
+    for (int i = 0; i < 4; i++)
+        R32(LCDIF_VDCTRL(i)) = lcdif_vdctrl_v130[i];
+#else
     R32(LCDIF_VDCTRL(0)) = 0x11300004u;
     R32(LCDIF_VDCTRL(1)) = 0x00000128u;
     R32(LCDIF_VDCTRL(2)) = 0x00100217u;
     R32(LCDIF_VDCTRL(3)) = 0x002f0010u;
+#endif
     R32(LCDIF_VDCTRL(4)) = 0x000401e0u;
     R32(LCDIF_CUR_BUF) = FB0;
     R32(LCDIF_NEXT_BUF) = FB0;
@@ -75,6 +83,9 @@ static void panel_word(uint16_t w)
 
 static void panel_init(void)
 {
+#if WAVEOD_QME100
+    return;                                     /* a plain RGB panel: nothing to send */
+#endif
     gpio_write(GPIO2, 31, 1);
     time_delay_ms(10);
     gpio_write(GPIO2, 31, 0);

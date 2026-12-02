@@ -6,7 +6,7 @@ src/blocks/eq/eq_guitar_2_tab.h; docs/stock_port.md).
 The original's AC Woody (DYN, id 0x01000000) and Guitar EQ 2 (EQ, id 0x01000036) look their peak sections up in
 tables of 63 points by a knob: numPeakN (b0, b1, b2) and denPeakN (a1, a2) (the original's names; values to 6
 decimals, measured, not formulas). Read from each module's symbols and written with the shortest decimals that give
-the same floats, one section { b0, b1, b2, 1, a1, a2 } per row. Needs matribox-studio (pip install -e).
+the same floats, one section { b0, b1, b2, 1, a1, a2 } per row. Needs matribox-studio (uv pip install -e PATH).
 """
 import os
 import struct

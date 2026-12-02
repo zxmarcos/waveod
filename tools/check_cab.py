@@ -9,7 +9,7 @@ through the unit tests' program, `waveod-tests --cab-apply OPS OUT` (tools/wvbui
 whole run, and above 30 Hz: float rounding differs (FFT order), and the 19 Hz low cut turns that into a slow drift
 under 30 Hz (about -75 dB); the audible part is judged against --min-db. All 61 factory cabs and a User IR: 82 to
 88 dB above 30 Hz.
-Needs matribox-studio (pip install -e), unicorn and the host build (tools/wvbuild.py).
+Needs matribox-studio (uv pip install -e PATH), unicorn and the host build (tools/wvbuild.py).
 """
 import argparse
 import math

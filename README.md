@@ -10,6 +10,9 @@ still there, and the stock firmware is one update away.
 > waveod is an unofficial open-source project, provided as is: read the [disclaimer](#disclaimer) before you
 > install it.
 
+> **Matribox II (QME-100):** an experimental build runs in the emulator (`cmake --preset fw-qme100`,
+> [docs/qme100.md](docs/qme100.md)). It has not run on a pedal: do not install it on one yet.
+
 <p align="center">
   <img src="docs/images/pedal_preset.png" width="400" alt="Playing a preset">
   <img src="docs/images/pedal_chain.png" width="400" alt="Parallel routing on the chain screen">
@@ -99,16 +102,23 @@ stock code itself, and on the pedal (see [docs/verification.md](docs/verificatio
 Requirements: CMake 3.25 and Ninja (Visual Studio 2022 installs both), the
 [Arm Toolchain for Embedded](https://github.com/arm/arm-toolchain) for the firmware (`ATFE_ROOT`, default
 `D:/DevTools/ATfE-23.1.0-Windows-x86_64`), clang for the PC builds (Visual Studio's "C++ Clang Compiler for
-Windows" component, or `WAVEOD_HOST_CC`) and Python 3 for the tools. Clone with `git clone --recursive` or run
-`git submodule update --init`.
+Windows" component, or `WAVEOD_HOST_CC`) and [uv](https://docs.astral.sh/uv/) for Python (the tools, waveod
+Studio and the release share one environment: `pyproject.toml`, `uv.lock`). Clone with `git clone --recursive` or
+run `git submodule update --init`.
 
 ```sh
+uv sync                                               # .venv: the tools' packages and waveod Studio (editable)
+uv sync --group build --group release                 # + Ninja, PyInstaller and Pillow (what the release uses)
 cmake --preset fw   && cmake --build --preset fw      # build/fw/waveod.elf (and waveod.map)
+cmake --preset fw-qme100 && cmake --build --preset fw-qme100   # the same for the QME-100 (docs/qme100.md)
 cmake --preset host && cmake --build --preset host    # build/host/waveod-sim.exe, build/host/waveod-tests.exe
 build/host/waveod-tests blobs/QME-200_FW_USB_V1.2.2.bin
-python tools/mkfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod.bin
-python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod_ports.bin   # the stock effects on the ports
+uv run python tools/mkfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod.bin
+uv run python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod_ports.bin   # the stock effects on the ports
+uv run python tools/mkfw_qme100.py QME-100_FW_USB_V1.3.0.bin out/QME-100_waveod.bin   # QME-100: experimental
 ```
+
+(`uv run` runs a command in the environment; with `.venv` activated, plain `python` does the same.)
 
 `python tools/wvbuild.py fw|host` does the same (configure when needed, then build); the tools find the builds and
 the toolchains through it.

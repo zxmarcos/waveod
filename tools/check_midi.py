@@ -6,7 +6,7 @@ Boots the firmware in tools/emu.py (LPUART1 and GPT2 modelled, the USB controlle
 MIDI into the TRS input and the USB port, and reads what happened from the outputs: the thru bytes, the
 notifications the pedal sends the editor (preset, volume, block switches), and the clock timer's compare
 register (its spacing is the tempo the pedal runs at). Settings are changed through the editor protocol, the
-way the PC editor does. Needs the 'unicorn' package (PYTHONPATH).
+way the PC editor does. Needs the 'unicorn' package (uv sync: pyproject.toml's tools group).
 """
 import argparse
 import os

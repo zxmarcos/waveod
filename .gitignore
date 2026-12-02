@@ -8,3 +8,5 @@ studio/ui/node_modules/
 studio/waveod_studio/web/
 dist/
 work/
+# uv (pyproject.toml): the environment
+.venv/

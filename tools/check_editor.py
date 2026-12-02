@@ -9,8 +9,8 @@ The same requests go to both:
   - waveod (FIRMWARE.bin) in tools/emu.py, through the USB controller model, the USB MIDI port and the
     link layer, as the PC editor would talk to it.
 Both start from the factory presets and settings. Replies must be equal byte for byte, except the bytes the
-original leaves uninitialised (masked, listed with each check). Needs unicorn (PYTHONPATH) and the
-matribox-studio package (pip install -e) for the original side; --rea DIR uses a folder holding the old flat
+original leaves uninitialised (masked, listed with each check). Needs unicorn (uv sync) and the
+matribox-studio package (uv pip install -e PATH) for the original side; --rea DIR uses a folder holding the old flat
 tools (uiemu.py, fwtool.py, htmidi.py) instead.
 """
 import argparse
