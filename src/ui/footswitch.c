@@ -27,13 +27,26 @@ static struct {
     uint8_t switched;                       /* keys that switched functions while down (ALT_HOLD_MS) */
     uint8_t fired;                          /* keys whose press already ran when stepped on */
     uint8_t pending;                        /* ... runs COMBO_MS after, unless the pair's other key came */
+    uint8_t tap_mode;                       /* keys currently in temporary TAP ON/OFF mode */
+    uint8_t tap_tapped;                     /* keys whose press was handled by tap_mode */
     uint32_t pressed_at[KEYS];
+    uint16_t tap_prev_bpm[KEYS];            /* BPM before the tap on IN_PRESS, restored if held to exit */
+    uint32_t tap_prev_at[KEYS];
     int combo;                              /* pair index while its keys are down, -1 */
     uint8_t combo_held;                     /* the pair's long press ran (its press does not on release) */
     int repeat_fn;                          /* function repeated while a key is held, 0 = none */
     uint32_t repeat_at;
     uint32_t tap_at;                        /* last tap tempo press, 0 = none */
-} fs = { .combo = -1 };
+    uint32_t tap_mode_at;                   /* last tap_mode entry/tap for auto-off timeout */
+    int active_key;                         /* key currently running control_press (-1 if none) */
+} fs = { .combo = -1, .active_key = -1 };
+
+static struct {
+    uint8_t down, held, fired;              /* bit n: external footswitch n */
+    uint8_t tap_mode, tap_tapped;
+    uint16_t tap_prev_bpm[2];
+    uint32_t tap_prev_at[2];
+} ext;
 
 static int key_of(const struct input_event *ev)
 {
@@ -77,6 +90,8 @@ void footswitch_tap(struct ui_ctx *ui)
 
 void footswitch_set_mode(struct ui_ctx *ui, int mode)
 {
+    if (mode != footswitch_mode(ui))
+        footswitch_tap_mode_clear();
     ui->stomp_mode = mode == FS_MODE_STOMP;
     ui->scene_mode = mode == FS_MODE_SCENE;
     ui->rig->scene_mode = (uint8_t)ui->scene_mode;
@@ -125,6 +140,30 @@ static void run(struct ui_ctx *ui, int fn)
         return;
     case FSF_TAP:
         footswitch_tap(ui);
+        return;
+    case FSF_TAP_TOGGLE:
+        if (fs.active_key >= 0 && fs.active_key < KEYS) {
+            uint8_t bit = (uint8_t)(1u << fs.active_key);
+            fs.tap_mode ^= bit;
+            if (fs.tap_mode & bit)
+                fs.tap_mode_at = time_ms();
+            char text[48];
+            lv_snprintf(text, sizeof text, T((fs.tap_mode & bit) ? MSG_FS_TAP_ON : MSG_FS_TAP_OFF),
+                        ui_key_name(fs.active_key));
+            ui_toast(text);
+            ui_changed();
+        } else if (CK_IS_EXT(fs.active_key)) {
+            int n = fs.active_key - CK_EXT1;
+            uint8_t bit = (uint8_t)(1u << n);
+            ext.tap_mode ^= bit;
+            if (ext.tap_mode & bit)
+                fs.tap_mode_at = time_ms();
+            char text[48];
+            lv_snprintf(text, sizeof text, T((ext.tap_mode & bit) ? MSG_FS_TAP_ON : MSG_FS_TAP_OFF),
+                        ui_key_name(fs.active_key));
+            ui_toast(text);
+            ui_changed();
+        }
         return;
     case FSF_BANK_UP:
     case FSF_BANK_DOWN: {
@@ -225,7 +264,11 @@ static void press(struct ui_ctx *ui, int key, int hold)
         fn(ui, key, hold);
         return;
     }
-    if (control_press(ui->rig, key, footswitch_mode_bit(ui), hold, footswitch_link, ui))
+    int prev = fs.active_key;
+    fs.active_key = key;
+    int changed = control_press(ui->rig, key, footswitch_mode_bit(ui), hold, footswitch_link, ui);
+    fs.active_key = prev;
+    if (changed)
         ui_changed();
 }
 
@@ -269,9 +312,16 @@ static int acts_when_down(struct ui_ctx *ui, int k, int mode)
     return !ui->learned && !control_alternate(ui->rig, k, mode) && no_long_press(ui, k, mode);
 }
 
-static struct {
-    uint8_t down, held, fired;              /* bit n: external footswitch n */
-} ext;
+int footswitch_is_tap_mode(int key)
+{
+    return key >= 0 && key < KEYS ? (fs.tap_mode >> key) & 1 : 0;
+}
+
+void footswitch_tap_mode_clear(void)
+{
+    fs.tap_mode = 0;
+    ext.tap_mode = 0;
+}
 
 /* an external footswitch's press group is in a table (the preset's, CA_NOTHING too, or the global one) */
 static int ext_linked(struct ui_ctx *ui, int key, int mode)
@@ -313,6 +363,15 @@ static int external(struct ui_ctx *ui, const struct input_event *ev)
         ext.down |= bit;
         ext.held &= (uint8_t)~bit;
         ext.fired &= (uint8_t)~bit;
+        ext.tap_tapped &= (uint8_t)~bit;
+        if (ext.tap_mode & bit) {
+            ext.tap_tapped |= bit;
+            ext.tap_prev_bpm[n] = (uint16_t)rig_tempo(ui->rig);
+            ext.tap_prev_at[n] = fs.tap_at;
+            footswitch_tap(ui);
+            fs.tap_mode_at = time_ms();
+            return 1;
+        }
         moment(ui, key, 1);
         if (control_count(ui->rig, key, mode, 0, CA_NONE) && no_long_press(ui, key, mode)) {
             ext.fired |= bit;
@@ -324,12 +383,30 @@ static int external(struct ui_ctx *ui, const struct input_event *ev)
         return 1;                           /* pressed on a screen that took it, or while learning */
     if (ev->type == IN_HOLD) {
         ext.held |= bit;
+        if (ext.tap_mode & bit) {
+            ext.tap_mode &= (uint8_t)~bit;
+            if (ext.tap_tapped & bit) {
+                fs.tap_at = ext.tap_prev_at[n];
+                if (ext.tap_prev_bpm[n] >= 40 && ext.tap_prev_bpm[n] != rig_tempo(ui->rig))
+                    tempo_set(ui->rig, ui->globals, ext.tap_prev_bpm[n], TEMPO_TAP);
+            }
+            char text[48];
+            lv_snprintf(text, sizeof text, T(MSG_FS_TAP_OFF), ui_key_name(key));
+            ui_toast(text);
+            ui_changed();
+            return 1;
+        }
         if (!no_long_press(ui, key, mode))
             press(ui, key, 1);
         return 1;
     }
     if (ev->type == IN_RELEASE) {
         ext.down &= (uint8_t)~bit;
+        if (ext.tap_tapped & bit) {
+            ext.tap_tapped &= (uint8_t)~bit;
+            ext.held &= (uint8_t)~bit;
+            return 1;
+        }
         moment(ui, key, 0);
         if ((ext.fired & bit) || ((ext.held & bit) && !no_long_press(ui, key, mode)))
             ;                               /* ran when stepped on, or its long press ran */
@@ -357,7 +434,16 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         fs.switched &= (uint8_t)~bit;
         fs.fired &= (uint8_t)~bit;
         fs.pending &= (uint8_t)~bit;
+        fs.tap_tapped &= (uint8_t)~bit;
         fs.pressed_at[k] = now;
+        if ((fs.tap_mode & bit) && !ui->learned) {
+            fs.tap_tapped |= bit;
+            fs.tap_prev_bpm[k] = (uint16_t)rig_tempo(ui->rig);
+            fs.tap_prev_at[k] = fs.tap_at;
+            footswitch_tap(ui);
+            fs.tap_mode_at = now;
+            return 1;
+        }
         moment(ui, k, 1);
         for (int c = 0; c < 4 && fs.combo < 0; c++) {
             int other = pairs[c].a == k ? pairs[c].b : pairs[c].b == k ? pairs[c].a : -1;
@@ -384,6 +470,19 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;                           /* pressed on a screen that took it (footswitch_skip): not ours */
     if (ev->type == IN_HOLD) {
         fs.held |= bit;
+        if ((fs.tap_mode & bit) && !ui->learned) {
+            fs.tap_mode &= (uint8_t)~bit;
+            if (fs.tap_tapped & bit) {
+                fs.tap_at = fs.tap_prev_at[k];
+                if (fs.tap_prev_bpm[k] >= 40 && fs.tap_prev_bpm[k] != rig_tempo(ui->rig))
+                    tempo_set(ui->rig, ui->globals, fs.tap_prev_bpm[k], TEMPO_TAP);
+            }
+            char text[48];
+            lv_snprintf(text, sizeof text, T(MSG_FS_TAP_OFF), ui_key_name(k));
+            ui_toast(text);
+            ui_changed();
+            return 1;
+        }
         if (fs.in_combo & bit) {            /* a held pair: its long press links, once (none: its press on release) */
             int c = fs.combo, mode = footswitch_mode_bit(ui);
             if (c >= 0 && !fs.combo_held && !ui->learned && control_count(ui->rig, CK_COMBO + c, mode, 1, CA_NONE)) {
@@ -409,6 +508,11 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         int mode = footswitch_mode_bit(ui);
         fs.down &= (uint8_t)~bit;
         fs.repeat_fn = 0;
+        if (fs.tap_tapped & bit) {
+            fs.tap_tapped &= (uint8_t)~bit;
+            fs.held &= (uint8_t)~bit;
+            return 1;
+        }
         if (!(fs.switched & bit))           /* (switched: an ALTERNATE key, without momentary links) */
             moment(ui, k, 0);
         uint8_t fired = fs.fired & bit;
@@ -463,6 +567,7 @@ void footswitch_skip(struct ui_ctx *ui, const struct input_event *ev)
     fs.switched &= (uint8_t)~bit;
     fs.fired &= (uint8_t)~bit;
     fs.pending &= (uint8_t)~bit;
+    fs.tap_tapped &= (uint8_t)~bit;
     if ((fs.in_combo & bit) && fs.combo >= 0)
         moment(ui, CK_COMBO + fs.combo, 0);     /* a screen took one of the pair's keys: the pair ends */
     fs.in_combo &= (uint8_t)~bit;
@@ -516,9 +621,18 @@ static void pending_tick(struct ui_ctx *ui, uint32_t now)
 
 void footswitch_tick(struct ui_ctx *ui)
 {
-    pending_tick(ui, time_ms());
-    alt_tick(ui, time_ms());
-    if (fs.repeat_fn && (int32_t)(time_ms() - fs.repeat_at) >= 0) {
+    uint32_t now = time_ms();
+    pending_tick(ui, now);
+    alt_tick(ui, now);
+    if (fs.tap_mode || ext.tap_mode) {
+        uint8_t idx = ui->settings->tap_timeout;
+        uint16_t ms = idx < SETTINGS_TAP_CHOICES ? settings_tap_ms[idx] : 0;
+        if (ms && now - fs.tap_mode_at >= ms) {
+            footswitch_tap_mode_clear();
+            ui_changed();
+        }
+    }
+    if (fs.repeat_fn && (int32_t)(now - fs.repeat_at) >= 0) {
         fs.repeat_at += REPEAT_MS;
         run(ui, fs.repeat_fn);
     }

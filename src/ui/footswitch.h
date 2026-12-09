@@ -31,6 +31,12 @@ void footswitch_tick(struct ui_ctx *ui);
 /* Tap tempo (footswitch function, MIDI CC 70): the tempo from the time since the last tap. */
 void footswitch_tap(struct ui_ctx *ui);
 
+/* 1 when key k (0..5) is currently in temporary TAP ON/OFF mode. */
+int footswitch_is_tap_mode(int key);
+
+/* Exit temporary TAP ON/OFF mode on every footswitch (preset or mode change). */
+void footswitch_tap_mode_clear(void);
+
 /* The current footswitch mode as an enum control_mode bit (what the preset's links are looked up with). */
 int footswitch_mode_bit(const struct ui_ctx *ui);
 

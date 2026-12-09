@@ -35,6 +35,7 @@ enum wv_setting {
     WS_LANGUAGE,
     WS_CPU_CLOCK,
     WS_SCENE_VIEW,
+    WS_TAP_TIMEOUT,
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
     /* the global EQ: WS_EQ + enum eq_param */
@@ -84,6 +85,7 @@ static const struct range {
     { WS_LANGUAGE, 0, 0, LANG_COUNT - 1, 1 },   /* ui/i18n_msgs.h enum i18n_lang (0 English) */
     { WS_CPU_CLOCK, 0, 0, SETTINGS_CPU_CHOICES - 1, 1 },  /* settings_cpu_mhz: 600, 696, 720, 792, 816 MHz */
     { WS_SCENE_VIEW, 0, 0, SETTINGS_SCENE_VIEWS - 1, 1 },  /* the scenes tab: 0 cards, 1 the chain, 2 chain + BANK */
+    { WS_TAP_TIMEOUT, 0, 0, SETTINGS_TAP_CHOICES - 1, 1 }, /* settings_tap_ms: 0 off, else 3..30 s */
     { WS_CPU_TEMP, RO, -40, 125, 0 },       /* degrees C, tenths (NaN: no sensor reading) */
     { WS_CPU_TEMP_MAX, RO, -40, 125, 0 },
     { WS_CPU_TEMP_MIN, RO, -40, 125, 0 },
@@ -153,6 +155,7 @@ static float value_of(int id)
     case WS_LANGUAGE: return st->language;
     case WS_CPU_CLOCK: return st->cpu_clock;
     case WS_SCENE_VIEW: return st->scene_view;
+    case WS_TAP_TIMEOUT: return st->tap_timeout;
     case WS_CPU_TEMP: return degrees(sysmon_get()->temp);
     case WS_CPU_TEMP_MAX: return degrees(sysmon_get()->temp_max);
     case WS_CPU_TEMP_MIN: return degrees(sysmon_get()->temp_min);
@@ -195,6 +198,7 @@ static int set(int id, float value)
         case WS_LANGUAGE: st->language = (uint8_t)v; break;     /* the UI builds its screens again (ui_tick) */
         case WS_CPU_CLOCK: st->cpu_clock = (uint8_t)v; break;     /* at once (settings_apply below) */
         case WS_SCENE_VIEW: st->scene_view = (uint8_t)v; break;   /* the scenes tab builds itself again */
+        case WS_TAP_TIMEOUT: st->tap_timeout = (uint8_t)v; break;
         case WS_SCENE_MANUAL:
             st->scene_manual = v != 0;
             srv.rig->scene_auto = !st->scene_manual;

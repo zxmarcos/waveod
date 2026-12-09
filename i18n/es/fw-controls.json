@@ -104,5 +104,7 @@
   "fw.ctlmap.group_mods": "MODULADORES",
   "fw.ctlmap.hint_list": "MENU: ABRIR · EFX: SIGUIENTE MODO · MANTÉN CTRL: TARJETAS",
   "fw.fs.alt_on": "%s: FUNCIÓN 2",
-  "fw.fs.alt_off": "%s: FUNCIÓN 1"
+  "fw.fs.alt_off": "%s: FUNCIÓN 1",
+  "fw.fs.tap_on": "%s: TAP ON",
+  "fw.fs.tap_off": "%s: TAP OFF"
 }

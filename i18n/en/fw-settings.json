@@ -105,5 +105,6 @@
   "fw.settings.status_links": "%d LINKS",
   "fw.settings.status_brightness": "BRIGHTNESS %d%%",
   "fw.settings.temp_max": "MAX %d°",
-  "fw.settings.save_failed": "Could not save the settings"
+  "fw.settings.save_failed": "Could not save the settings",
+  "fw.settings.tap_timeout": "TAP TIMEOUT"
 }

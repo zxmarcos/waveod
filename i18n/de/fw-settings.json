@@ -105,5 +105,6 @@
   "fw.settings.status_links": "%d ZUWEISUNGEN",
   "fw.settings.status_brightness": "HELLIGKEIT %d%%",
   "fw.settings.temp_max": "MAX %d°",
-  "fw.settings.save_failed": "Einstellungen nicht gespeichert"
+  "fw.settings.save_failed": "Einstellungen nicht gespeichert",
+  "fw.settings.tap_timeout": "TAP-TIMEOUT"
 }

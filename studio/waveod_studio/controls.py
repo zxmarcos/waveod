@@ -46,7 +46,7 @@ CURVE_NAMES = ('LINEAR', 'LENTA', 'RÁPIDA')
 COLOUR_NAMES = ('AUTOMÁTICA', 'VERMELHO', 'VERDE', 'AMARELO', 'AZUL', 'MAGENTA', 'CIANO', 'BRANCO')
 
 # footswitch functions (enum fs_function), in the order the pedal offers them (ui_functions in ui/ui.c)
-FUNCTIONS = ((8, 'TAP'), (7, 'AFINADOR'), (5, 'LOOPER'), (6, 'BATERIA'), (19, 'RITMO -'), (18, 'RITMO +'),
+FUNCTIONS = ((8, 'TAP'), (36, 'TAP ON/OFF'), (7, 'AFINADOR'), (5, 'LOOPER'), (6, 'BATERIA'), (19, 'RITMO -'), (18, 'RITMO +'),
              (20, 'EXP A/B'), (12, 'PRESET -'), (11, 'PRESET +'), (10, 'BANCO -'), (9, 'BANCO +'),
              (17, 'BANCOS'), (13, 'PRESET A'), (14, 'PRESET B'), (15, 'PRESET C'), (16, 'PRESET D'), (23, 'MODO'))
 FN_NAMES = dict(FUNCTIONS)

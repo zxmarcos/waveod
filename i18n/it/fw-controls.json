@@ -104,5 +104,7 @@
   "fw.ctlmap.group_mods": "MODULATORI",
   "fw.ctlmap.hint_list": "MENU: APRI · EFX: MODALITÀ SEGUENTE · TIENI CTRL: SCHEDE",
   "fw.fs.alt_on": "%s: FUNZIONE 2",
-  "fw.fs.alt_off": "%s: FUNZIONE 1"
+  "fw.fs.alt_off": "%s: FUNZIONE 1",
+  "fw.fs.tap_on": "%s: TAP ON",
+  "fw.fs.tap_off": "%s: TAP OFF"
 }

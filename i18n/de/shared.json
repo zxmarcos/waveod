@@ -30,5 +30,6 @@
   "shared.key.toe": "EXP 1 SPITZE",
   "shared.key.banks": "BANK − & +",
   "shared.key.ext1": "EXT. FS 1",
-  "shared.key.ext2": "EXT. FS 2"
+  "shared.key.ext2": "EXT. FS 2",
+  "shared.fn.tap_toggle": "TAP ON/OFF"
 }

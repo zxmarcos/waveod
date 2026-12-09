@@ -104,5 +104,7 @@
   "fw.ctlmap.group_mods": "MODULATOREN",
   "fw.ctlmap.hint_list": "MENU: ÖFFNEN · EFX: NÄCHSTER MODUS · CTRL HALTEN: KARTEN",
   "fw.fs.alt_on": "%s: FUNKTION 2",
-  "fw.fs.alt_off": "%s: FUNKTION 1"
+  "fw.fs.alt_off": "%s: FUNKTION 1",
+  "fw.fs.tap_on": "%s: TAP ON",
+  "fw.fs.tap_off": "%s: TAP OFF"
 }

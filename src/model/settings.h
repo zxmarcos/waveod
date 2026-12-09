@@ -25,11 +25,15 @@ struct settings {
     uint8_t cpu_clock;                      /* index of settings_cpu_mhz: 0 = 600 MHz, else an overclock */
     uint8_t scene_view;                     /* the scenes tab: 0 the cards, 1 the chain over the scene keys, 2 the same with
                                                BANK - / + over C / D (SETTINGS_SCENE_VIEWS) */
+    uint8_t tap_timeout;                    /* TAP ON/OFF auto-off after last tap: index of settings_tap_ms (0 = off) */
 };
 
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */
 #define SETTINGS_SPILL_CHOICES 5
 extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off), 2, 5, 10, 20 s */
+
+#define SETTINGS_TAP_CHOICES 6
+extern const uint16_t settings_tap_ms[SETTINGS_TAP_CHOICES];         /* 0 (off), 3, 5, 10, 15, 30 s */
 
 #define SETTINGS_CPU_CHOICES 5
 #define SETTINGS_SCENE_VIEWS 3

@@ -30,5 +30,6 @@
   "shared.key.toe": "PUNTA EXP 1",
   "shared.key.banks": "BANCO − Y +",
   "shared.key.ext1": "FS EXT. 1",
-  "shared.key.ext2": "FS EXT. 2"
+  "shared.key.ext2": "FS EXT. 2",
+  "shared.fn.tap_toggle": "TAP ON/OFF"
 }

@@ -76,6 +76,7 @@ def main():
                              dict(WP.mod_default('env'), attack=0, release=99999, sens=-80),
                              dict(WP.mod_default('seq'), steps=40, step=[150, -3] + [50] * 30)])
     check(len(mods) == WP.MOD_COUNT and mods[3]['type'] == 'off', 'four modulators, the missing one off')
+    check(36 in C.FN_NAMES and C.FN_NAMES[36] == 'TAP ON/OFF', 'TAP ON/OFF function present in Studio controls')
     check(mods[0]['rate'] == 20.0 and mods[0]['phase'] == 95 and mods[0]['shape'] == 'sine', 'LFO clamped: %s' % (
         {k: mods[0][k] for k in ('rate', 'phase', 'shape')}))
     check((mods[1]['attack'], mods[1]['release'], mods[1]['sens']) == (1, 5000, -20), 'envelope clamped')

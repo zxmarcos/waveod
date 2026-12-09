@@ -105,5 +105,6 @@
   "fw.settings.status_links": "%d LIGAÇÕES",
   "fw.settings.status_brightness": "BRILHO %d%%",
   "fw.settings.temp_max": "MÁX %d°",
-  "fw.settings.save_failed": "Falha ao gravar as configurações"
+  "fw.settings.save_failed": "Falha ao gravar as configurações",
+  "fw.settings.tap_timeout": "TEMPO DO TAP"
 }

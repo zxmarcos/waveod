@@ -104,5 +104,7 @@
   "fw.ctlmap.group_mods": "MODULADORES",
   "fw.ctlmap.hint_list": "MENU: ABRIR · EFX: PRÓXIMO MODO · SEGURE CTRL: CARDS",
   "fw.fs.alt_on": "%s: FUNÇÃO 2",
-  "fw.fs.alt_off": "%s: FUNÇÃO 1"
+  "fw.fs.alt_off": "%s: FUNÇÃO 1",
+  "fw.fs.tap_on": "%s: TAP ON",
+  "fw.fs.tap_off": "%s: TAP OFF"
 }

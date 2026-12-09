@@ -913,6 +913,25 @@ static void test_global_remove(void)
     CHECK(presets_store_global_controls(&back) == 0, "factory table stored back");
 }
 
+static void test_tap_toggle(void)
+{
+    static struct rig r;
+    rig_init(&r, RIG_AVOID_NONE);
+    struct control tap_on_off = { .key = CK_D, .modes = CM_STOMP, .when = CW_HOLD,
+                                  .action = CA_FN, .slot = -1, .arg = FSF_TAP_TOGGLE };
+    CHECK(preset_control_add(&r.preset.controls, &tap_on_off) == 0, "add FSF_TAP_TOGGLE on D hold");
+    runs = ran_fn = 0;
+    CHECK(control_press(&r, CK_D, CM_STOMP, 1, run, 0) > 0 && runs == 1 && ran_fn == FSF_TAP_TOGGLE,
+          "D hold runs FSF_TAP_TOGGLE");
+
+    struct control ext_tap = { .key = CK_EXT1, .modes = CM_ALL, .when = CW_HOLD,
+                               .action = CA_FN, .slot = -1, .arg = FSF_TAP_TOGGLE };
+    CHECK(preset_control_add(&r.preset.controls, &ext_tap) == 0, "add FSF_TAP_TOGGLE on EXT. FS 1 hold");
+    runs = ran_fn = 0;
+    CHECK(control_press(&r, CK_EXT1, CM_PRESET, 1, run, 0) > 0 && runs == 1 && ran_fn == FSF_TAP_TOGGLE,
+          "EXT. FS 1 hold runs FSF_TAP_TOGGLE");
+}
+
 void test_controls(void)
 {
     test_legacy();
@@ -925,4 +944,5 @@ void test_controls(void)
     test_global();
     test_alt();
     test_global_remove();
+    test_tap_toggle();
 }

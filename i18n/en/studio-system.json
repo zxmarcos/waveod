@@ -320,5 +320,7 @@
   "studio.upd.downloading": "Downloading the firmware from GitHub…",
   "studio.upd.download_failed": "Download failed",
   "studio.upd.studio_how": "Your browser is downloading the new Studio: close this one, extract the zip and open the new one.",
-  "studio.upd.pending": "{version} is out, but GitHub is still preparing its files. Try again in a few minutes."
+  "studio.upd.pending": "{version} is out, but GitHub is still preparing its files. Try again in a few minutes.",
+  "studio.global.tap_timeout": "Tap timeout",
+  "studio.global.tap_timeout_hint": "turns TAP ON/OFF off after this long without tapping"
 }

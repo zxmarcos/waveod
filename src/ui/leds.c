@@ -154,6 +154,12 @@ static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
     int mode = footswitch_mode_bit(ui);
     struct want w = { LED_OFF, 0 };
     *is_tap = 0;
+    if (footswitch_is_tap_mode(k)) {
+        w.colour = LED_YELLOW;
+        w.rate = rig_tempo(r);
+        *is_tap = 1;
+        return w;
+    }
     int state = control_state(r, k, mode, 0);
     if (state >= 0) {
         const struct control *b = control_first(r, k, mode, 0, CA_BLOCK);

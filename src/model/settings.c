@@ -26,15 +26,17 @@ struct stored {
     uint8_t ctl_list;                       /* added: 0 (older records) = CONTROLES as cards */
     uint8_t cpu_clock;                      /* added: 0 (older records) = 600 MHz */
     uint8_t scene_view;                     /* added: 0 (older records) = the cards */
+    uint8_t tap_timeout;                    /* added: 0 (older records) = OFF */
 };
 
 #define STORED_V1 6                         /* the first layout, up to a4 */
 #define SPILL_DEFAULT 3
 
 const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES] = { 0, 2000, 5000, 10000, 20000 };
+const uint16_t settings_tap_ms[SETTINGS_TAP_CHOICES] = { 0, 3000, 5000, 10000, 15000, 30000 };
 const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720, 792, 816 };
 
-static const struct settings defaults = { 60, 440, 1, 0, 0, 0, SPILL_DEFAULT, 0, 0, 0, 0, 0, 0, 0 };
+static const struct settings defaults = { 60, 440, 1, 0, 0, 0, SPILL_DEFAULT, 0, 0, 0, 0, 0, 0, 0, 0 };
 static uint8_t clock_applied;               /* the cpu_clock the core runs at (0 = 600 MHz, the start-up's) */
 static uint8_t clock_started;               /* settings_start_clock ran: the watchdogs are armed */
 
@@ -66,6 +68,7 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->ctl_list = s->ctl_list;
     o->cpu_clock = s->cpu_clock;
     o->scene_view = s->scene_view;
+    o->tap_timeout = s->tap_timeout;
 }
 
 void settings_load(struct settings *s, const struct preset_source *src)
@@ -91,6 +94,7 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->ctl_list = o.ctl_list == 1;
     s->cpu_clock = o.cpu_clock < SETTINGS_CPU_CHOICES ? o.cpu_clock : 0;
     s->scene_view = o.scene_view < SETTINGS_SCENE_VIEWS ? o.scene_view : 0;
+    s->tap_timeout = o.tap_timeout < SETTINGS_TAP_CHOICES ? o.tap_timeout : 0;
 }
 
 void settings_apply(const struct settings *s)
@@ -127,7 +131,8 @@ int settings_save(const struct settings *s, struct preset_source *src)
         s->spill == defaults.spill && s->tuner_strobe == defaults.tuner_strobe &&
         s->scene_manual == defaults.scene_manual && s->drum_user == defaults.drum_user &&
         s->language == defaults.language && s->ctl_list == defaults.ctl_list &&
-        s->cpu_clock == defaults.cpu_clock && s->scene_view == defaults.scene_view)
+        s->cpu_clock == defaults.cpu_clock && s->scene_view == defaults.scene_view &&
+        s->tap_timeout == defaults.tap_timeout)
         return 0;                           /* nothing stored and nothing to store */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
     int err = settings_record_write(src, &now, sizeof now);

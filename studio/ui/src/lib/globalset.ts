@@ -30,7 +30,7 @@ const card = (id: string, title: Txt, icon: IconName, rows: Row[], note?: MsgKey
 
 /** the footswitch functions of the jack's footswitches, in the pedal's order (model/assign.c functions[]) */
 const EXT_FUNCTIONS: [number, Txt][] = [
-  [0, '=—'], [1, '=CTRL 1'], [2, '=CTRL 2'], [3, '=CTRL 3'], [4, '=CTRL 4'], [8, 'shared.fn.tap'], [5, 'shared.fn.looper'],
+  [0, '=—'], [1, '=CTRL 1'], [2, '=CTRL 2'], [3, '=CTRL 3'], [4, '=CTRL 4'], [8, 'shared.fn.tap'], [36, 'shared.fn.tap_toggle'], [5, 'shared.fn.looper'],
   [6, 'shared.fn.drum'], [19, 'shared.fn.drum_prev'], [18, 'shared.fn.drum_next'], [7, 'shared.fn.tuner'], [20, 'shared.fn.exp_ab'],
   [12, 'shared.fn.preset_down'], [11, 'shared.fn.preset_up'], [10, 'shared.fn.bank_down'], [9, 'shared.fn.bank_up'],
   [13, '=PRESET A'], [14, '=PRESET B'], [15, '=PRESET C'], [16, '=PRESET D'], [23, 'shared.fn.mode'],
@@ -56,6 +56,13 @@ const standby: Row = { name: 'standby', get title() { return t('global.standby')
 /** the SCENES tab: the cards, or the chain's map over the scene keys (setting 42) */
 const sceneView: Row = { name: 'scene_view', get title() { return t('global.scene_view'); }, optional: true,
                          control: choice('global.scene_cards', 'global.scene_chain', 'global.scene_chain_bank') };
+
+/** TAP ON/OFF auto-off after the last tap (setting 43): OFF or 3..30 s */
+const tapTimeout: Row = { name: 'tap_timeout', get title() { return t('global.tap_timeout'); },
+                          get hint() { return t('global.tap_timeout_hint'); }, optional: true,
+                          control: { kind: 'choice', get options() {
+                            return [t('global.off'), ...[3, 5, 10, 15, 30].map((n) => `${n} s`)];
+                          } } };
 
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [
@@ -97,6 +104,7 @@ export const CARDS: Card[] = [
     row('scene_manual', 'global.scene_knobs', toggle('global.manual', 'global.auto'), 'global.scene_knobs_hint'),
     row('cab_original', 'global.cab_engine', toggle('global.original', '=waveod'), 'global.cab_engine_hint'),
     bankSelect,
+    tapTimeout,
   ]),
   card('screen', 'global.card_screen', 'screen', [
     row('brightness', 'global.brightness', { kind: 'range', unit: '%' }),

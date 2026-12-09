@@ -105,5 +105,6 @@
   "fw.settings.status_links": "%d COLLEG.",
   "fw.settings.status_brightness": "LUMINOSITÀ %d%%",
   "fw.settings.temp_max": "MAX %d°",
-  "fw.settings.save_failed": "Impossibile salvare le impostazioni"
+  "fw.settings.save_failed": "Impossibile salvare le impostazioni",
+  "fw.settings.tap_timeout": "TIMEOUT TAP"
 }

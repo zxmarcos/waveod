@@ -109,7 +109,6 @@
   "studio.global.pedal_language": "Idioma do pedal",
   "studio.global.card_exp": "Pedais EXP",
   "studio.global.exp_note": "Calibre no pedal: GLOBAL › PEDAIS EXP › CALIBRAR.",
-
   "studio.eq.title": "EQ global",
   "studio.eq.sub": "depois da cadeia, em todos os presets",
   "studio.eq.on_aria": "EQ global ligado",
@@ -128,7 +127,6 @@
   "studio.eq.stage_band": "Banda {n}",
   "studio.eq.stage_highshelf": "Shelf de agudos",
   "studio.eq.stage_highcut": "Corte de agudos",
-
   "studio.pedal.this": "Este pedal",
   "studio.pedal.firmware": "Firmware",
   "studio.pedal.protocol": "Protocolo",
@@ -195,14 +193,12 @@
   "studio.pedal.copying_all": "Copiando a flash inteira",
   "studio.pedal.copying_boot": "Copiando o bootloader",
   "studio.pedal.dumped": "{file}: {kb} KB em {s} s",
-
   "studio.fw.title": "Atualizar o firmware do pedal",
   "studio.fw.note_boot": "O pedal reinicia no modo de atualização (bootloader) e recebe as quatro seções pela USB, como no editor original. O bootloader nunca é regravado: uma gravação que falhe pode ser repetida.",
   "studio.fw.note_keep": "Os presets, ritmos e controles do waveod, as capturas NAM (Clone) e os IRs de usuário ficam fora das seções gravadas e são mantidos. A seção Bank é regravada: os presets <b>originais</b> da lista voltam aos do arquivo. Faça um backup antes (Presets › Backup): ele guarda os dois tipos.",
   "studio.fw.note_power": "Não desligue o pedal nem tire o cabo durante a gravação.",
   "studio.fw.agree": "Entendi: o pedal fica sem som durante a gravação, que leva alguns minutos.",
   "studio.fw.write": "Gravar {version} no pedal",
-
   "studio.perf.sub": "Ciclos do processador do pedal por bloco de 64 amostras (1,451 ms a 44,1 kHz). Medido no próprio pedal.",
   "studio.perf.unsupported": "O firmware do pedal (protocolo {protocol}) não mede ciclos: grave um waveod com o protocolo 11 ou mais novo.",
   "studio.perf.emu_label": "Emulador:",
@@ -324,5 +320,7 @@
   "studio.upd.downloading": "Baixando o firmware do GitHub…",
   "studio.upd.download_failed": "O download falhou",
   "studio.upd.studio_how": "O navegador está baixando o Studio novo: feche este, extraia o zip e abra o novo.",
-  "studio.upd.pending": "A {version} saiu, mas o GitHub ainda está preparando os arquivos dela. Tente de novo em alguns minutos."
+  "studio.upd.pending": "A {version} saiu, mas o GitHub ainda está preparando os arquivos dela. Tente de novo em alguns minutos.",
+  "studio.global.tap_timeout": "Tempo do tap",
+  "studio.global.tap_timeout_hint": "desliga o TAP ON/OFF após esse tempo sem tocar"
 }

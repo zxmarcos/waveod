@@ -56,7 +56,7 @@
 enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
-    R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
+    R_TEMPO, R_TAP_TIMEOUT, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
     R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
 };
 
@@ -83,6 +83,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_EQ] = MSG_SETTINGS_EQ,
     [R_EQ_EDIT] = MSG_SETTINGS_EQ_EDIT,
     [R_TEMPO] = MSG_SETTINGS_TEMPO,
+    [R_TAP_TIMEOUT] = MSG_SETTINGS_TAP_TIMEOUT,
     [R_CALIBRATE] = MSG_SETTINGS_CALIBRATE,
     [R_EXP2_JACK] = MSG_SETTINGS_EXP2_JACK,
     [R_EXT1] = MSG_SETTINGS_EXT1,
@@ -132,7 +133,7 @@ static const struct card_def {
     { MSG_SETTINGS_EQ, &icon_g_eq, { R_EQ, R_EQ_EDIT, -1 }, R_EQ_EDIT },
     { MSG_SETTINGS_CARD_FS, &icon_g_fs, { R_EXP2_JACK, R_EXT1, R_EXT2, -1 }, -1 },
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
-    { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, -1 }, -1 },
+    { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, R_TAP_TIMEOUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
     { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, R_SCENE_VIEW, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
@@ -372,6 +373,10 @@ static void change(struct ui_ctx *ui, int row, int d)
         st->spill = (uint8_t)clamp(st->spill + d, 0, SETTINGS_SPILL_CHOICES - 1);
         settings_apply(st);
         break;
+    case R_TAP_TIMEOUT:
+        st->tap_timeout = (uint8_t)clamp(st->tap_timeout + d, 0, SETTINGS_TAP_CHOICES - 1);
+        settings_apply(st);
+        break;
     case R_SCENE_EDIT:                      /* AUTO: a parameter turned while the scenes are in play joins them */
         if (d) {
             st->scene_manual = !st->scene_manual;
@@ -550,6 +555,12 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
         else
             lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
         return st->spill / (float)(SETTINGS_SPILL_CHOICES - 1);
+    case R_TAP_TIMEOUT:
+        if (st->tap_timeout && st->tap_timeout < SETTINGS_TAP_CHOICES)
+            lv_snprintf(out, size, "%d s", settings_tap_ms[st->tap_timeout] / 1000);
+        else
+            lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
+        return st->tap_timeout / (float)(SETTINGS_TAP_CHOICES - 1);
     case R_SCENE_EDIT:  lv_snprintf(out, size, "%s", T(st->scene_manual ? MSG_SETTINGS_MANUAL : MSG_SETTINGS_AUTO)); return -1;
     case R_SCENE_VIEW: {
         static const uint16_t views[SETTINGS_SCENE_VIEWS] = { MSG_SETTINGS_SCENE_CARDS, MSG_SETTINGS_SCENE_CHAIN,

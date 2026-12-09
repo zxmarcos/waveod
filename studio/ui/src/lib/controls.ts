@@ -53,7 +53,7 @@ export const COLOUR_CSS = ['transparent', '#ff4d4a', '#39d36b', '#ffd53d', '#3d8
 
 // footswitch functions (enum fs_function), in the order the pedal offers them (ui_functions in ui/ui.c)
 const FUNCTION_NAMES: [number, string | MsgKey][] = [
-  [8, 'shared.fn.tap'], [7, 'shared.fn.tuner'], [5, 'shared.fn.looper'], [6, 'shared.fn.drum'], [19, 'shared.fn.drum_prev'],
+  [8, 'shared.fn.tap'], [36, 'shared.fn.tap_toggle'], [7, 'shared.fn.tuner'], [5, 'shared.fn.looper'], [6, 'shared.fn.drum'], [19, 'shared.fn.drum_prev'],
   [18, 'shared.fn.drum_next'], [20, 'shared.fn.exp_ab'], [12, 'shared.fn.preset_down'], [11, 'shared.fn.preset_up'],
   [10, 'shared.fn.bank_down'], [9, 'shared.fn.bank_up'], [17, 'shared.fn.bank_menu'], [13, 'PRESET A'],
   [14, 'PRESET B'], [15, 'PRESET C'], [16, 'PRESET D'], [23, 'shared.fn.mode'],

@@ -320,5 +320,7 @@
   "studio.upd.downloading": "Firmware wird von GitHub heruntergeladen…",
   "studio.upd.download_failed": "Download fehlgeschlagen",
   "studio.upd.studio_how": "Dein Browser lädt das neue Studio herunter: schließe dieses, entpacke das ZIP und öffne das neue.",
-  "studio.upd.pending": "{version} ist da, aber GitHub bereitet die Dateien noch vor. Versuche es in ein paar Minuten noch einmal."
+  "studio.upd.pending": "{version} ist da, aber GitHub bereitet die Dateien noch vor. Versuche es in ein paar Minuten noch einmal.",
+  "studio.global.tap_timeout": "Tap-Timeout",
+  "studio.global.tap_timeout_hint": "schaltet TAP ON/OFF nach dieser Zeit ohne Tippen aus"
 }
