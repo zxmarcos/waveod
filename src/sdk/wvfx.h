@@ -76,6 +76,9 @@ struct wvfx_io {
 #define WVFX_INHERIT 0x02                       /* its parameters come after the library entry's */
 #define WVFX_REPLACE 0x04                       /* built-ins only: runs its menu's library entry in place of the
                                                    original's module (the entry's id, name and knobs) */
+#define WVFX_USB     0x08                       /* send / ret are the USB loop's (recording 7 / 8,
+                                                   playback 5 / 6 in the 8-In 6-Out configuration); ret is 0 while
+                                                   the computer does not stream it */
 
 /* what init may return besides 0 */
 #define WVFX_ERR_NO_MEMORY (-2)                 /* a built-in's own allocation failed: like a full pool */

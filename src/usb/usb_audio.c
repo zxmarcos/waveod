@@ -19,9 +19,11 @@
 #define CS_MUTE         1
 #define CS_VOLUME       2
 
+#define FU_CHANNELS     (USB_REC_CHANNELS + 1)
+
 struct feature {                            /* FUN_0003880C: per channel (0 = master) mute and volume 1..100 */
-    uint8_t mute[7];
-    uint16_t volume[7];
+    uint8_t mute[FU_CHANNELS];
+    uint16_t volume[FU_CHANNELS];
 };
 
 static struct {
@@ -51,6 +53,25 @@ static int format_of(int alt)
     return alt == 1 ? FMT_16 : FMT_32;
 }
 
+/* the channels the configuration carries each way (FMT_STEREO32: 2) */
+static int rec_channels(void)
+{
+    enum usb_mode m = usb_device_mode();
+    return m == USB_MODE_8X6 ? 8 : m == USB_MODE_2X2 ? 2 : 6;
+}
+
+static int play_channels(void)
+{
+    enum usb_mode m = usb_device_mode();
+    return m == USB_MODE_8X6 ? 6 : m == USB_MODE_2X2 ? 2 : 4;
+}
+
+/* bytes of one frame in a packet of format `fmt` with `nc` channels */
+static int frame_bytes(int fmt, int nc)
+{
+    return fmt == FMT_16 ? 2 * nc : fmt == FMT_32 ? 4 * nc : 8;
+}
+
 static float fu_gain(const struct feature *f, int ch)
 {
     /* FUN_00036D54 */
@@ -69,12 +90,15 @@ static void update_gains(void)
        scales it too): its level is the sender's (waveod Studio's re-amp slider, a DAW's track), and the computer's
        slider, often down so that its sounds stay out of the pedal, keeps governing playbacks 1 / 2 */
     ua.play_gain[USB_PLAY_REAMP] = 1.0f;
+    /* the USB loop's send and return at unity too: the blocks' knobs are their levels */
+    ua.rec_gain[USB_REC_SEND] = ua.rec_gain[USB_REC_SEND + 1] = 1.0f;
+    ua.play_gain[USB_PLAY_RETURN] = ua.play_gain[USB_PLAY_RETURN + 1] = 1.0f;
 }
 
 void usb_audio_init(void)
 {
     memset(&ua, 0, sizeof ua);
-    for (int c = 0; c < 7; c++)
+    for (int c = 0; c < FU_CHANNELS; c++)
         ua.rec_fu.volume[c] = ua.play_fu.volume[c] = 100;
     update_gains();
 }
@@ -87,15 +111,11 @@ void usb_audio_reset(void)
 
 /* ---------------------------------------------------------------- recording (IN 0x81) */
 
-static int rec_frame_bytes(void)
-{
-    return ua.rec_fmt == FMT_16 ? 2 * USB_REC_CHANNELS : ua.rec_fmt == FMT_32 ? 4 * USB_REC_CHANNELS : 8;
-}
-
 /* one microframe's packet (FUN_000369C0) */
 static void rec_queue(void)
 {
     uint8_t pkt[ISO_MAX];
+    int nc = ua.rec_fmt == FMT_STEREO32 ? 2 : rec_channels(), fb = frame_bytes(ua.rec_fmt, nc);
     uint32_t head = ua.rec_head, fill = head - ua.rec_tail;
     if (fill > RING) {                      /* the reader fell behind: keep the newest */
         ua.rec_tail = head - REC_TARGET;
@@ -110,17 +130,18 @@ static void rec_queue(void)
         n = fill;
         ua.st.rec_short++;
     }
+    if (n > (uint32_t)(ISO_MAX / fb))       /* never: 5 to 7 frames of at most 32 bytes */
+        n = (uint32_t)(ISO_MAX / fb);
     int bytes = 0;
     for (uint32_t i = 0; i < n; i++) {
         const int32_t *f = ua.rec[(ua.rec_tail + i) & (RING - 1)];
         if (ua.rec_fmt == FMT_16) {
-            for (int c = 0; c < USB_REC_CHANNELS; c++) {
+            for (int c = 0; c < nc; c++) {
                 int16_t v = (int16_t)(f[c] / 0xffff);
                 memcpy(pkt + bytes, &v, 2);
                 bytes += 2;
             }
         } else {
-            int nc = ua.rec_fmt == FMT_32 ? USB_REC_CHANNELS : 2;
             memcpy(pkt + bytes, f, 4u * (unsigned)nc);
             bytes += 4 * nc;
         }
@@ -156,7 +177,7 @@ void usb_audio_record(const float *frames, int n)
 
 static void play_received(const uint8_t *data, uint32_t len)
 {
-    int fb = ua.play_fmt == FMT_16 ? 2 * USB_PLAY_CHANNELS : ua.play_fmt == FMT_32 ? 4 * USB_PLAY_CHANNELS : 8;
+    int nc = ua.play_fmt == FMT_STEREO32 ? 2 : play_channels(), fb = frame_bytes(ua.play_fmt, nc);
     uint32_t n = len / (uint32_t)fb, head = ua.play_head;
     for (uint32_t i = 0; i < n; i++) {
         if (head - ua.play_tail >= RING) {
@@ -166,17 +187,16 @@ static void play_received(const uint8_t *data, uint32_t len)
         int32_t *f = ua.play[head & (RING - 1)];
         const uint8_t *p = data + i * (uint32_t)fb;
         if (ua.play_fmt == FMT_16) {
-            for (int c = 0; c < USB_PLAY_CHANNELS; c++) {
+            for (int c = 0; c < nc; c++) {
                 uint16_t v;
                 memcpy(&v, p + 2 * c, 2);
                 f[c] = (int32_t)((uint32_t)v << 16);
             }
-        } else if (ua.play_fmt == FMT_32) {
-            memcpy(f, p, 16);
         } else {
-            memcpy(f, p, 8);
-            f[2] = f[3] = 0;
+            memcpy(f, p, 4u * (unsigned)nc);
         }
+        for (int c = nc; c < USB_PLAY_CHANNELS; c++)    /* channels the configuration does not carry */
+            f[c] = 0;
         head++;
     }
     ua.play_head = head;
@@ -211,6 +231,11 @@ int usb_audio_play(float *frames, int n)
         ua.play_tail = tail + (uint32_t)n;
     }
     return 1;
+}
+
+int usb_audio_return_live(void)
+{
+    return ua.play_alt && usb_device_mode() == USB_MODE_8X6;
 }
 
 /* ---------------------------------------------------------------- interfaces, transfers */
@@ -277,7 +302,9 @@ int usb_audio_request(const struct usb_setup *s, uint8_t *data, int len)
     int in = s->type & 0x80, entity = s->index >> 8, cs = s->value >> 8, ch = s->value & 0xff;
     if (entity == USB_ENT_REC_FEATURE || entity == USB_ENT_PLAY_FEATURE) {
         struct feature *f = entity == USB_ENT_REC_FEATURE ? &ua.rec_fu : &ua.play_fu;
-        int channels = entity == USB_ENT_REC_FEATURE ? 7 : 5;
+        /* master + the channels; the original's two configurations both take 6 / 4 (2-In 2-Out too) */
+        int wide = usb_device_mode() == USB_MODE_8X6;
+        int channels = entity == USB_ENT_REC_FEATURE ? (wide ? 9 : 7) : (wide ? 7 : 5);
         if (s->request == REQ_RANGE && in) {
             static const uint8_t range[8] = { 1, 0, 1, 0, 100, 0, 1, 0 };     /* 1..100, step 1 */
             return put(data, len, range, sizeof range);

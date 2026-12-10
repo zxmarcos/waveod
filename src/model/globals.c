@@ -34,7 +34,7 @@ void globals_apply(const struct globals *g)
     engine_set_aux_level(g->aux_level);
     engine_set_no_cab(g->no_cab[0], g->no_cab[1]);
     engine_set_usb(g->usb_rec_level, g->usb_mon_level, g->usb_rec_aux, g->usb_rec_wet[0], g->usb_rec_wet[1]);
-    usb_device_set_mode(g->usb_mode ? USB_MODE_2X2 : USB_MODE_6X4);
+    usb_device_set_mode((enum usb_mode)g->usb_mode);
     engine_set_global_eq(g->eq_on, g->eq);
     looper_set(g->loop_rec, g->loop_play, g->loop_post, g->loop_undo);
     looper_set_sync(g->loop_sync);

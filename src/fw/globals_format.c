@@ -96,7 +96,8 @@ int globals_decode(const uint8_t *rec, struct globals *out)
     out->usb_rec_aux = rec[OFF_USB_REC + 2] != 0;
     out->usb_rec_wet[0] = rec[OFF_USB_REC + 3] != 0;
     out->usb_rec_wet[1] = rec[OFF_USB_REC + 4] != 0;
-    out->usb_mode = rec[OFF_USB_MODE] != 0;                                    /* FUN_000361AC */
+    /* FUN_000361AC: != 0 = 2-In 2-Out; waveod's 8-In 6-Out is 2 (the original takes it for 2-In 2-Out) */
+    out->usb_mode = rec[OFF_USB_MODE] == 2 ? 2 : rec[OFF_USB_MODE] != 0;
     uint16_t bpm = rd16(rec + OFF_BPM);
     out->bpm = bpm >= 40 && bpm <= 300 ? bpm : 0;
     for (int i = 0; i < 4; i++)             /* as stored: the original's readers do not clamp them */

@@ -74,11 +74,36 @@ tuner (see [Tuner](09-tuner.md#the-tuner)).
 
 | Setting | What it does |
 |---|---|
-| `Channels` | `6 in · 4 out` (as the pedal comes) or `2 in · 2 out`: how many audio channels the computer sees. After a change the computer finds the pedal again. `2 in · 2 out` is audio only: there is no USB MIDI, so waveod Studio cannot connect. |
+| `Channels` | `2 in · 2 out`, `6 in · 4 out` (as the pedal comes) or `8 in · 6 out`: how many audio channels the computer sees. After a change the computer finds the pedal again. `2 in · 2 out` is audio only: there is no USB MIDI, so waveod Studio cannot connect. `8 in · 6 out` adds the USB loop's channels (below). |
 | `Recording level` | The level of recording channels 1 and 2 on the computer, −20 to +20 dB. |
 | `Computer's sound` | The level of the computer's sound in the pedal's outputs, −20 to +20 dB. |
 | `Recording 1 / 2` | Whether recording channels 1 and 2 get your dry guitar or the sound with the effects: `Dry / dry`, `Wet / dry`, `Dry / wet` or `Wet / wet` (as the pedal comes). |
 | `Aux in recorded` | `On` (as the pedal comes) mixes the AUX IN jack into the recording too; `Off` leaves it out. |
+
+#### The USB loop
+
+With `Channels` at `8 in · 6 out`, the computer works as an effects loop over the USB cable: a plugin in your
+recording program can sit anywhere in the chain. Three blocks use it, in the same menus as the FX LOOP jacks' blocks:
+`USB Loop` (LOOP), `USB SND` (SND) and `USB RTN` (RTN). They have the same knobs (`Send Level`, `Return Level`,
+`Mix`, `Return Phase`), with two differences: the signal goes out and comes back in stereo, and `Mix` starts at 100,
+so the return replaces the signal.
+
+| Channels on the computer | Signal |
+|---|---|
+| Recording 1 to 6 | As in `6 in · 4 out` |
+| Recording 7 / 8 | What the USB blocks send, left / right |
+| Playback 1 to 4 | As in `6 in · 4 out` |
+| Playback 5 / 6 | The USB loop's return, left / right |
+
+In the recording program, give a track recording channels 7 / 8 as its input, put the plugin on it, and send its
+output to playback channels 5 / 6. The round trip through the computer takes a few milliseconds, depending on the
+program's buffer size. With `Mix` at 50, the delayed return mixed with the dry signal colors the sound like a
+comb filter, so keep `Mix` at 100 unless the plugin is meant to be mixed in. Don't send the recording channels
+with the effects (3 to 6, and 1 / 2 when they are `Wet`) back to playback 5 / 6: they already hold the return, so
+that makes a feedback loop.
+
+When the computer does not play to the pedal, or `Channels` is not `8 in · 6 out`, the USB blocks let the signal
+through unchanged instead of silencing it.
 
 ### `Expression pedals`
 

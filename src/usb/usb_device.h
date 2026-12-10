@@ -7,7 +7,9 @@
 
 #include <stdint.h>
 
-enum usb_mode { USB_MODE_6X4, USB_MODE_2X2 };
+/* the global setting's values (record 0 +0x230): 6-In 4-Out (factory), 2-In 2-Out, and waveod's 8-In 6-Out, the
+   6-In 4-Out channels plus the USB loop's (recording 7 / 8 the send, playback 5 / 6 the return) */
+enum usb_mode { USB_MODE_6X4, USB_MODE_2X2, USB_MODE_8X6, USB_MODES };
 
 struct usb_setup {
     uint8_t type;                   /* bmRequestType */

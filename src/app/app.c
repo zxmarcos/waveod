@@ -73,7 +73,7 @@ void app_init(void)
     if (!cabir_in_use())
         rig_rebuild(&rig);                  /* the preset was loaded with waveod's Cab / IR engine */
     globals_load(&globals, &rig.src);
-    usb_device_init(globals.usb_mode ? USB_MODE_2X2 : USB_MODE_6X4);
+    usb_device_init((enum usb_mode)globals.usb_mode);
     midi_init(&midi_handlers);              /* configured by globals_apply */
     rig_set_global_tempo(&rig, globals.tempo_mode ? globals.bpm : 0);
     engine_set_master(input_pot(POT_MASTER));

@@ -4,6 +4,13 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- USB loop: the computer as an effects loop, so a plugin in your recording program can sit anywhere in the chain.
+  Settings › USB audio › Channels has a third choice, `8 in · 6 out`: the `6 in · 4 out` channels plus recording
+  7 / 8 (the send) and playback 5 / 6 (the return). Three new blocks, in the LOOP, SND and RTN menus: `USB Loop`,
+  `USB SND` and `USB RTN`, with the FX LOOP blocks' knobs, in stereo and with `Mix` at 100 (in series) to start
+  with, since the round trip through the computer takes a few milliseconds. Without the return (the computer not
+  playing to the pedal, or another Channels choice) they let the signal through instead of silencing it. waveod
+  Studio offers `8 In / 6 Out` with a pedal whose waveod has it.
 - Presets can be deleted, on the pedal and in waveod Studio; the place is left free, shown as `(empty)`, and the
   other presets stay where they are. On the pedal, open the preset list and hold a preset (or press CTRL on the one
   the white ring is on): a question shows its number and name, and MENU or Delete deletes it, EXIT or Cancel keep

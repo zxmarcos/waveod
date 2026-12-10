@@ -152,7 +152,7 @@ void bench_run(const struct bench_request *rq, const struct catalog *cat, const 
 
     if (out->status == MODULE_OK) {
         static float io[2 * AUDIO_FRAMES], aux[2 * AUDIO_FRAMES], send[2 * AUDIO_FRAMES], ret[2 * AUDIO_FRAMES];
-        float *extra[2] = { send, ret };
+        float *extra[CHAIN_EXTRA] = { send, ret, 0, send, ret };   /* the USB blocks as the jacks' */
         struct gen g;
         gen_init(&g, rq->level, rq->seed);
         memset(ret, 0, sizeof ret);

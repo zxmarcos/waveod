@@ -221,6 +221,18 @@ that inverts the polarity. What differs from the original:
 
 The chain screen now offers the three menus (FX Loop, Send, Return) like the others.
 
+### USB Loop, USB SND and USB RTN
+
+The same three on the computer, waveod's items of the same menus (ids `WVFX_ID(LOOP / SND / RTN, 2)`, flag
+`WVFX_USB`): in the 8-In 6-Out USB configuration the send goes to recording 7 / 8 and the return comes from
+playback 5 / 6 (docs/architecture.md, USB). Their own knobs, in the jacks' order (Send Level, Return Level, Mix,
+Return Phase). What differs from the jacks' blocks:
+- stereo: L / R out, L / R back;
+- Mix 100 by default, a series loop: the round trip through the computer takes milliseconds, so the dry signal and
+  the return added (Mix 50) comb-filter;
+- without the return (another USB configuration, or the computer not playing to the pedal) the return part leaves
+  the signal dry, where an empty FX RETURN jack is silence; the send goes on.
+
 ## Circuit blocks (DRV › Circuit)
 
 Six modules that run a drive pedal's circuit in real time (`sdk/wvdk.h`, the DK method; `sdk/wvos.h`, the

@@ -142,12 +142,17 @@ static inline int chain_sends(const struct chain *c)
     return chain_prog(c)->sends;
 }
 
+/* What `extra` holds, CHAIN_EXTRA buffers (interleaved stereo): the FX send and return, the AUX IN for the routing's
+   steps, the USB loop's send and return (the blocks flagged WVFX_USB get these two as their send / return). The
+   AUX IN and the USB loop's buffers may be 0: no AUX IN; nothing sent; no return (a USB block passes the signal). */
+enum { CHAIN_X_SEND, CHAIN_X_RETURN, CHAIN_X_AUX, CHAIN_X_USB_SEND, CHAIN_X_USB_RETURN, CHAIN_EXTRA };
+
 /* Process one block in chain order. With a `no_cab` mask the Cab and User IR slots run after the whole chain,
    on the side that keeps them (the original's audio loop): the other side gets the signal from before the
    cabinet; with both bits set they do not run at all. With parallel lanes or dual outputs each Cab / IR runs
    in its place and the side without cabinets keeps the signal from before it.
-   `io` is the guitar input and takes the outputs; `aux` the side chain (guitar + FX return); `extra` the FX
-   send, the FX return and, for the routing's steps, the AUX IN (0 = none). */
+   `io` is the guitar input and takes the outputs; `aux` the side chain (guitar + FX return); `extra` the
+   CHAIN_EXTRA buffers above. */
 void chain_process(struct chain *c, float *io, float *aux, float **extra, int frames, int no_cab);
 
 /* Knob `knob` of `slot` to `value` over `blocks` audio blocks (0 = at once; a ramp on that knob is dropped).

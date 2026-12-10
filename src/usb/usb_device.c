@@ -42,6 +42,10 @@ static const uint8_t *config_desc(int *len)
         *len = USB_DESC_CONFIG_2X2_LEN;
         return usb_desc_config_2x2;
     }
+    if (dev.mode == USB_MODE_8X6) {
+        *len = USB_DESC_CONFIG_8X6_LEN;
+        return usb_desc_config_8x6;
+    }
     *len = USB_DESC_CONFIG_6X4_LEN;
     return usb_desc_config_6x4;
 }
@@ -89,7 +93,7 @@ static void set_configuration(int on)
     memset(dev.alt, 0, sizeof dev.alt);
     dev.halted[0] = dev.halted[1] = 0;
     dev.configured = (uint8_t)on;
-    if (on && dev.mode == USB_MODE_6X4)
+    if (on && dev.mode != USB_MODE_2X2)
         usb_midi_start();
 }
 
@@ -101,7 +105,7 @@ static int endpoint_valid(uint8_t ep)
     case 0x00: case 0x80: case USB_EP_AUDIO_REC: case USB_EP_AUDIO_PLAY:
         return 1;
     case USB_EP_MIDI_OUT: case USB_EP_MIDI_IN:
-        return dev.mode == USB_MODE_6X4;
+        return dev.mode != USB_MODE_2X2;
     }
     return 0;
 }
@@ -267,7 +271,7 @@ static const struct usb_dcd_events events = { on_reset, on_setup, on_done, on_su
 void usb_device_init(enum usb_mode mode)
 {
     memset(&dev, 0, sizeof dev);
-    dev.mode = dev.want_mode = (uint8_t)mode;
+    dev.mode = dev.want_mode = (uint8_t)((unsigned)mode < USB_MODES ? mode : USB_MODE_6X4);
     usb_audio_init();
     usb_midi_init();
     usb_dcd_init(&events);
@@ -277,6 +281,8 @@ void usb_device_init(enum usb_mode mode)
 
 void usb_device_set_mode(enum usb_mode mode)
 {
+    if ((unsigned)mode >= USB_MODES)
+        mode = USB_MODE_6X4;
     if (mode == dev.want_mode)
         return;
     dev.want_mode = (uint8_t)mode;

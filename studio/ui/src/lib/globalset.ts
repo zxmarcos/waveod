@@ -81,7 +81,7 @@ export const CARDS: Card[] = [
     tunerStrum,
   ]),
   card('usb', 'global.card_usb', 'usb', [
-    row('usb_mode', 'global.usb_mode', choice('=6 In / 4 Out', '=2 In / 2 Out'), 'global.usb_mode_hint'),
+    row('usb_mode', 'global.usb_mode', choice('=6 In / 4 Out', '=2 In / 2 Out', '=8 In / 6 Out'), 'global.usb_mode_hint'),
     row('usb_rec', 'global.usb_rec', { kind: 'range', fmt: signedDb }),
     row('usb_mon', 'global.usb_mon', { kind: 'range', fmt: signedDb }),
     row('usb_wet', 'global.usb_wet', choice('global.wet_dd', 'global.wet_pd', 'global.wet_dp', 'global.wet_pp')),

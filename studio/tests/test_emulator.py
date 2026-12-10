@@ -350,6 +350,7 @@ def main():
     favorites(p)
     fx_loop(p)
     lanes(p)
+    usb_loop(p, w)
     print('%d failed' % failed)
     return 1 if failed else 0
 
@@ -665,10 +666,11 @@ def fx_loop(p):
             13: ('SND', ['Send Level']),
             14: ('RTN', ['Return Level', 'Mix', 'Return Phase'])}
     p.load(0)
+    usb = {12: 'USB Loop', 13: 'USB SND', 14: 'USB RTN'}
     for menu, (name, knobs) in want.items():
         cat = p.catalog(menu)
-        check(len(cat) == 1 and cat[0]['name'] == name and cat[0]['kind'] == 'builtin',
-              'catalog %d: %s' % (menu, [(i['name'], i['kind']) for i in cat]))
+        check(len(cat) == 2 and cat[0]['name'] == name and cat[0]['kind'] == 'builtin' and cat[1]['name'] == usb[menu]
+              and cat[1]['kind'] == 'builtin', 'catalog %d: %s' % (menu, [(i['name'], i['kind']) for i in cat]))
         free = [c for c in range(12) if c not in [b['cell'] for b in p.rig()['blocks']]]
         slot = p.edit(PR.EDIT_PLACE, free[0], menu, 0)['result']
         ps = p.block(slot)
@@ -679,6 +681,180 @@ def fx_loop(p):
             check(e['param']['text'] == 'Invert', '%s Return Phase: %s' % (name, e['param']['text']))
         p.edit(PR.EDIT_REMOVE, slot)
     p.load(0)
+
+
+def _setup(rtype, req, value=0, index=0, length=0):
+    return struct.pack('<BBHHH', rtype, req, value, index, length)
+
+
+def _tone(xs, freq, rate=44100.0):
+    """the amplitude of `freq` in xs (Goertzel over a Hann window, so another strong tone does not leak in), on the
+    scale of xs"""
+    import math
+    k, n = 2 * math.cos(2 * math.pi * freq / rate), len(xs)
+    s1 = s2 = 0.0
+    for i, x in enumerate(xs):
+        s1, s2 = x * (0.5 - 0.5 * math.cos(2 * math.pi * i / max(n - 1, 1))) + k * s1 - s2, s1
+    p = s1 * s1 + s2 * s2 - k * s1 * s2
+    return 4 * math.sqrt(max(p, 0.0)) / max(n, 1)
+
+
+def _usb_mode(p, w, mode):
+    """GLOBAL's USB mode through the settings protocol, then the computer's side of the reattachment: the pedal
+    leaves the bus at once (the request's answer may be lost with it), comes back, is enumerated and configured.
+    The configuration descriptor it gives."""
+    payload = struct.pack('<IIf', 1, PR.SETTING_IDS['usb_mode'], float(mode))
+    for pk in htmidi.packets(htmidi.message(PR.SETTINGS_PUT, payload), htmidi.FLAG_REQ):
+        w.send(pk)
+    w.b.run_ms(500)
+    u = w.u
+    u.bus_reset()
+    u.control(_setup(0x00, 5, 7, 0, 0))
+    cfg = u.control(_setup(0x80, 6, 0x0200, 0, 0xffff))
+    u.control(_setup(0x00, 9, 1, 0, 0))
+    w.b.run_ms(300)
+    while u.transfer_in(0x83) is not None:          # whatever was queued before
+        pass
+    w.stream.clear()
+    return cfg
+
+
+def _stream(w, blocks, ret=None, play=True, guitar=(220.0, 0.25)):
+    """`blocks` audio blocks with 8-In 6-Out streams at 24 bits: playback 5 / 6 = ret(t) -> (l, r) (floats of full
+    scale), recording read back. The DAC's L / R and the recording's 8 channels of the last 40 blocks, as floats."""
+    u, b = w.u, w.b
+    u.control(_setup(0x01, 11, 2, 1))
+    u.control(_setup(0x01, 11, 2 if play else 0, 2))
+    sent, rec, dac, uf = [], [], [], 0.0
+    for blk in range(blocks):
+        while play and sum(sent) < 64 * (blk + 1) + 80:
+            n = 6 if len(sent) % 2 else 5
+            pk = b''
+            for i in range(n):
+                l, r = ret(sum(sent) + i) if ret else (0.0, 0.0)
+                pk += struct.pack('<6i', 0, 0, 0, 0, int(l * 2 ** 31), int(r * 2 ** 31))
+            if not u.transfer_out(0x01, pk):
+                break
+            sent.append(n)
+        _, out = b.audio_block(w.phase, freq=guitar[0], level=guitar[1])
+        w.phase += 1
+        if blk >= blocks - 40:
+            dac += [(out[4 * i] / 2 ** 31, out[4 * i + 2] / 2 ** 31) for i in range(64)]
+        uf += 64 / 44100 * 8000
+        while uf >= 1:
+            uf -= 1
+            pkt = u.transfer_in(0x81)
+            if pkt is None:
+                break
+            rec.append(pkt)
+    u.control(_setup(0x01, 11, 0, 1))
+    u.control(_setup(0x01, 11, 0, 2))
+    frames = [struct.unpack_from('<8i', pkt, 32 * i) for pkt in rec[-200:] for i in range(len(pkt) // 32)]
+    return dac, [[f[c] / 2 ** 31 for f in frames] for c in range(8)], rec
+
+
+def usb_loop(p, w):
+    """waveod's 8-In 6-Out USB configuration (usb/usb_desc.c) and the USB Loop block (blocks/fx_loop.c): the
+    configuration enumerated, the chain's signal on recording 7 / 8, playback 5 / 6 back into the chain, the
+    signal dry when the computer does not stream the return or the configuration has no such channels"""
+    import math
+    cfg = _usb_mode(p, w, 2)
+    ds = ce_descriptors(cfg or b'')
+    check(cfg is not None and len(cfg) == 0x1c5 and ds is not None and struct.unpack_from('<H', cfg, 2)[0] == 0x1c5,
+          '8-In 6-Out: configuration of 453 bytes, parses')
+    if not ds:
+        return
+    at = next(i for i, d in enumerate(ds) if d[1] == 0x24 and d[2] == 1 and len(d) == 9)
+    head, ac = ds[at], 0
+    for d in ds[at:]:                               # the header and the class descriptors up to the next interface
+        if d[1] == 4:
+            break
+        ac += len(d)
+    its = [d[8] for d in ds if d[1] == 0x24 and d[2] == 2 and len(d) == 17]
+    fus = [len(d) for d in ds if d[1] == 0x24 and d[2] == 6 and len(d) > 16]
+    asg = [d[10] for d in ds if d[1] == 0x24 and d[2] == 1 and len(d) == 16]
+    check(struct.unpack_from('<H', head, 6)[0] == ac == 151, 'audio control header: %d bytes, the sum %d' % (
+        struct.unpack_from('<H', head, 6)[0], ac))
+    check(its == [8, 6] and fus == [0x2a, 0x22] and asg == [8, 8, 6, 6],
+          'channels: terminals %s, feature units %s bytes, streaming %s' % (its, fus, asg))
+    ifs = sorted({(d[2], d[3]) for d in ds if d[1] == 4})
+    check(ifs == [(0, 0), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2), (3, 0)], 'interfaces as 6-In 4-Out, MIDI too')
+    u = w.u
+    check(u.control(_setup(0xa1, 1, 0x0208, 0x0900, 2)) == b'\x64\x00' and
+          u.control(_setup(0xa1, 1, 0x0209, 0x0900, 2)) is None and
+          u.control(_setup(0xa1, 1, 0x0206, 0x0c00, 2)) == b'\x64\x00' and
+          u.control(_setup(0xa1, 1, 0x0207, 0x0c00, 2)) is None,
+          'feature units: recording 1-8, playback 1-6 (9 / 7 stall)')
+    info = p.info()
+    check(info['protocol'] >= 1, 'the Studio talks to the pedal over 8-In 6-Out MIDI (protocol %d)' % info['protocol'])
+
+    # an empty preset with the USB Loop alone: guitar 220 Hz in; the computer returns 1 kHz on L, 1.5 kHz on R
+    lst = p.presets()
+    empty = next(i for i, x in enumerate(lst) if x['origin'] == 2 and not x['active'])
+    p.load(empty)
+    cat = p.catalog(12)
+    idx = next(i for i, c in enumerate(cat) if c['name'] == 'USB Loop')
+    slot = p.edit(PR.EDIT_PLACE, 0, 12, idx)['result']
+    check(slot >= 0 and [q['name'] for q in p.block(slot)] == ['Send Level', 'Return Level', 'Mix', 'Return Phase']
+          and p.block(slot)[2]['value'] == 100, 'USB Loop placed in empty preset %d: Mix %s' % (
+              empty, p.block(slot)[2]['text'] if slot >= 0 else '?'))
+    ret = lambda t: (0.2 * math.sin(2 * math.pi * 1000 * t / 44100), 0.2 * math.sin(2 * math.pi * 1500 * t / 44100))
+    dac, ch, rec = _stream(w, 150, ret)
+    check(rec and all(len(x) % 32 == 0 for x in rec) and set(len(x) // 32 for x in rec[100:]) <= {5, 6},
+          'recording packets: 8 channels x 4 bytes, 5 or 6 frames')
+    l, r = [x[0] for x in dac], [x[1] for x in dac]
+    send_l, send_r = _tone(ch[6], 220), _tone(ch[7], 220)
+    check(send_l > 0.05 and send_r > 0.05 and _tone(ch[6], 1000) < send_l / 100,
+          'recording 7 / 8: the guitar sent (220 Hz %.3f / %.3f, the return\'s 1 kHz %.5f)' % (send_l, send_r,
+                                                                                            _tone(ch[6], 1000)))
+    check(_tone(ch[2], 1000) > 0.05 and _tone(ch[2], 220) < _tone(ch[2], 1000) / 100,
+          'recording 3, the processed signal: the return (%.3f)' % _tone(ch[2], 1000))
+    rl, rr, gl = _tone(l, 1000), _tone(r, 1500), _tone(l, 220)
+    check(rl > 1e-3 and rr > 1e-3 and gl < rl / 100,
+          'Mix 100: the outputs play the return, L 1 kHz %.4f, R 1.5 kHz %.4f, the guitar %.6f' % (rl, rr, gl))
+    p.edit(PR.EDIT_PARAM, slot, p.block(slot)[2]['k'], 0, 50)
+    dac, ch, _ = _stream(w, 120, ret)
+    l = [x[0] for x in dac]
+    check(_tone(l, 1000) > 1e-3 and _tone(l, 220) > 1e-3, 'Mix 50: guitar and return (%.4f, %.4f)' % (
+        _tone(l, 220), _tone(l, 1000)))
+    p.edit(PR.EDIT_PARAM, slot, p.block(slot)[2]['k'], 0, 100)
+    dac, ch, _ = _stream(w, 60, ret, play=False)
+    l = [x[0] for x in dac]
+    check(_tone(l, 220) > 1e-3 and _tone(ch[6], 220) > 0.05,
+          'the computer not streaming the return: the guitar passes dry (%.4f), still sent (%.3f)' % (
+              _tone(l, 220), _tone(ch[6], 220)))
+
+    # back to 6-In 4-Out: the block passes the signal; the factory configuration as it was
+    cfg = _usb_mode(p, w, 0)
+    check(cfg is not None and len(cfg) == 0x1b5, '6-In 4-Out again: 437 bytes')
+    u.control(_setup(0x01, 11, 2, 2))
+    for _ in range(40):
+        u.transfer_out(0x01, struct.pack('<4i', 0, 0, 0, 0) * 5)
+        w.b.audio_block(w.phase, freq=220.0, level=0.25)
+        w.phase += 1
+    out = []
+    for _ in range(20):
+        u.transfer_out(0x01, struct.pack('<4i', 0, 0, 0, 0) * 6)
+        _, o = w.b.audio_block(w.phase, freq=220.0, level=0.25)
+        w.phase += 1
+        out += [o[4 * i] / 2 ** 31 for i in range(64)]
+    u.control(_setup(0x01, 11, 0, 2))
+    check(_tone(out, 220) > 1e-3, '6-In 4-Out, playback on, USB Loop in the chain: the guitar dry (%.4f)' %
+          _tone(out, 220))
+    check(p.settings()['usb_mode']['value'] == 0, 'USB mode setting back to 0')
+    p.load(0)
+
+
+def ce_descriptors(cfg):
+    out, i = [], 0
+    while i < len(cfg):
+        n = cfg[i]
+        if n < 2:
+            return None
+        out.append(cfg[i:i + n])
+        i += n
+    return out if i == len(cfg) else None
+
 
 if __name__ == '__main__':
     sys.exit(main())

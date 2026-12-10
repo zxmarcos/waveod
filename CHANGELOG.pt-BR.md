@@ -4,6 +4,13 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Loop USB: o computador como loop de efeitos, para um plugin do programa de gravação ficar em qualquer ponto da
+  cadeia. Settings › USB audio › Channels tem uma terceira opção, `8 in · 6 out`: os canais de `6 in · 4 out`
+  mais a gravação 7 / 8 (o envio) e a reprodução 5 / 6 (o retorno). Três blocos novos, nos menus LOOP, SND e RTN:
+  `USB Loop`, `USB SND` e `USB RTN`, com os knobs dos blocos do FX LOOP, em estéreo e com `Mix` 100 (em série) de
+  fábrica, porque a ida e volta pelo computador leva alguns milissegundos. Sem o retorno (o computador não tocando
+  para a pedaleira, ou outra opção de canais), eles deixam o sinal passar em vez de silenciá-lo. O waveod Studio
+  oferece `8 In / 6 Out` com uma pedaleira cujo waveod já tem isso.
 - Presets podem ser apagados, na pedaleira e no waveod Studio; a posição fica livre, mostrada como `(empty)`, e os
   outros presets continuam onde estão. Na pedaleira, abra a lista de presets e segure um preset (ou aperte CTRL no
   que está com o anel branco): uma pergunta mostra o número e o nome dele, e MENU ou Delete apaga, EXIT ou Cancel

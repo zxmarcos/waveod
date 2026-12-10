@@ -112,7 +112,7 @@ static void old_lanes(int mode, const uint8_t lane_n[4], const uint8_t joint[JOI
 }
 
 static float in_[N], aux_[N], ret_[N], auxin_[N], send_[N], io_[N], ref_[N];
-static float *extra_[3] = { send_, ret_, auxin_ };
+static float *extra_[CHAIN_EXTRA] = { send_, ret_, auxin_, 0, 0 };
 
 static void fill(void)
 {

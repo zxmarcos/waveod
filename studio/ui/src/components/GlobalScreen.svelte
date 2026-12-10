@@ -210,22 +210,24 @@
           <div class="rows">
             {#each rowsOf(card) as r (r.name)}
               {@const c = r.control}
+              <!-- a choice offers what the pedal takes (its range's max: an older firmware has fewer USB modes) -->
+              {@const opts = c.kind === 'choice' ? c.options.slice(0, (s(r.name)?.max ?? c.options.length - 1) + 1) : []}
               <div class="row">
                 <div class="what">
                   <span class="t">{r.title}</span>
                   {#if r.hint}<span class="h">{r.hint}</span>{/if}
                 </div>
                 <div class="ctl">
-                  {#if c.kind === 'choice' && c.options.length <= 4}
+                  {#if c.kind === 'choice' && opts.length <= 4}
                     <div class="seg" role="radiogroup" aria-label={r.title}>
-                      {#each c.options as o, n (n)}
+                      {#each opts as o, n (n)}
                         <button role="radio" aria-checked={v(r.name) === n} class:on={v(r.name) === n}
                                 onclick={() => globals.set(r.name, n)}>{o}</button>
                       {/each}
                     </div>
                   {:else if c.kind === 'choice'}
                     <select value={v(r.name)} aria-label={r.title} onchange={(e) => globals.set(r.name, Number(e.currentTarget.value))}>
-                      {#each c.options as o, n (n)}<option value={n}>{o}</option>{/each}
+                      {#each opts as o, n (n)}<option value={n}>{o}</option>{/each}
                     </select>
                   {:else if c.kind === 'switch'}
                     <div class="seg" role="radiogroup" aria-label={r.title}>

@@ -54,7 +54,7 @@ static const struct range {
     { WS_INPUT_LEVEL, 0, -20, 20, 1 },      /* dB */
     { WS_AUX, 0, 0, 100, 1 },
     { WS_CABS, 0, 0, 3, 1 },                /* no cabinet on L | on R << 1 */
-    { WS_USB_MODE, 0, 0, 1, 1 },            /* 0 6-in 4-out, 1 2-in 2-out */
+    { WS_USB_MODE, 0, 0, 2, 1 },            /* 0 6-in 4-out, 1 2-in 2-out, 2 8-in 6-out */
     { WS_USB_REC, 0, -20, 20, 1 },
     { WS_USB_MON, 0, -20, 20, 1 },
     { WS_USB_WET, 0, 0, 3, 1 },             /* processed channel 1 | channel 2 << 1 */

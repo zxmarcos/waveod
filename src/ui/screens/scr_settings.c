@@ -41,6 +41,7 @@
 #include "ui/widgets/fs_keys.h"
 #include "ui/widgets/list_col.h"
 #include "ui/widgets/top_bar.h"
+#include "usb/usb_device.h"
 #include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
@@ -330,9 +331,16 @@ static void change(struct ui_ctx *ui, int row, int d)
         break;
     }
     case R_USB_MODE:                        /* the computer sees the pedal again with the other configuration */
-        if (d) {
-            g->usb_mode = !g->usb_mode;
-            globals_apply(g);
+        if (d) {                            /* by channels: 2-In 2-Out, 6-In 4-Out, 8-In 6-Out (enum usb_mode) */
+            static const uint8_t order[3] = { USB_MODE_2X2, USB_MODE_6X4, USB_MODE_8X6 };
+            int i = 0;
+            while (i < 2 && order[i] != g->usb_mode)
+                i++;
+            i = clamp(i + (d > 0 ? 1 : -1), 0, 2);
+            if (order[i] != g->usb_mode) {
+                g->usb_mode = order[i];
+                globals_apply(g);
+            }
         }
         break;
     case R_USB_REC:
@@ -580,7 +588,12 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_INPUT_MODE:  lv_snprintf(out, size, "%s", T(g->input_mode < 3 ? input_modes[g->input_mode] : MSG_SETTINGS_IN_MODE4)); return -1;
     case R_AUX:         lv_snprintf(out, size, "%d", g->aux_level); return g->aux_level / 100.0f;
     case R_CABS:        lv_snprintf(out, size, "%s", T(cab_outputs[g->no_cab[0] | g->no_cab[1] << 1])); return -1;
-    case R_USB_MODE:    lv_snprintf(out, size, T(MSG_SETTINGS_USB_CHANNELS), g->usb_mode ? 2 : 6, g->usb_mode ? 2 : 4); return -1;
+    case R_USB_MODE: {                      /* enum usb_mode */
+        static const uint8_t ins[USB_MODES] = { 6, 2, 8 }, outs[USB_MODES] = { 4, 2, 6 };
+        int m = g->usb_mode < USB_MODES ? g->usb_mode : 0;
+        lv_snprintf(out, size, T(MSG_SETTINGS_USB_CHANNELS), ins[m], outs[m]);
+        return -1;
+    }
     case R_USB_REC:     signed_db(out, size, g->usb_rec_level); return (g->usb_rec_level + 20) / 40.0f;
     case R_USB_MON:     signed_db(out, size, g->usb_mon_level); return (g->usb_mon_level + 20) / 40.0f;
     case R_USB_AUX:     lv_snprintf(out, size, "%s", T(g->usb_rec_aux ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;

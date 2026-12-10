@@ -670,7 +670,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 |---|---|
 | IN / OUT | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); IN LEVEL -20..+20 dB; CAB ON OUTPUTS: L AND R / L ONLY / R ONLY / NONE (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100. Shared with the stock firmware |
 | TUNER | TUNER (opens the tuner); A4 REFERENCE 430..450 Hz; TUNER AUDIO: MUTE / ON; DISPLAY: NEEDLE / STROBE (the tuner); SIX-STRING VIEW: ON (factory) / OFF, OFF leaves the six strings out and the tuner reads one note only, from the next time it opens (settings.tuner_mono, editor setting 43) |
-| USB AUDIO | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; REC LEVEL, PC RETURN, RECORDING 1 / 2, AUX IN REC (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
+| USB AUDIO | CHANNELS: 2 IN / 2 OUT, 6 IN / 4 OUT (with the MIDI port) or 8 IN / 6 OUT (6 / 4 plus the USB loop's channels, with the MIDI port), the computer sees the pedal again; REC LEVEL, PC RETURN, RECORDING 1 / 2, AUX IN REC (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
 | EXP PEDALS | EXP 1, EXP 2: the calibrated range, the bar where the pedal is now (a tap opens the calibration of that pedal); CALIBRATE (the calibration, below) |
 | GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |
 | EXP 2 / EXT. FS | EXP 2 JACK: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); EXT. FS 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released by one without links in the control table |

@@ -83,7 +83,8 @@ static struct {
     float eq_in[2 * AUDIO_FRAMES];          /* the global EQ's input, for the analyser */
     float spill_io[2 * AUDIO_FRAMES], spill_tmp[2 * AUDIO_FRAMES];
     float spill_send[2 * AUDIO_FRAMES], spill_ret[2 * AUDIO_FRAMES], spill_auxin[2 * AUDIO_FRAMES];
-    float *spill_extra[3];
+    float spill_usb_ret[2 * AUDIO_FRAMES];  /* a tail's USB return: silence, never written */
+    float *spill_extra[CHAIN_EXTRA];
     float spill_mix[2 * AUDIO_FRAMES];      /* the tails' sum, added after the preset level */
     volatile uint8_t no_cab;                /* CAB_OFF_x */
     volatile uint8_t eq_on;
@@ -97,12 +98,14 @@ static struct {
     float aux[2 * AUDIO_FRAMES];
     float fx_send[2 * AUDIO_FRAMES];
     float fx_return[2 * AUDIO_FRAMES];
+    float usb_send[2 * AUDIO_FRAMES];       /* the USB loop (8-In 6-Out): recording 7 / 8 */
+    float usb_return[2 * AUDIO_FRAMES];     /* playback 5 / 6 */
     float aux_in[2 * AUDIO_FRAMES];         /* AUX IN at the AUX level: straight to the outputs */
     float aux_row[2 * AUDIO_FRAMES];        /* AUX IN as it comes: a row's source (the row has a level of its own) */
     float dry[AUDIO_FRAMES];                /* the filtered guitar alone (USB recording, tuner) */
     float usb_play[USB_PLAY_CHANNELS * AUDIO_FRAMES];
     float usb_rec[USB_REC_CHANNELS * AUDIO_FRAMES];
-    float *extra[3];                        /* FX send, FX return, AUX IN: what chain_process takes */
+    float *extra[CHAIN_EXTRA];              /* what chain_process takes; the USB return 0 while not streamed */
     volatile uint8_t mute;                  /* output silenced (tuner), the chain is not run */
     volatile uint8_t tuner_feed;
     volatile uint32_t tuner_head;           /* written by the interrupt */
@@ -157,13 +160,17 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     for (int k = 0; k < EQ_PARAMS; k++)
         eng.eq_params[k] = eq_param_ranges[k].def;
     global_eq_init(&eng.eq);
-    eng.extra[0] = eng.fx_send;
-    eng.extra[1] = eng.fx_return;
-    eng.extra[2] = eng.aux_row;
-    eng.spill_extra[0] = eng.spill_send;    /* a tail's FX send goes nowhere, its return is silent (a row fed by
-                                               the return: it leaves as the guitar does) */
-    eng.spill_extra[1] = eng.spill_ret;
-    eng.spill_extra[2] = eng.spill_auxin;   /* AUX IN leaves a tail as the guitar does */
+    eng.extra[CHAIN_X_SEND] = eng.fx_send;
+    eng.extra[CHAIN_X_RETURN] = eng.fx_return;
+    eng.extra[CHAIN_X_AUX] = eng.aux_row;
+    eng.extra[CHAIN_X_USB_SEND] = eng.usb_send;
+    eng.extra[CHAIN_X_USB_RETURN] = 0;      /* read_inputs: the buffer while the computer streams it */
+    eng.spill_extra[CHAIN_X_SEND] = eng.spill_send;     /* a tail's FX send goes nowhere, its return is silent (a
+                                                           row fed by the return: it leaves as the guitar does) */
+    eng.spill_extra[CHAIN_X_RETURN] = eng.spill_ret;
+    eng.spill_extra[CHAIN_X_AUX] = eng.spill_auxin;     /* AUX IN leaves a tail as the guitar does */
+    eng.spill_extra[CHAIN_X_USB_SEND] = eng.spill_send; /* the USB loop's as the jacks': sent nowhere, silent */
+    eng.spill_extra[CHAIN_X_USB_RETURN] = eng.spill_usb_ret;
 }
 
 void engine_set_input_level(int db)
@@ -430,16 +437,23 @@ static float read_inputs(const int32_t *in, int frames)
     mark(ESEC_USB_PLAY);
 
     float peak = 0, *io = eng.io, *ret = eng.fx_return, *send = eng.fx_send, *dry = eng.dry;
+    float *usend = eng.usb_send, *uret = eng.usb_return;
     const float *play = eng.usb_play;
     for (int f = 0; f < frames; f++) {
         float g = pair[2 * f], r = pair[2 * f + 1];
+        const float *p = play + USB_PLAY_CHANNELS * f;
         dry[f] = g;
         /* USB playback channel 3 joins the guitar on its way into the chain (re-amping) */
-        io[2 * f] = io[2 * f + 1] = g + play[USB_PLAY_CHANNELS * f + USB_PLAY_REAMP] * IN_SCALE;
+        io[2 * f] = io[2 * f + 1] = g + p[USB_PLAY_REAMP] * IN_SCALE;
         ret[2 * f] = ret[2 * f + 1] = r;
         send[2 * f] = send[2 * f + 1] = 0.0f;
+        uret[2 * f] = p[USB_PLAY_RETURN] * IN_SCALE;                /* 0 unless 8-In 6-Out */
+        uret[2 * f + 1] = p[USB_PLAY_RETURN + 1] * IN_SCALE;
+        usend[2 * f] = usend[2 * f + 1] = 0.0f;
         peak = __builtin_fmaxf(peak, __builtin_fabsf(g));           /* VMAXNM: no flags */
     }
+    /* without the computer's stream the USB blocks pass the signal (a series loop would silence the guitar) */
+    eng.extra[CHAIN_X_USB_RETURN] = usb_audio_return_live() ? uret : 0;
     if (eng.tuner_feed) {                                           /* 2:1 decimation (pair average) */
         uint32_t head = eng.tuner_head;
         float odd = eng.tuner_odd;
@@ -665,6 +679,8 @@ static void post_chain(int frames, int spill)
         r[1] = (ar + rr) * gr;
         r[2] = (al + xl) * FULL_SCALE;
         r[3] = (ar + xr) * FULL_SCALE;
+        r[USB_REC_SEND] = eng.usb_send[2 * f] * FULL_SCALE;         /* 7 / 8: the USB loop's send */
+        r[USB_REC_SEND + 1] = eng.usb_send[2 * f + 1] * FULL_SCALE;
     }
     mark(ESEC_LEVEL);
 
@@ -718,6 +734,7 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
         latency_chain_in(eng.io, frames);
         memset(eng.fx_return, 0, sizeof eng.fx_return);
         memset(eng.aux_row, 0, sizeof eng.aux_row);
+        memset(eng.usb_return, 0, sizeof eng.usb_return);
     }
     for (int i = 0; i < 2 * frames; i++)
         eng.aux[i] = eng.io[i] + eng.fx_return[i];
@@ -765,6 +782,12 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
                 eng.fx_send[2 * f] *= g;
                 eng.fx_send[2 * f + 1] *= g;
             }
+        }
+        g = eng.fade;                               /* and the USB loop's send */
+        for (int f = 0; f < frames; f++) {
+            g += dg;
+            eng.usb_send[2 * f] *= g;
+            eng.usb_send[2 * f + 1] *= g;
         }
     }
     eng.running = eng.want_run;

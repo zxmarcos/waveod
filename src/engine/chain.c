@@ -242,7 +242,10 @@ static void run(struct chain *c, struct chain_slot *s, float *io, float *aux, fl
     if (tap)
         memcpy(before, io, sizeof(float) * 2 * (unsigned)frames);
     if (s->block) {
-        struct wvfx_io b = { io, aux, extra[0], extra[1], s->knobs, c->beat_ms, (uint16_t)frames, s->enabled, 0 };
+        int usb = s->block->flags & WVFX_USB;   /* the USB loop's send and return in place of the jacks' */
+        struct wvfx_io b = { io, aux, extra[usb ? CHAIN_X_USB_SEND : CHAIN_X_SEND],
+                             extra[usb ? CHAIN_X_USB_RETURN : CHAIN_X_RETURN], s->knobs, c->beat_ms, (uint16_t)frames,
+                             s->enabled, 0 };
         uint32_t t0 = time_cycles();
         s->block->process(s->state, &b);
         profile(s, time_cycles() - t0);

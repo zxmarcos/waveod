@@ -75,11 +75,36 @@ afinador (veja [Afinador](09-tuner.md#o-afinador)).
 
 | Ajuste | O que faz |
 |---|---|
-| `Channels` | `6 in · 4 out` (como vem de fábrica) ou `2 in · 2 out`: quantos canais de áudio o computador vê. Depois de uma mudança, o computador reconhece a pedaleira de novo. `2 in · 2 out` é só áudio: não há MIDI USB, então o waveod Studio não consegue se conectar. |
+| `Channels` | `2 in · 2 out`, `6 in · 4 out` (como vem de fábrica) ou `8 in · 6 out`: quantos canais de áudio o computador vê. Depois de uma mudança, o computador reconhece a pedaleira de novo. `2 in · 2 out` é só áudio: não há MIDI USB, então o waveod Studio não consegue se conectar. `8 in · 6 out` acrescenta os canais do loop USB (abaixo). |
 | `Recording level` | O nível dos canais de gravação 1 e 2 no computador, de −20 a +20 dB. |
 | `Computer's sound` | O nível do som do computador nas saídas da pedaleira, de −20 a +20 dB. |
 | `Recording 1 / 2` | Se os canais de gravação 1 e 2 recebem a sua guitarra sem efeitos ou o som com os efeitos: `Dry / dry`, `Wet / dry`, `Dry / wet` ou `Wet / wet` (como vem de fábrica). |
 | `Aux in recorded` | `On` (como vem de fábrica) mistura o jack AUX IN na gravação também; `Off` o deixa de fora. |
+
+#### O loop USB
+
+Com `Channels` em `8 in · 6 out`, o computador funciona como um loop de efeitos pelo cabo USB: um plugin do seu
+programa de gravação pode ficar em qualquer ponto da cadeia. Três blocos o usam, nos mesmos menus dos blocos dos
+jacks do FX LOOP: `USB Loop` (LOOP), `USB SND` (SND) e `USB RTN` (RTN). Eles têm os mesmos knobs (`Send Level`,
+`Return Level`, `Mix`, `Return Phase`), com duas diferenças: o sinal sai e volta em estéreo, e o `Mix` começa em
+100, então o retorno substitui o sinal.
+
+| Canais no computador | Sinal |
+|---|---|
+| Gravação 1 a 6 | Como em `6 in · 4 out` |
+| Gravação 7 / 8 | O que os blocos USB enviam, esquerdo / direito |
+| Reprodução 1 a 4 | Como em `6 in · 4 out` |
+| Reprodução 5 / 6 | O retorno do loop USB, esquerdo / direito |
+
+No programa de gravação, dê a uma faixa os canais de gravação 7 / 8 como entrada, ponha o plugin nela e mande a
+saída dela para os canais de reprodução 5 / 6. A ida e volta pelo computador leva alguns milissegundos,
+dependendo do tamanho do buffer do programa. Com o `Mix` em 50, o retorno atrasado somado ao sinal limpo colore o
+som como um filtro pente; por isso, deixe o `Mix` em 100, a não ser que a ideia seja misturar o plugin. Não mande os
+canais de gravação com os efeitos (3 a 6, e 1 / 2 quando estão em `Wet`) de volta para a reprodução 5 / 6: eles já
+contêm o retorno, e isso fecha um laço de realimentação.
+
+Quando o computador não toca para a pedaleira, ou quando `Channels` não está em `8 in · 6 out`, os blocos USB
+deixam o sinal passar sem mudança em vez de silenciá-lo.
 
 ### `Expression pedals`
 

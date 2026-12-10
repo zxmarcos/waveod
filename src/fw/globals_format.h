@@ -93,7 +93,7 @@ struct globals {
     int8_t usb_mon_level;           /* computer playback into the outputs, dB -20..20 */
     uint8_t usb_rec_aux;            /* AUX IN goes into the USB recording too */
     uint8_t usb_rec_wet[2];         /* recording channel 1 / 2: 0 = dry guitar, 1 = processed */
-    uint8_t usb_mode;               /* enum usb_mode: 0 = 6-In 4-Out (factory), 1 = 2-In 2-Out */
+    uint8_t usb_mode;               /* enum usb_mode: 0 = 6-In 4-Out (factory), 1 = 2-In 2-Out, 2 = 8-In 6-Out */
     /* MIDI (midi/midi.h): input channels of TRS / USB (0 = omni, 1..16), output channels (-1 = off, 0 = omni;
        kept for the original, which hands them to the effect modules only) */
     int16_t midi_channel[4];

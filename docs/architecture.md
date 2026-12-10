@@ -661,12 +661,13 @@ although an audio block takes about that long to process.
 
 `src/usb` is the same on the pedal and in the host build (where `host/host_usb.c` plays the computer for the
 tests). It presents the original's identity byte for byte (`usb/usb_desc.c`: VID 0x84EF, PID 0x0282, both
-configurations, the strings), chosen by the global USB mode (record 0 +0x230):
+configurations, the strings), and one configuration of waveod's, chosen by the global USB mode (record 0 +0x230):
 
 | Mode | Interfaces |
 |---|---|
 | 0, "6-In 4-Out" (factory) | UAC2 audio: 6 channels to the computer (IN 0x81), 4 from it (OUT 0x01), 16- or 24-bit; USB MIDI (bulk 0x03 / 0x83), the editor's port |
 | 1, "2-In 2-Out" | UAC2 audio, stereo each way; no MIDI (so no editor, like the original) |
+| 2, "8-In 6-Out" (waveod's) | 6-In 4-Out with 8 channels to the computer and 6 from it: the USB loop's. Only the channel counts and the lengths that follow from them differ (the audio control header's total is the sum of its descriptors, where the original's 6-In 4-Out is 8 bytes short). The original reads 2 as 2-In 2-Out |
 
 Audio (`usb/usb_audio.c`) is 44.1 kHz only. The recording endpoint is asynchronous: each microframe carries 5 or
 6 frames from a phase accumulator kept around a ring fill target, so it follows the audio clock (the ES7243E is
@@ -681,6 +682,14 @@ The audio engine routes the channels like the original's loop:
 | recording 5 / 6 | the final mix, before the output filter and MASTER |
 | playback 1 / 2 | into the outputs after AUX IN, x monitor level |
 | playback 3 | into the chain with the guitar (re-amping), at unity: the computer's volume and mute for the pedal apply to playback 1 / 2 only |
+| recording 7 / 8 (8-In 6-Out) | the USB loop's send: what the USB Loop / USB SND blocks send, L / R, at unity |
+| playback 5 / 6 (8-In 6-Out) | the USB loop's return, to the USB Loop / USB RTN blocks, L / R, at unity |
+
+The USB loop's blocks (`WVFX_USB`) get these two as their send and return (`CHAIN_X_USB_SEND` / `_RETURN` in the
+chain's `extra`). The return is 0 (the blocks pass the signal) while the computer does not stream the playback in
+8-In 6-Out (`usb_audio_return_live`); a tail's USB send goes nowhere and its return is silent, as the jacks'. One
+clock: the recording paces itself on the audio clock and the computer's playback follows it, so the loop needs no
+resampler; its round trip is the rings' (`REC_TARGET` + `PLAY_START`, 128 frames) plus the computer's buffers.
 
 USB MIDI (`usb/usb_midi.c`) turns the 4-byte event packets into a byte stream and back; the OUT endpoint is
 re-armed only while the receive ring has room for a whole transfer, so a busy main loop slows the computer down

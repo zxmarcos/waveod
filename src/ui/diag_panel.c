@@ -170,7 +170,8 @@ static void update(void)
     n = add(all, sizeof all, n, "\n%s\n", safety);
     n = add(all, sizeof all, n, T(MSG_SYS_DIAG_USB_AUDIO),
             usb_device_configured() ? T(MSG_SYS_DIAG_USB_CONFIGURED) : T(MSG_SYS_DIAG_USB_NO_HOST),
-            usb_device_mode() == USB_MODE_2X2 ? "2/2" : "6/4", usb_midi_ready() ? "ok" : "-",
+            usb_device_mode() == USB_MODE_2X2 ? "2/2" : usb_device_mode() == USB_MODE_8X6 ? "8/6" : "6/4",
+            usb_midi_ready() ? "ok" : "-",
             (unsigned)ua.rec_packets, (unsigned)ua.rec_short, (unsigned)ua.play_packets, (unsigned)ua.play_under);
     n = add(all, sizeof all, n, "\n");
     n = add(all, sizeof all, n, T(MSG_SYS_DIAG_USB_BUS), uc.high_speed ? "HS" : "FS", (unsigned)uc.resets,

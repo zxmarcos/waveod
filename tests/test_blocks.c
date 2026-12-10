@@ -162,16 +162,20 @@ static void test_catalog(void)
         cabir_set_in_use(1);
     }
 
-    /* FX Loop, SND, RTN: the original's entries, run by waveod's blocks (WVFX_REPLACE), not listed again */
+    /* FX Loop, SND, RTN: the original's entries, run by waveod's blocks (WVFX_REPLACE), not listed again; then
+       the USB Loop / SND / RTN, waveod's items */
     static const int loops[3] = { MENU_LOOP, MENU_SND, MENU_RTN };
     for (int i = 0; i < 3 && lib_count(&cat.lib, loops[i]) > 0; i++) {
-        struct catalog_item it;
-        int m = loops[i];
-        int lok = catalog_count(&cat, m) == lib_count(&cat.lib, m) && catalog_item(&cat, m, 0, &it) == 0 &&
+        struct catalog_item it, usb;
+        int m = loops[i], n = lib_count(&cat.lib, m);
+        int lok = catalog_count(&cat, m) == n + 1 && catalog_item(&cat, m, 0, &it) == 0 &&
                   it.block == blocks_replacement(m) && it.block && it.id == it.engine.id && !WVFX_IS_ID(it.id) &&
                   it.nparams == it.engine.nparams + it.block->nparams;
         CHECK(lok, "menu %d item 0: the library's entry (id 0x%08x) run by waveod's block, its parameters after", m,
               it.id);
+        int uok = catalog_item(&cat, m, n, &usb) == 0 && usb.block && usb.block == blocks_at(m, 0) &&
+                  (usb.block->flags & WVFX_USB) && usb.id == WVFX_ID(m, 2) && usb.nparams == usb.block->nparams;
+        CHECK(uok, "menu %d item %d: %s, waveod's (id 0x%08x)", m, n, usb.block ? usb.block->name : "?", usb.id);
     }
 }
 
@@ -498,7 +502,7 @@ static void test_fx_loop(void)
     const struct wvfx_desc *loop = builtin_id(WVFX_ID(WVFX_LOOP, 1)), *snd = builtin_id(WVFX_ID(WVFX_SND, 1));
     const struct wvfx_desc *rtn = builtin_id(WVFX_ID(WVFX_RTN, 1));
     CHECK(loop && snd && rtn && blocks_replacement(MENU_LOOP) == loop && blocks_replacement(MENU_SND) == snd &&
-          blocks_replacement(MENU_RTN) == rtn && blocks_count(MENU_LOOP) == 0, "FX Loop, SND, RTN: replacements");
+          blocks_replacement(MENU_RTN) == rtn, "FX Loop, SND, RTN: replacements");
     if (!loop || !snd || !rtn)
         return;
     float o[2], s[2];
@@ -548,9 +552,80 @@ static void test_fx_loop(void)
           io[0], io[2 * 63]);
 }
 
+/* one block of a USB block with input (0.5, 0.25) and return (0.125, -0.0625), or no return (`ret` 0, the
+   computer not streaming it): the last frame's output and send */
+static void run_usb(const struct wvfx_desc *d, void *state, const float *knobs, int enabled, int ret_live, float *out,
+                    float *send)
+{
+    float io[2 * 64], snd[2 * 64], ret[2 * 64];
+    for (int f = 0; f < 64; f++) {
+        io[2 * f] = 0.5f, io[2 * f + 1] = 0.25f;
+        ret[2 * f] = 0.125f, ret[2 * f + 1] = -0.0625f;
+        snd[2 * f] = snd[2 * f + 1] = 0.0f;
+    }
+    struct wvfx_io b = { io, io, snd, ret_live ? ret : 0, knobs, 500, 64, (uint8_t)enabled, 0 };
+    d->process(state, &b);
+    out[0] = io[2 * 63], out[1] = io[2 * 63 + 1];
+    send[0] = snd[2 * 63], send[1] = snd[2 * 63 + 1];
+}
+
+/* USB Loop, USB SND and USB RTN (blocks/fx_loop.c, WVFX_USB): listed items of the loop menus beside the jacks'
+   replacements, stereo send, series by default, dry without the computer's return */
+static void test_usb_loop(void)
+{
+    static uint8_t st[64];
+    const struct wvfx_desc *loop = builtin_id(WVFX_ID(WVFX_LOOP, 2)), *snd = builtin_id(WVFX_ID(WVFX_SND, 2));
+    const struct wvfx_desc *rtn = builtin_id(WVFX_ID(WVFX_RTN, 2));
+    CHECK(loop && snd && rtn && (loop->flags & WVFX_USB) && (snd->flags & WVFX_USB) && (rtn->flags & WVFX_USB) &&
+          !(loop->flags & (WVFX_REPLACE | WVFX_INHERIT)), "USB Loop, USB SND, USB RTN: built-ins flagged WVFX_USB");
+    if (!loop || !snd || !rtn)
+        return;
+    CHECK(blocks_count(MENU_LOOP) == 1 && blocks_at(MENU_LOOP, 0) == loop && blocks_count(MENU_SND) == 1 &&
+          blocks_at(MENU_SND, 0) == snd && blocks_count(MENU_RTN) == 1 && blocks_at(MENU_RTN, 0) == rtn &&
+          blocks_find(MENU_LOOP, loop->id) == 0, "USB blocks: the one listed item of LOOP, SND, RTN");
+    CHECK(loop->nparams == 4 && strcmp(loop->params[2].name, "Mix") == 0 && loop->params[2].def == 100.0f &&
+          snd->nparams == 1 && strcmp(snd->params[0].name, "Send Level") == 0 && rtn->nparams == 3 &&
+          strcmp(rtn->params[0].name, "Return Level") == 0 && rtn->params[1].def == 100.0f,
+          "USB blocks: the jacks' knobs, Mix 100 (series) by default");
+    float o[2], s[2], k[WVFX_KNOBS] = { 0 };
+    for (int i = 0; i < loop->nparams; i++)
+        k[loop->params[i].knob] = loop->params[i].def;
+    loop->init(st, 0, 0, k);
+    run_usb(loop, st, k, 1, 1, o, s);
+    CHECK(near(o[0], 0.125f) && near(o[1], -0.0625f) && near(s[0], 0.5f) && near(s[1], 0.25f),
+          "USB Loop defaults: the return replaces the signal, the send stereo (out %g %g, send %g %g)", o[0], o[1],
+          s[0], s[1]);
+    k[2] = 50;
+    run_usb(loop, st, k, 1, 1, o, s);
+    run_usb(loop, st, k, 1, 1, o, s);
+    CHECK(near(o[0], 0.625f) && near(o[1], 0.1875f), "USB Loop Mix 50: dry + return (%g, %g)", o[0], o[1]);
+    k[2] = 100;
+    run_usb(loop, st, k, 1, 0, o, s);                   /* the computer stops streaming: one block of ramp */
+    run_usb(loop, st, k, 1, 0, o, s);
+    CHECK(near(o[0], 0.5f) && near(o[1], 0.25f) && near(s[0], 0.5f) && near(s[1], 0.25f),
+          "USB Loop without the return: the signal dry, still sent (%g, %g)", o[0], o[1]);
+    run_usb(loop, st, k, 0, 1, o, s);
+    run_usb(loop, st, k, 0, 1, o, s);
+    CHECK(near(o[0], 0.5f) && near(o[1], 0.25f) && s[0] == 0.0f && s[1] == 0.0f, "USB Loop bypassed: dry, nothing sent");
+    float ks[WVFX_KNOBS] = { 50 };
+    snd->init(st, 0, 0, ks);
+    run_usb(snd, st, ks, 1, 1, o, s);
+    CHECK(o[0] == 0.5f && o[1] == 0.25f && near(s[0], 0.25f) && near(s[1], 0.125f),
+          "USB SND: passes the signal, sends L / R x 0.5 (%g, %g)", s[0], s[1]);
+    float kr[WVFX_KNOBS] = { 100, 100, 1 };
+    rtn->init(st, 0, 0, kr);
+    run_usb(rtn, st, kr, 1, 1, o, s);
+    CHECK(near(o[0], -0.125f) && near(o[1], 0.0625f) && s[0] == 0.0f, "USB RTN inverted at Mix 100 (%g, %g)", o[0],
+          o[1]);
+    run_usb(rtn, st, kr, 1, 0, o, s);
+    run_usb(rtn, st, kr, 1, 0, o, s);
+    CHECK(near(o[0], 0.5f) && near(o[1], 0.25f), "USB RTN without the return: dry (%g, %g)", o[0], o[1]);
+}
+
 void test_blocks(void)
 {
     test_fx_loop();
+    test_usb_loop();
     test_library();
     test_dynamics();
     test_auto_swell();
