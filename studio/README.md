@@ -54,7 +54,7 @@ latency [L|R|SEND|AUX|PRESET]`.
 
 | File | |
 |---|---|
-| `waveod_studio/protocol.py` | `Pedal`: info, list, get / put, load, move, copy, describe, global controls, latency, the effect library, Clone slots, flash reads |
+| `waveod_studio/protocol.py` | `Pedal`: info, list, get / put, load, move, copy, describe, global controls, latency, the effect library, Clone slots, the tone capture bank, flash reads |
 | `waveod_studio/wvpreset.py` | the preset format; unknown chunks are kept as they are |
 | `waveod_studio/controls.py` | the control table (chunk 11): codec, describe's blocks and parameters, the texts |
 | `waveod_studio/ui/controlsview.py` | the controls editor dialog |
@@ -63,6 +63,7 @@ latency [L|R|SEND|AUX|PRESET]`.
 | `waveod_studio/ui/effectsview.py` | the Effects tab |
 | `waveod_studio/irs.py` | user IRs: WAV conversion, the slot's bytes, the user IR file system |
 | `waveod_studio/nam.py` | NAM captures: the A2-Lite network of a `.nam` packed for a Clone slot |
+| `waveod_studio/tcap.py` | tone captures: the 1184-byte record, `.tcap` files, the FIR as an IR `.wav` |
 | `waveod_studio/ui/namview.py` | the NAM tab |
 | `waveod_studio/flashmap.py` | the flash areas (`src/fw/flash_map.h`), dump summaries |
 | `waveod_studio/bench.py` | protocol 11: an effect's cycles on its own (bench) and the preset playing (profile); the Performance tab and `../tools/bench.py` |
@@ -82,6 +83,7 @@ latency [L|R|SEND|AUX|PRESET]`.
 | `tests/test_emulator.py` | every protocol operation against the firmware in the emulator |
 | `tests/test_controls_web.py` | the control tables as the new interface sends them (no pedal) |
 | `tests/test_irs.py` | WAV conversion and the user IR file system (no pedal) |
+| `tests/test_tcap.py` | tone captures: the record and its CRC, protocol 25 on a fake port, the IR `.wav`, the import (no pedal) |
 | `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |
 | `tests/test_level.py` | levelling: K-weighting and gated loudness against BS.1770, a run against a pretend pedal, apply / undo |
 | `tests/test_flash_web.py` | flash dumps and their summary against a fake pedal (no USB) |
@@ -157,6 +159,17 @@ the title.
 **NAM** (protocol 6): the 10 Clone slots, what each holds (empty, the original's capture, a NAM capture and the rate
 it runs at, loudness, the weights' CRC); a `.nam` goes into a slot after a sheet that names what the slot loses
 (red when it holds something), with the 48 kHz / 44.1 kHz choice for captures trained at 48 kHz.
+
+**Tone Capture** (protocol 25, `../docs/tone_capture.md`): the pedal's 50 capture memories as its bank holds them,
+each with its mode (guitar / acoustic, stomp, amp) and name, and the picked one with the record's own details (its
+source model, the level trim, the largest boost and cut, the sample rate, whether the source was on) and its 512-tap
+FIR drawn. **Export `.tcap`** writes the record's 1184 bytes as they are; **Export the FIR `.wav`** writes the 512
+taps as an IR `.wav` the IRs screen imports (44.1 kHz mono 16-bit, the taps as the Clone block convolves them, which
+the IRs screen zero-pads to its 1024-sample slot); **Import a `.tcap`** checks the file (magic, version, tap count and
+CRC) and shows it before anything is written, then puts it in the picked slot under the sheet's name after saying what
+the slot loses. Captures are made on the pedal: this screen lists, exports and imports them. A waveod before protocol
+25 has no bank and the screen says so (with the Pedal tab's update) instead of asking the pedal and waiting for an
+answer that does not come. Demonstration: `?screen=tcap`.
 
 **Pedal**: which waveod the pedal runs, what its places and store hold, its latency test (protocol 4: a cable from
 an output back into the input, or what the active preset adds), and the firmware update (`usb/qmeupdate.py`, like
@@ -241,6 +254,7 @@ set it up for screenshots; files are not offered there);
 | `components/PedalScreen.svelte`, `lib/pedal.svelte.ts` | the pedal screen |
 | `components/EffectsScreen.svelte`, `WvlibView.svelte`, `lib/fx.svelte.ts`, `lib/wvlib.svelte.ts` | the effects screen (pedal + wvlib source) |
 | `components/NamScreen.svelte`, `lib/nam.svelte.ts` | the NAM screen (Clone slots) |
+| `components/TcapScreen.svelte`, `lib/tcap.svelte.ts` | the Tone Capture screen (the 50 memories, `.tcap`, the FIR `.wav`) |
 | `components/ControlsEditor.svelte`, `lib/ctl.svelte.ts`, `lib/controls.ts` | the control table editor (a preset's and the global one) |
 | `components/IrsScreen.svelte`, `lib/irs.svelte.ts`, `lib/irmath.ts` | the IRs tab (user IR slots) |
 | `components/GlobalScreen.svelte`, `EqPanel.svelte`, `lib/globals.svelte.ts`, `lib/globalset.ts` | the GLOBAL tab (settings and global EQ) |

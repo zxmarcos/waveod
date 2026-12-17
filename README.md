@@ -23,6 +23,9 @@ still there, and the stock firmware is one update away.
 - **NAM in the Clone slots.** A native Neural Amp Modeler engine plays your `.nam` captures, at 44.1 kHz or at
   48 kHz through a resampler, in 20 Clone slots instead of 10; waveod Studio also converts any `.nam` into a
   capture the stock Clone engine plays.
+- **Capture your rig.** A wizard in GLOBAL › LATENCY measures a cabinet and microphone into a User IR, an
+  internal drive / amp model against your real drive pedal or amp's FX loop, or one instrument against another
+  (two takes of the same phrase) into a 512-tap capture, and plays it back in a Clone slot (50 memories).
 - **Cabinets with two virtual mics.** waveod's own Cab / IR engine: two mics on a cab (or on two different cabs
   and IRs), each with position, distance, angle and one of five types, mixed with a delay and phase between them,
   for the CPU of one.
@@ -211,6 +214,29 @@ Dynamic, 121 Ribbon, 160 Ribbon, 414 Cond); MIC B can sit on another cab or user
 delay (0 to 1 ms) and phase. The two are mixed into one IR, so two mics cost the CPU of one. See
 [docs/cab.md](docs/cab.md).
 
+## Tone capture
+
+The wizard (GLOBAL › LATENCY › Tone Capture) measures a rig and plays it back, with 50 memories of its own:
+
+- **Cabinet / IR**: a 0.5 s log sweep goes out SEND, into a power amp, the cabinet and a microphone preamp on
+  RETURN; the measured impulse response is saved into a User IR slot (1024 taps, 24 bits, 0.95 peak) or, with
+  Clone · 2048, as a twice as long 2048-tap IR (46 ms) in a Clone slot, played by a block of its own (the slot
+  loses its NAM / Clone capture). A SEND → RETURN loopback calibration divides the pedal's converters and the
+  cable out of it.
+- **Stomp and Amp**: the internal drive (or amp) model is the source, and the wizard puts the SEND at the head of
+  the preset so the real pedal (or the amp's FX loop) hears the same guitar. Play for a few seconds, Stop, and the
+  correction between the model and the FX return is saved as a 512-tap capture; Apply leaves the source, the
+  capture in a Clone slot right after it with Gain at 100 and Volume at the measured level. The take is refused if
+  the two sides are not the same performance (a real coherence gate) or if the source is silent.
+- **Guitar / Acoustic**: two ten-second takes at the input, the target instrument and then your own, the same
+  mixed phrase both times, with a pause between them to swap instruments. Each take is split in halves and refused
+  if the performance drifts (a 3 dB gate over 1/3-octave bands), if the input clips or if there is no sound; the
+  correction between the two spectra is saved as a 512-tap capture and Apply puts it at the head of the chain, so
+  the instrument goes through it first.
+
+The analysis runs in the looper's SDRAM buffer while it is empty, so a recorded loop has to be erased first. See
+[docs/tone_capture.md](docs/tone_capture.md).
+
 ## Spectrum analyser
 
 FFT in the edit screen puts a live spectrum of the block's input and output (or the preset's) in the upper half,
@@ -220,7 +246,8 @@ with the active row of knobs below: tap for a cursor, hold to freeze. See [docs/
 
 A Clone slot that holds a NAM capture (the A2-Lite network of a `.nam` file, written from waveod Studio's NAM
 tab or with `python -m waveod_studio nam amp.nam --slot N`) runs on waveod's own NAM engine, at 48 kHz through a
-resampler for captures trained at 48 kHz; the other Clone slots keep the original's engine. There are 20 slots:
+resampler for captures trained at 48 kHz; a slot holding a 2048-tap IR (Tone Capture's Clone · 2048) runs on its
+own IR block; the other Clone slots keep the original's engine. There are 20 slots:
 the original's ten, untouched, and ten more in the same Clone area. On the pedal they are under CLONE › NAM with
 their rate. See [docs/nam.md](docs/nam.md); converting a `.nam` for the original's engine:
 [docs/clone_fit.md](docs/clone_fit.md).

@@ -28,6 +28,7 @@ static int writable(uint32_t offset, uint32_t len)
 }
 
 uint32_t host_flash_erases, host_flash_programs;
+int host_flash_fail_programs;
 
 int flash_erase_sector(uint32_t offset)
 {
@@ -42,6 +43,10 @@ int flash_program(uint32_t offset, const void *data, uint32_t len)
 {
     if (!writable(offset, len))
         return -1;
+    if (host_flash_fail_programs > 0) {         /* a fault the tests ask for: nothing is written */
+        host_flash_fail_programs--;
+        return -1;
+    }
     const uint8_t *src = data;
     for (uint32_t i = 0; i < len; i++)
         flash[offset + i] &= src[i];

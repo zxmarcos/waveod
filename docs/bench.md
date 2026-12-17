@@ -76,6 +76,49 @@ mean nothing there, its CRCs do.
 status: 0, or `enum module_error` of the load (-1 bad ELF, -2 the pools are full, -3 relocation, -4 header,
 -5 init refused), -10 a bad request, -11 no complete ELF.
 
+## The tone capture block
+
+The Clone item's block (`engine/tonecap_block.c`, [tone_capture.md](tone_capture.md)): a 512-tap direct FIR, the
+three tone bands (run only when a knob is away from 50), the dry / capture crossfade and the level.
+
+**The estimate.** 512 MAC per frame is 22.6 M MAC/s at 44.1 kHz; at one MAC per cycle that is 22.6 M cycles/s,
+3.8 % of the 600 MHz core, and the design's figure is about 4 % with the three bands at rest. It is an estimate,
+not a measurement: the FIR's inner loop loads a tap and a line sample for every MAC and keeps its two counters, so
+the real cost is more than one instruction per MAC.
+
+**The emulator's count (instructions, not cycles).** In `tools/wvfx_emu.py`, on the same plucked-guitar signal, the
+block costs **183 046 instructions per 64-frame block** with the three bands at 50 (median; 192 197 at the largest)
+and **186 947** with LOW / MID / HIGH at their extremes (196 098 largest), against **37 637** for the Brit 45 amp
+on the same signal. That is 5.6 instructions per MAC. At the M7's best two instructions per cycle it is at least
+about 92 k cycles, 10.6 % of the 1.451 ms block; the emulator's own per-class estimate is ~192 k cycles. Neither is
+a cycle count — the pedal decides. The block is an engine block, so the count comes from a measurement-only build of
+it as a module with the firmware helpers it calls (`dsp/biquad.c`, `fw/crc32.c` and `tcap_crc`) linked in:
+**`tools/tonecap_bench/`** (a small README there, and `python tools/tonecap_bench/run.py --blocks 32` re-derives the
+numbers and makes its own record and signal). `tools/wvfx.py build src/engine/tonecap_block.c` alone does not link
+(those symbols are the firmware's).
+
+**On the pedal.** The worst case the design cares about is an amp, the capture and a Cab in one preset, which must
+stay under the overload guard's 1.25 ms of the 1.451 ms block. The knobs are the Clone entry's five: 0 Gain is MIX
+(0 = dry, 100 = the capture alone), 1 Volume is LEVEL, 2 / 3 / 4 are Bass / Middle / Treble.
+
+```sh
+# the block alone: the item of a stored capture, whose name the Clone menu lists
+python tools/bench.py "CLN:<name>" --blocks 1000 --json out/bench_tcap.json
+# the worst case: the capture alone, the three bands at their extremes, the data cache cleaned every block
+python tools/bench.py "CLN:<name>@0=100,2=0,3=0,4=0" --blocks 1000 --cold --json out/bench_tcap_worst.json
+python tools/bench.py "CLN:<name>" --bypass
+# in the chain: amp -> capture -> Cab, made with the wizard's Apply and played with the guitar in
+python tools/bench.py --profile 5
+```
+
+The profile is the number that decides: with the chain's real cache state and the real input it gives the capture
+slot's mean / max cycles and the engine's whole block. Run it three times — the preset as applied, the capture's
+block switched off, and the block removed — and keep the worst preset block against the 1.25 ms guard; the
+difference between the first and the third is the block's cost in the chain. The bench alone says the same in
+isolated cycles (`--cold` for the worst case, `--bypass` for the slot's own overhead); the two runs' CRCs show the
+same output. Write the numbers into `docs/tone_capture.md` when the pedal has been measured, replacing the estimate.
+The same measurements are the Studio's Performance tab and its Vigiar loop.
+
 ## Limits
 
 - The bench answers when it is done: up to `skip + blocks` blocks of the effect plus the test signal (a few

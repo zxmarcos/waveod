@@ -69,6 +69,7 @@
   "fw.edit.next_row": "Next row · push MENU",
   "fw.edit.mic_row": "Microphone · push MENU",
   "fw.browse.captures": "Captures",
+  "fw.browse.tonecap": "Tone Cap",
   "fw.browse.user": "User",
   "fw.browse.cabs": "Cabinets",
   "fw.browse.tap_hint": "Tap a model to add it",

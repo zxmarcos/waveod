@@ -27,6 +27,7 @@
   import PedalScreen from './components/PedalScreen.svelte';
   import EffectsScreen from './components/EffectsScreen.svelte';
   import NamScreen from './components/NamScreen.svelte';
+  import TcapScreen from './components/TcapScreen.svelte';
   import GlobalScreen from './components/GlobalScreen.svelte';
   import IrsScreen from './components/IrsScreen.svelte';
   import PerfScreen from './components/PerfScreen.svelte';
@@ -121,6 +122,8 @@
       <EffectsScreen />
     {:else if studio.screen === 'nam'}
       <NamScreen />
+    {:else if studio.screen === 'tcap'}
+      <TcapScreen />
     {:else if studio.screen === 'global'}
       <GlobalScreen />
     {:else if studio.screen === 'irs'}

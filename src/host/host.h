@@ -11,6 +11,9 @@
 int host_flash_load_firmware(const char *path);
 uint8_t *host_flash_image(void);                /* the whole 8 MB image (created erased when needed) */
 extern uint32_t host_flash_erases, host_flash_programs;
+/* the next N programs fail, and write nothing, as a worn page would (the tests' fault injection: test_editor.c's
+   delete asks what the pedal answers when the flash refuses it); 0 = none */
+extern int host_flash_fail_programs;
 
 /* the PC editor asked for the bootloader (plat_enter_bootloader) */
 extern int host_bootloader_requests;

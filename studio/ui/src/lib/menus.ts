@@ -34,6 +34,8 @@ export const ICONS = {
   presets: 'M12 4l9 5-9 5-9-5zM3 14.5l9 5 9-5',
   chip: 'M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
   nam: 'M3 12h3l2-6 3 12 3-9 2 3h5',
+  // a tone capture: an impulse that decays and a first reflection
+  tcap: 'M3 20h3l2-13 3 15 2-8 2 4 2-2h4',
   drum: 'M4 9c0-2 3.6-3.5 8-3.5s8 1.5 8 3.5-3.6 3.5-8 3.5S4 11 4 9zM4 9v6c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5V9',
   pedal: 'M6 3h12v18H6zM9 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0M9 7h6',
   play: 'M8 5.5v13l10.5-6.5z',

@@ -16,6 +16,7 @@
     { id: 'presets', label: 'tab.presets', ready: true },
     { id: 'effects', label: 'tab.effects', ready: true },
     { id: 'nam', label: 'tab.nam', ready: true },
+    { id: 'tcap', label: 'tab.tcap', ready: true },
     { id: 'irs', label: 'tab.irs', ready: true },
     { id: 'drums', label: 'tab.drums', ready: true },
     { id: 'global', label: 'tab.global', ready: true },
@@ -135,7 +136,7 @@
     background: var(--bg);
     color: var(--text);
   }
-  /* the nine screens fit the window's minimum width with a little less padding */
+  /* the ten screens fit the window's minimum width with a little less padding */
   @media (max-width: 1260px) {
     .top { gap: 12px; }
     nav button { padding: 0 10px; }

@@ -3,9 +3,9 @@
  *
  * On the pedal the flash is memory mapped (FlexSPI XIP at 0x60000000); the simulator maps a file image.
  * Erasing and programming are only allowed in the data areas: the user IR file system and the record store
- * [FLASH_WRITABLE_START, FLASH_SIZE), and waveod's effect library and store followed by the Clone file system
- * [FLASH_LOW_START, FLASH_LOW_END). Everything else holds the bootloader, this application, the effects and the factory IRs and
- * presets, and the platform refuses to touch it.
+ * [FLASH_WRITABLE_START, FLASH_SIZE), and waveod's effect library, the tone capture bank and its store followed by
+ * the Clone file system [FLASH_LOW_START, FLASH_LOW_END). Everything else holds the bootloader, this application,
+ * the effects and the factory IRs and presets, and the platform refuses to touch it.
  *
  * While an erase or program runs the flash cannot be read, so nothing may read it from an interrupt then
  * (the caller keeps the audio engine suspended). Both calls block until the flash is ready again.
@@ -18,8 +18,8 @@
 #define FLASH_SECTOR_SIZE     0x1000u
 #define FLASH_PAGE_SIZE       0x100u
 #define FLASH_WRITABLE_START  0x753000u        /* user IR file system, then the record store */
-#define FLASH_LOW_START     0x2A0000u        /* waveod's effect library (FLASH_WV_LIBRARY), its store (FLASH_WV_STORE),
-                                                then the Clone file system */
+#define FLASH_LOW_START     0x2A0000u        /* waveod's effect library (FLASH_WV_LIBRARY), the tone capture bank
+                                                (FLASH_TCAP), its store (FLASH_WV_STORE), then the Clone file system */
 #define FLASH_LOW_END       0x440000u
 
 /* 1 when [offset, offset + len) lies in one of the areas above */

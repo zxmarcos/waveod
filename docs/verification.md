@@ -53,6 +53,11 @@
 | MIDI clock out on the pedal | SEND CLOCK = USB for 10 s, F8 timed on the PC (winmm callback, `perf_counter`); TRS not checked with MIDI gear | GPT2 now counts PERCLK like GPT1 (the crystal input never counted; `check_midi.py` calls the timer's interrupt directly, so it could not tell). Global tempo 211 BPM, CPU at 816 MHz: 844 clocks, mean 11.847 ms (211.02 BPM; 11.848 expected), each 11.23-12.44 ms (USB and Windows), stdev 0.12 ms |
 | Routing (series / parallel / dual L/R) | unit tests (`tests/test_route.c`), `waveod-sim` (chain screen), `tools/emu.py` with `audio:N` (L and R peaks) | path order and lane counts per mode (lane B = the whole second row), joint ranges, record round trip in the CTRL display bytes and a series preset's bytes untouched, editor-style position changes keep the lanes; on the ARM firmware with factory 01A the stock modules run in all three modes: parallel L = R (0.055 FS), dual = amp lane left (0.054) and row 2 right (0.013), back to series settles at the series level |
 | Footswitch LEDs | `waveod-sim ... leds`, `tools/emu.py ... leds` (the shift register's latched outputs decoded with the pin table) | factory 01A: preset mode A / BANK white, EXP green; stomp mode: CTRL with one block in the category colour while on, off while off, TAP blinking yellow; tuner and warnings: key LEDs off; looper: red recording, green playing after 250 ms off |
+| Tone capture analysis | unit tests (`tests/test_capture_math.c`) + `tools/check_tonecap.py --psd --minphase --ir` (numpy and scipy) | the Welch PSD to 1e-3 per bin (1.36e-7 of the peak); the 512-tap minimum-phase FIR to 1e-3, 0.1 dB and 1° of scipy's (1.6e-7, 3.4e-6 dB, 0.000°; 0.81° against its own Hilbert relation); the deconvolution of a synthetic loopback recovers the system's 1024 taps to 5.5e-6 of its peak, direct sound at sample 124, and matches numpy's spectra to 5.7e-6 |
+| Cabinet / IR capture | unit tests (`tests/test_capture_flow.c`, `tests/test_tcap_store.c`) + `waveod-sim` shots | a synthetic loopback (0.5 at 12 samples) comes back aligned at 12 samples with its gain; a clipped or shorter-than-the-sweep take is refused; cancel returns to idle with no result; the ready IR in a User IR slot within one LSB, peak 0.95, direct sound at tap 8, under its name; a silent take writes nothing; the calibration saved and decoded from the bank makes the corrected loopback flat within 0.5 dB in third octaves (unit impulse), the uncorrected one equal to the calibration's curve within 1e-4; a stopped recorded loop refuses the capture and a take keeps the looper from starting; the bank's slots, names, deletion and damaged records (CRC, version, magic) |
+| Stomp / Amp capture | unit tests (`tests/test_capture_flow.c`: the simultaneous take, the coherence gate and the calibration on the PSD's bins; `tests/test_tonecap_wizard.c`: the temporary chain and the apply; `tests/test_tonecap.c`: the record, the five knobs, the ramps and the poll; `tests/test_editor.c`: protocol 25) + `tools/check_tonecap.py --eq` + `waveod-sim` shots | a synthetic amp's clone is the shelf to 0.142 dB RMS over the third-octave bands at the documented 124-sample lag (coherence 0.976) and 0.778 at 400; two performances read 0.175 and are refused, as is a silent source; the calibration divides the return's tilt to 0.143 dB RMS (3.880 with it off); the 113-point curve has the 512 taps' slope; the wizard puts SEND at the head and the source after it, applies with Gain 100, refuses a full chain untouched; the bank lists, reads and writes over USB, a short write and a damaged record read -12, a slot out of range -10; the screens as designed |
+| Guitar / Acoustic capture | unit tests (`tests/test_capture_flow.c`: the two takes, the stability gate, the trim and the FIR; `tests/test_tonecap_wizard.c`: mode 0, the header fields and the apply at the head) + `waveod-sim` shots | two synthetic instruments over the same excitation: the 512-tap FIR is the ratio of their responses to 0.07 dB RMS over third-octave bands (the brief's 1.5 dB) (54 checks in the flow test plus 13 in the wizard: the state machine, the second take after the first, a cancel in the pause, a target or source take that changes at its half boundary refused at > 3 dB, a take shorter than its five-second half refused, a silent take refused as silent (not as unsteady) and a take whose input clipped refused on either take, and no result outside CAP_READY); the header keeps mode 0, source_id 0 and source_on 0; the clone lands at position 0 of the chain with Gain 100 and Volume from the -3 dB trim (43.75 ± 1); the wizard's pages and the "not steady" message in the simulator |
+| The tone capture block's cost | `python tools/tonecap_bench/run.py` (a measurement-only build of the block with the firmware helpers it calls linked in, driven through `tools/wvfx_emu.py`; instructions, not cycles — the pedal's procedure is [bench.md](bench.md#the-tone-capture-block)) | 183 046 instructions per 64-frame block (median) with the three bands at rest, 186 947 with them at their extremes, against 37 637 for the Brit 45 amp on the same signal; the design's ~4 % is an estimate and the pedal's cycles are pending |
 
 ## What the emulator does not cover
 
@@ -159,9 +164,118 @@ Not run on the pedal yet. Nothing is written but the settings record.
 5. SPILLOVER = OFF: a change cuts the sound as before.
 6. Tuner, saving, the PC editor: no tail survives them and nothing faults.
 
+## Tone capture on the pedal (F1)
+
+Not run on the pedal yet, and no ARM firmware was built in the environment this was written in (the host build,
+the unit tests and the simulator are the evidence above; the CI's release workflow builds the `fw` preset, and a
+looper-less build must be linked there too when it exists). Nothing is
+written but a User IR slot (the wizard starts on the first empty one) and, for the calibration, the tone capture
+bank at 0x38B000-0x3A3000: take a flash dump from the Studio first if the bank matters.
+
+1. **Calibration.** A cable straight from SEND to RETURN (no amp, cabinet or microphone). GLOBAL › LATENCY card ›
+   **Tone Capture** › Calibrate › Measure loopback: the RETURN peak stays under 0 dBFS; Save calibration shows
+   "Calibration saved and enabled".
+2. **Loopback with it.** Keep the cable, go to Mode › Cabinet / IR › Continue › Next: level › Measure. The result
+   is a flat IR: peak near 0 dBFS, the direct sound at the cable's round trip, no big dips in the curve. Save it
+   into an empty slot as `Loop test`; a Cab / IR block on it sounds like the signal without a cabinet (a few
+   samples later). Overwrite the slot or erase it from waveod Studio afterwards if it is not wanted.
+3. **Cancel.** Start another take and press Cancel (or EXIT): the main outputs come back, the level page shows the
+   peak it measured, nothing was written and a fresh Measure works.
+4. **Looper.** Record a loop and stop it. Open the wizard and Measure: the level page says the looper has a loop
+   and nothing starts; erase the loop in the looper screen and Measure works. During a take press C+D (looper):
+   the looper does not start; after the take it does.
+5. **A real cabinet, when there is one.** SEND → the power amp's input, the speaker output → the cabinet only, the
+   microphone → its preamp → RETURN (never the speaker output into the pedal). Start with the power amp and preamp
+   low, Measure, and lower them if the take reports clipping. Save the IR under the cabinet's and mic's names, and
+   compare a Cab / IR block on it with the real mic'd rig (the same riff, headphones on the pedal): the same
+   balance, no obvious missing top or boom. This is the first step that needs gear; steps 1, 2 and 4 already make
+   the whole chain measurable.
+6. **Downgrade.** Install the stock firmware: the User IR written in step 2 is still in the original's file system
+   (it reads it), and the tone capture bank (the calibration and the 50 captures of F2) goes with waveod's effect
+   library. Take a flash dump before it if they matter.
+
+## Tone capture on the pedal (F2, Stomp and Amp)
+
+Not run on the pedal yet. The ARM firmware is now built locally with the Arm Toolchain for Embedded
+(`ATFE_ROOT=… cmake --preset fw`; the release workflow builds it too), and the host build, the unit tests, the
+emulator's instruction counts and the simulator are the evidence above. Writing a capture replaces one of the 50
+slots of the bank at 0x38B000-0x3A3000: take a flash dump from the Studio first, and pick a slot whose occupant
+does not matter (the wizard shows the occupant's name and asks for a second press). Nothing else is written.
+These steps need real gear; until there is some, the unit tests' synthetic amp and the simulator's synthetic pair
+carry the whole chain.
+
+1. **A real drive pedal (Stomp).** Guitar → INPUT, SEND → the drive's input, the drive's output → RETURN. Wizard:
+   Mode › Stomp › Continue › Source (an internal drive close to it, e.g. Skreamer or Butter OD) › Monitor (A/B the
+   model against what the drive sends back) › Level (both meters under 0 dBFS) › Measure, play the same 10 s of
+   chords and single notes through both, Stop. The result's match should be well above 50 % for a real performance;
+   the curve should not sit on the ±24 dB limits. Save it, Apply to the preset, SAVE it: the chain is the drive
+   and, right after it, the capture's Clone item with Gain 100 and its Volume at the take's level trim (Apply
+   wrote it there). A/B the real pedal against the capture with the same guitar and headphones: the same balance
+   and gain. Playing something different during the take (or a silent source: the drive off, a cable out) must fail
+   with the "play the same thing" message and write nothing.
+2. **A real amp (Amp).** Guitar → INPUT, SEND → the amp's input, the amp's FX send → RETURN (or a loadbox / DI on
+   the speaker output, or a microphone and its preamp, as the Wiring page lists). Never a speaker output straight
+   into the pedal. Source: the internal amp closest to the real one; the same take. Keep the amp's master and the
+   return level so RETURN stays under 0 dBFS; the amp keeps working into its speaker (or the loadbox) as always.
+3. **The worst case in the chain.** Apply the capture and add a Cab / User IR after the Clone item: GLOBAL ›
+   DIAGNOSTICS shows "DSP: block ... us", and `python tools/bench.py --profile 5` (docs/bench.md) gives the slots'
+   cycles with the guitar in. The worst block must stay under the overload guard's 1.25 ms (of the 1.451 ms block).
+   The block alone: `python tools/bench.py "CLN:<name>" --blocks 1000 --json out/bench_tcap.json`, and with the
+   worst-case knobs `"CLN:<name>@0=100,2=0,3=0,4=0" --cold`; the numbers go into docs/tone_capture.md and
+   docs/bench.md (they are the design's last gate: the ~4 % estimate is not a measurement).
+4. **The preset comes back.** Start a take and press EXIT: the preset returns with the chain it had. With the
+   preset edited first, the wizard warns before it mounts the temporary chain (the warning page); Cancel or
+   Continue anyway. After Apply, the preset is left edited and nothing is stored until SAVE.
+5. **The looper.** As in F1: a recorded loop (even stopped) refuses the capture on the level page; erase it and
+   measure; C+D during a take does not start the looper.
+6. **The bank over USB.** waveod Studio's memories tab: the 50 slots list with their mode and name, a read comes
+   back, a write is picked up by a preset that plays the slot from the next block (no reload), a write with a
+   damaged record is refused, a slot out of range is refused.
+7. **Downgrade.** The stock firmware loses the bank (the calibration and the 50 captures), like the effect library;
+   take a flash dump first.
+
+## Tone capture on the pedal (F3, the Guitar/Violin, 2048 and the Studio)
+
+Not run on the pedal yet. The ARM firmware links (`.itcm` 358 564 of 360 448 B, 1 884 B free) and the update
+file passes the emulator's `check_ownfw` and `check_usb`; the pedal steps below are the release gate.
+
+1. **Guitar / Violin.** The instrument into INPUT (no SEND/RETURN needed). Wizard: Mode › Guitar / Acoustic ›
+   Continue › Level (the instrument under 0 dBFS; a clipped take is refused) › Measure: the **target** instrument,
+   10 s of the same mixed phrase (open chords and single notes across the neck, evenly) › pause, swap to your own
+   instrument › Measure: the same phrase. A silent take, a clipped take, or halves that drift more than 3 dB in a
+   third octave fail with their own message. Result: the correction curve and the 512-tap FIR. Save; Apply puts the
+   capture at the **head** of the chain (one free cell) with Gain 100 and the Volume from the level trim; Create
+   preset. A/B the block on and off: the player's instrument should sound like the target; MIX/LEVEL/LOW/MID/HIGH
+   adjust it.
+2. **2048-tap IR (IR2K).** The Cabinet/IR flow's Save page offers 1024 (a User IR slot) or 2048 (a Clone slot); the
+   2048 path warns that the slot loses its NAM/Clone capture and asks for confirmation. Compare the 1024 and the
+   2048 takes of the same rig: the longer tail, the same balance. The models screen lists the slot as "IR 2k"; the
+   block's LOW CUT / HIGH CUT trim it.
+3. **The 50 memories.** Fill slots, overwrite one (the second press), delete one on the Save page (Delete ›
+   Confirm delete) and one in the Studio; the slot is empty and stays empty after a power cycle. A preset that uses
+   it keeps a block that passes the signal (the catalog shows it missing). Rename in the Android app or re-import
+   a `.tcap` under a new name.
+4. **The Studio over USB.** Captures tab: list the 50, read one (mode, source, level, taps), export `.tcap`, export
+   the FIR as an IR `.wav` (it loads in the IRs tab), import a `.tcap` after the warning, Delete with confirmation.
+   A protocol-25 pedal only; an older one shows the update message. Pack a preset with a capture and import it on
+   an empty pedal: the capture travels and the preset's id/index point at the new slot; an old pack still reads; a
+   protocol-24 pedal **refuses** the import for any capture reference (the block would play Clone 1 there).
+5. **Android.** Captures tab: list, details, rename, delete; the capture itself is made on the pedal. The demo
+   data predates protocol 25, so it shows the old-firmware state.
+6. **The worst case in the chain.** A TCAP + an IR2K or Cab + the amp: GLOBAL › DIAGNOSTICS and
+   `python tools/bench.py --profile 5`; the block budget and the overload guard as in F2. The TCAP block's bench
+   (`docs/bench.md`) and the IR2K's partitioned convolution (46 ms at 44.1 kHz).
+7. **Downgrade and backup.** The bank (50 captures + calibration) and the wvlib live in 0x2A0000-0x3A3000 and do
+   not survive the stock firmware (it writes up to 0x3A0004); take a flash dump before (`Pedal` › `Flash copy`).
+   The preset store (0x3A3000+) survives. A preset with a capture loaded on a waveod older than protocol 25 falls
+   back to the first Clone capture: update the firmware before using such a preset.
+8. **The update file.** `python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin work/waveod-dev.bin --elf
+   build/fw/waveod.elf`; the emulator's `check_ownfw`/`check_usb` must pass; install it with the Studio's firmware
+   screen; GLOBAL › SYSTEM shows the version.
+
 ## Effect blocks on the pedal
 
-Not run on the pedal yet. Step 4 writes the flash at 0x2A0000-0x3A3000 for the first time on the pedal (the area
+Not run on the pedal yet. Step 4 writes the flash at 0x2A0000-0x38B000 for the first time on the pedal (the area
 the original firmware's image used; nothing reads it there): take a full flash dump from the Studio first.
 
 1. The Cab / IR blocks sound as before (01A; GLOBAL › PRESETS › CAB / IR ENGINE switching between WAVEOD and ORIGINAL

@@ -70,9 +70,9 @@ user's own captures live there.
 ## Which engine runs a Clone item (`fw/catalog.c`)
 
 `catalog_item` reads the item's data (`catalog_data`) and asks `blocks_clone_engine`: a NAM capture's header
-(magic, version, weight count) gives the NAM block, anything else none. The weights' CRC is checked when the
-block loads; a broken capture does not run (the signal passes). The chain hands the block the slot's 0x2000
-bytes as `env->data`.
+(magic, version, weight count) gives the NAM block, a tone capture's record (a `TCAP` header, docs/blocks.md)
+the tone capture block, anything else none. The weights' CRC is checked when the block loads; a broken capture
+does not run (the signal passes). The chain hands the block the slot's 0x2000 bytes as `env->data`.
 
 ## The block
 

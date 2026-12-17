@@ -7,6 +7,7 @@ import type {
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult,
+  TcapSlot, TcapRecord, TcapFile, TcapExport,
 } from './types';
 
 export interface Backend {
@@ -84,6 +85,14 @@ export interface Backend {
   pickNam(): Promise<NamFile | null>;
   writeNam(slot: number, path: string, name: string, native: boolean): Promise<CloneSlot[]>;
   writeCloneFit(slot: number, path: string, name: string): Promise<CloneSlot[]>;
+  // the Tone Capture screen (protocol 25: the pedal's 50 capture memories)
+  tcaps(): Promise<TcapSlot[]>;
+  tcapSlot(slot: number): Promise<TcapRecord | null>;      // null: the slot is empty
+  pickTcap(): Promise<TcapFile | null>;                    // a .tcap, checked; null when cancelled
+  tcapImport(slot: number, path: string, name: string): Promise<TcapSlot[]>;
+  tcapDelete(slot: number): Promise<TcapSlot[]>;           // the slot emptied: the 50 slots again
+  tcapExport(slot: number): Promise<TcapExport | null>;
+  tcapExportWav(slot: number): Promise<TcapExport | null>;  // the FIR as an IR .wav
   // the firmware
   pickFirmware(): Promise<FirmwareFile | null>;
   updateFirmware(path: string): Promise<UpdateDone>;
@@ -204,6 +213,13 @@ interface PyApi {
   pick_nam(): Promise<NamFile | null>;
   write_nam(slot: number, path: string, name: string, native: boolean): Promise<CloneSlot[]>;
   write_clone_fit(slot: number, path: string, name: string): Promise<CloneSlot[]>;
+  tcaps(): Promise<TcapSlot[]>;
+  tcap_slot(slot: number): Promise<TcapRecord | null>;
+  pick_tcap(): Promise<TcapFile | null>;
+  tcap_import(slot: number, path: string, name: string): Promise<TcapSlot[]>;
+  tcap_delete(slot: number): Promise<TcapSlot[]>;
+  tcap_export(slot: number): Promise<TcapExport | null>;
+  tcap_export_wav(slot: number): Promise<TcapExport | null>;
   pick_firmware(): Promise<FirmwareFile | null>;
   update_firmware(path: string): Promise<UpdateDone>;
   cancel_update(): Promise<null>;
@@ -335,6 +351,13 @@ class PyBackend implements Backend {
   pickNam() { return this.api.pick_nam(); }
   writeNam(slot: number, path: string, name: string, native: boolean) { return this.api.write_nam(slot, path, name, native); }
   writeCloneFit(slot: number, path: string, name: string) { return this.api.write_clone_fit(slot, path, name); }
+  tcaps() { return this.api.tcaps(); }
+  tcapSlot(slot: number) { return this.api.tcap_slot(slot); }
+  pickTcap() { return this.api.pick_tcap(); }
+  tcapImport(slot: number, path: string, name: string) { return this.api.tcap_import(slot, path, name); }
+  tcapDelete(slot: number) { return this.api.tcap_delete(slot); }
+  tcapExport(slot: number) { return this.api.tcap_export(slot); }
+  tcapExportWav(slot: number) { return this.api.tcap_export_wav(slot); }
   pickFirmware() { return this.api.pick_firmware(); }
   updateFirmware(path: string) { return this.api.update_firmware(path); }
   async cancelUpdate() { await this.api.cancel_update(); }

@@ -22,7 +22,7 @@ export type Selection =
   | { kind: 'end'; row: number; out: boolean }      // a row's source or destination (lanes)
   | null;
 
-export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf';
+export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'tcap' | 'global' | 'irs' | 'perf';
 
 /** a question in the middle of the window; the answer is the id of the action chosen, null for none */
 export interface DialogSpec {
@@ -190,7 +190,7 @@ class Studio {
       if (this.hello?.transport === 'demonstração') {
         const sc = q.get('screen');
         if (sc === 'wvlib') { this.fxSource = 'wvlib'; this.show('effects'); }
-        else if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
+        else if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'nam' || sc === 'tcap' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
         if (q.has('pick')) this.pick(Number(q.get('pick')));
         if (q.has('preset')) await this.load(Number(q.get('preset')));
         if (q.has('route')) await this.route(Number(q.get('route')));
@@ -1057,6 +1057,9 @@ class Studio {
    *  once, stored only by Save) */
   get canLive() { return (this.hello?.protocol ?? 0) >= 23 || this.link?.transport === 'demonstração'; }
 
+  /** the pedal keeps the 50 tone capture memories (protocol 25; the demonstration serves them too) */
+  get canTcap() { return (this.hello?.protocol ?? 0) >= 25 || this.link?.transport === 'demonstração'; }
+
   /** the stored preset deleted, asked first (the active one's unsaved edits go too); undone while its place stays
    *  empty (the stored preset comes back, not the unsaved edits) */
   async erasePreset(index: number) {
@@ -1129,11 +1132,13 @@ class Studio {
         this.say(t('store.exported', { label: presetLabel(index), file: r.file }));
         return;
       }
-      const parts = [r.clones ? tn('store.pack_n_clones', r.clones) : '', r.irs ? tn('store.pack_n_irs', r.irs) : '',
+      const parts = [r.clones ? tn('store.pack_n_clones', r.clones) : '', r.tcaps ? tn('store.pack_n_tcaps', r.tcaps) : '',
+                     r.irs ? tn('store.pack_n_irs', r.irs) : '',
                      r.modules ? tn('store.pack_n_modules', r.modules) : ''].filter(Boolean);
       this.say(t('store.exported_pack', { label: presetLabel(index), file: r.file,
                                           what: parts.length ? parts.join(', ') : t('store.pack_preset_only') }) +
-               (r.missing.length ? ' ' + t('store.export_missing', { list: r.missing.join(', ') }) : ''));
+               (r.missing.length ? ' ' + t('store.export_missing', { list: r.missing.join(', ') }) : '') +
+               (r.tcap_missing?.length ? ' ' + t('store.export_tcap_missing', { list: r.tcap_missing.join(', ') }) : ''));
     } catch (e) {
       this.say(errorText(e), 'error');
     }
@@ -1190,7 +1195,7 @@ class Studio {
     const mods = wrote.some((it) => it.type === 'module');
     if (mods) this.libraryGen++;                    // the effects screen reads the library again
     // the grid's browser names the Clone / User IR slots and lists the modules: those menus again (modules: all)
-    const menus = mods ? undefined : [...new Set(wrote.map((it) => (it.type === 'clone' ? 11 : 6)))];
+    const menus = mods ? undefined : [...new Set(wrote.map((it) => (it.type === 'clone' || it.type === 'tcap' ? 11 : 6)))];
     this.forget([pk.index]);
     await this.refresh(true).catch(() => undefined);
     await this.reloadList().catch(() => undefined);

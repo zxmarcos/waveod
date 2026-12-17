@@ -13,10 +13,16 @@
  * failure fails its CRC and closes its sector (nothing more is appended there). Sectors that hold anything
  * else (what earlier firmware left) are erased the first time they are needed.
  *
+ * One log runs on a range of the flash given as a struct wvs the caller owns: the preset store's static instance
+ * (wvs_open and the functions below it, FLASH_WV_STORE) and the tone capture bank's, in its own area. Each
+ * instance keeps its own state, ~17 KB of SDRAM; the flash ranges must not overlap.
+ *
  * Writing blocks while the flash is busy: suspend the audio first (nothing may read the flash meanwhile).
  */
 #pragma once
 
+#include "fw/flash_map.h"
+#include "platform/flash.h"
 #include <stdint.h>
 
 #define WVS_TYPES       3
@@ -29,21 +35,57 @@
 #define WVS_DRUM        2               /* key = place of a drum pattern of waveod's (model/drum_user.h) */
 #define WVS_KEYS        512             /* keys per type */
 #define WVS_PAYLOAD_MAX 4048            /* sector size - sector header - record header - alignment */
+#define WVS_SECTORS_MAX (FLASH_WV_STORE_SIZE / FLASH_SECTOR_SIZE)  /* 103: the preset store, the largest log */
 
-/* Scan the area (read only). */
-void wvs_open(void);
+/* Where the newest record of a (type, key) is: its flash offset and sequence; addr 0 = none. */
+struct wvs_index {
+    uint32_t addr;
+    uint32_t seq;
+};
+
+/* One log's state, on [base, base + size) of the flash (whole sectors: size is rounded down). */
+struct wvs {
+    uint32_t base;
+    int sectors;
+    int head;                           /* sector being appended to, -1 = none */
+    uint32_t next_sseq, next_seq;
+    uint8_t state[WVS_SECTORS_MAX];     /* enum S_* */
+    uint32_t sseq[WVS_SECTORS_MAX];     /* sector sequence (S_USED) */
+    uint16_t fill[WVS_SECTORS_MAX];     /* where the next record goes; FLASH_SECTOR_SIZE = closed */
+    struct wvs_index index[WVS_TYPES][WVS_KEYS];
+    uint8_t buf[FLASH_SECTOR_SIZE];     /* a record on its way to the flash */
+};
+
+/* Scan the range (read only). Whole sectors are used (size is rounded down); base should be sector aligned, as
+   erasing a sector needs it. */
+void wvs_init(struct wvs *s, uint32_t base, uint32_t size);
 
 /* Payload of the newest record of (type, key) and its length, or 0. */
-const uint8_t *wvs_get(int type, int key, unsigned *len);
+const uint8_t *wvs_get_on(struct wvs *s, int type, int key, unsigned *len);
+
+/* Flash offset of that payload and its length: 0 = found, -1 = there is none (the capture bank reads it in place,
+   through flash_ptr / flash_device_addr, without copying). */
+int wvs_offset_on(struct wvs *s, int type, int key, uint32_t *off, unsigned *len);
 
 /* Append a record. 0 = written and verified, -1 = bad arguments, -2 = no room, -3 = flash failure. */
-int wvs_put(int type, int key, const void *data, unsigned len);
+int wvs_put_on(struct wvs *s, int type, int key, const void *data, unsigned len);
 
 /* The record of (type, key) is no longer needed: the next clean-up drops it. */
-void wvs_forget(int type, int key);
+void wvs_forget_on(struct wvs *s, int type, int key);
 
 /* Statistics for the diagnostics and the tests. */
 struct wvs_stats {
     unsigned sectors, used, free, live_bytes;
 };
+void wvs_stats_on(const struct wvs *s, struct wvs_stats *out);
+
+/* ---------------------------------------------------------------- the preset store's instance */
+
+/* Scan the preset store (FLASH_WV_STORE, read only). */
+void wvs_open(void);
+
+/* The same calls on the preset store's instance. */
+const uint8_t *wvs_get(int type, int key, unsigned *len);
+int wvs_put(int type, int key, const void *data, unsigned len);
+void wvs_forget(int type, int key);
 void wvs_stats(struct wvs_stats *out);

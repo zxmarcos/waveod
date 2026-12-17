@@ -285,8 +285,13 @@ int rig_slot_item(const struct rig *r, int slot, struct catalog_item *out)
 int rig_mic_first(const struct rig *r, int slot)
 {
     struct catalog_item item;
+    if (!rig_slot_used(r, slot))
+        return -1;
+    int menu = r->preset.slot[slot].menu;    /* the virtual mic (its two cuts and MIC B) is the Cab / User IR engine's */
+    if (menu != MENU_CAB && menu != MENU_IR)
+        return -1;
     if (rig_slot_item(r, slot, &item) != 0 || !item.block || !(item.block->flags & WVFX_ENGINE))
-        return -1;                          /* the Cab / IR engine is the one engine block */
+        return -1;                          /* the original's engine (cab_original): no virtual mic either */
     return item.engine.nparams;
 }
 

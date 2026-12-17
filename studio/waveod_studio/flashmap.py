@@ -10,7 +10,8 @@ BOOTLOADER = 0x20000
 AREAS = (
     ('boot', 0x000000, 0x020000),
     ('app', 0x020000, 0x2A0000),
-    ('wvlib', 0x2A0000, 0x3A3000),
+    ('wvlib', 0x2A0000, 0x38B000),
+    ('tcap', 0x38B000, 0x3A3000),
     ('wvpresets', 0x3A3000, 0x40A000),
     ('clone', 0x40A000, 0x440000),
     ('factory', 0x440000, 0x480000),
@@ -68,7 +69,7 @@ def details(data):
         rest, last = used(data, end, 0x2A0000)
         if rest:
             out['app'] += tr('py.area_app_rest', kb=(rest + 1023) // 1024)
-    lib = data[0x2A0000:0x3A3000]
+    lib = data[0x2A0000:0x38B000]
     if lib[:4] == b'WVLB':
         try:
             from waveod_studio import wvlib

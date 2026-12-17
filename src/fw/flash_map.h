@@ -13,7 +13,12 @@
 #define FLASH_APP             0x20000u    /* the application section (firmware section 0) */
 #define FLASH_WV_LIBRARY      0x2A0000u   /* waveod's effect library (fw/wv_library.h), past waveod's image (the
                                              original's image reaches over it: going back to it loses the library) */
-#define FLASH_WV_LIBRARY_SIZE 0x103000u   /* up to the preset store */
+#define FLASH_WV_LIBRARY_SIZE 0xEB000u    /* up to the tone capture bank. A library the older firmware accepted and
+                                             that is larger (up to 0x103000, the old end) is refused at wvlib_open:
+                                             every module of it is invisible after the upgrade (docs/blocks.md) */
+#define FLASH_TCAP            0x38B000u   /* the tone capture bank (fw/tcap_store.h): 50 captures and the loopback
+                                             calibration, up to the preset store */
+#define FLASH_TCAP_SIZE       0x18000u    /* 24 sectors, both ends 4 KB aligned */
 #define FLASH_WV_STORE        0x3A3000u   /* waveod's presets (fw/wv_store.c), up to the Clone file system */
 #define FLASH_WV_STORE_SIZE   0x67000u
 

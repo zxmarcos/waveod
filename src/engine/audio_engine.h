@@ -85,6 +85,11 @@ void engine_set_preset_level(uint8_t volume, int8_t pan);
 /* Silence the output and stop running the chain (tuner); fades out and back in. */
 void engine_set_mute(int on);
 
+/* The tone capture wizard's A/B: with `on`, the outputs crossfade to the FX return (the real pedal's answer)
+   instead of the chain (the internal model); off returns to the chain. The chain keeps running either way, the
+   take still mutes everything (capture_owns_output), and MASTER still scales what is heard. */
+void engine_monitor(int on);
+
 /* Tuner input: the guitar signal decimated to 22.05 kHz, collected while feeding is on. engine_tuner_read
    copies the samples that arrived since the last call (the newest TUNER_RING at most). */
 void engine_tuner_feed(int on);

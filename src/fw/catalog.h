@@ -10,10 +10,14 @@
  * modules of waveod's library in the flash (fw/wv_library.h); the Cab and User IR items run on waveod's engine
  * block while it is in use, its parameters after the entry's; a Clone item holding a NAM capture runs on the NAM
  * block. User IR and Clone items are named as they were stored (fw/ir_store.h ir_fs_name), else as the directory.
+ * The Clone menu lists the file system's slots (IR_CLONE_SLOTS) and then the 50 tone captures of fw/tcap_store.h
+ * (IR_TCAP_COUNT, ids 0x1E…): the latter run on the tone capture block (engine/tonecap_block.c) and are named by
+ * the capture's header ("TCAP n" when it has no name).
  *
  * A slot with an id of waveod's (sdk/wvfx.h WVFX_IS_ID) that is not installed does not fall back: it resolves to
  * CATALOG_MISSING, keeps its id and knobs, and passes the signal until the module is installed again. So does a
- * Split, Path B or Merge of the old parallel routing modules (fw/library.h LIB_IS_OLD_ROUTING), which no longer run.
+ * Split, Path B or Merge of the old parallel routing modules (fw/library.h LIB_IS_OLD_ROUTING), which no longer run,
+ * and a tone capture's id whose slot holds no valid record: a preset must never play another clone's curve.
  */
 #pragma once
 
@@ -59,7 +63,8 @@ enum resolve_result catalog_resolve(const struct catalog *c, int *menu_io, uint3
 /* Flash offset of the data an IR / capture engine reads, 0 when there is none. */
 uint32_t catalog_data(const struct catalog *c, int menu, int index);
 
-/* What Clone item `index` holds: a capture of the original's engine (or nothing), a NAM capture at 44.1 kHz, or a
-   NAM capture that runs at 48 kHz through the resampler (docs/nam.md). */
-enum clone_kind { CLONE_ORIGINAL, CLONE_NAM, CLONE_NAM_48K };
+/* What Clone item `index` holds: a capture of the original's engine (or nothing), a NAM capture at 44.1 kHz, a
+   NAM capture that runs at 48 kHz through the resampler (docs/nam.md), one of the tone captures (fw/tcap_store.h; its
+   own block, engine/tonecap_block.c), or a 2048-tap IR (fw/ir2k_format.h; its own block, engine/ir2k_block.c). */
+enum clone_kind { CLONE_ORIGINAL, CLONE_NAM, CLONE_NAM_48K, CLONE_TCAP, CLONE_IR2K };
 enum clone_kind catalog_clone_kind(const struct catalog *c, int index);

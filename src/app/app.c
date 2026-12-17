@@ -2,6 +2,7 @@
 #include "app/recovery.h"
 #include "engine/audio_engine.h"
 #include "engine/cabir.h"
+#include "engine/capture.h"
 #include "model/modulation.h"
 #include "engine/drums.h"
 #include "engine/latency.h"
@@ -122,6 +123,7 @@ void app_step(void)
     globals_poll(&globals, &rig.src);
     settings_poll(&settings, &rig.src);
     latency_poll();
+    capture_poll();
     chain_poll(&rig.chain);
     modulation_poll(&rig);
     sysmon_poll();

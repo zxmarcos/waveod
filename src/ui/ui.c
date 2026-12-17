@@ -65,6 +65,7 @@ static const struct screen *const screens[SCR_COUNT] = {
     [SCR_MENU] = &screen_menu,
     [SCR_MODS] = &screen_mods,
     [SCR_BANK] = &screen_bank,
+    [SCR_CAPTURE] = &screen_capture,
 };
 
 /* ---------------------------------------------------------------- display driver */
@@ -888,7 +889,8 @@ void ui_load_preset(int index)
 /* controls that act the same on every screen */
 static int global_input(const struct input_event *ev)
 {
-    if (ctx.current == SCR_SAVE || ctx.current == SCR_NAME || ctx.current == SCR_TUNER || ctx.current == SCR_LOOPER) {
+    if (ctx.current == SCR_SAVE || ctx.current == SCR_NAME || ctx.current == SCR_TUNER || ctx.current == SCR_LOOPER ||
+        ctx.current == SCR_CAPTURE) {
         footswitch_skip(&ctx, ev);
         return 0;                                   /* these use every control themselves */
     }
@@ -904,7 +906,7 @@ static int global_input(const struct input_event *ev)
     if (ev->type != IN_PRESS)
         return 0;
     if (b == BTN_GLOBAL && ctx.current != SCR_SETTINGS && ctx.current != SCR_EQ && ctx.current != SCR_EXP_CAL &&
-        ctx.current != SCR_LATENCY) {              /* the global screens close with GLOBAL themselves */
+        ctx.current != SCR_LATENCY && ctx.current != SCR_CAPTURE) { /* the global screens close with GLOBAL themselves */
         ui_go(SCR_SETTINGS);
         return 1;
     }

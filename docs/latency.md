@@ -75,7 +75,8 @@ Pedal latency of a preset = the cable result + the PRESET result.
 - **GLOBAL › LATENCY**: the five routes as cards (a tap, the knobs or MENU turns), what to plug, MEASURE /
   CANCEL (MENU press or a tap) with a mark per run. The result: milliseconds in large figures, samples, a bar
   split into the buffers and the converters (or "what the preset adds"), the runs' range, the level and the
-  match. Leaving the screen cancels a test. The GLOBAL card shows the last result.
+  match. Leaving the screen cancels a test. The GLOBAL card's TEST row shows the last result (its TONE CAPTURE row
+  opens the cabinet / IR capture wizard, docs/tone_capture.md).
 - **GLOBAL › DIAGNOSTICS**: the buffers' 124 samples and the last measurement.
 - **Protocol 4** (`editor/wv_msgs.c`): `0x1F00000B` {u32 route, ~0 = cancel} starts the test and answers
   {i32 error}; `0x1F00000C` answers {u32 seq, u8 status, u8 route, u8 runs, i8 level, f32 min, max, mean, match,
