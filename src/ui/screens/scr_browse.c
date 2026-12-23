@@ -12,7 +12,8 @@
  * Touch: tap a category, a type or a model (= load); drag a column up / down = scroll; the page button = the next
  * three parameters (round to the first); drag a card of the dock sideways = turn its knob.
  * Clone: the original's captures under "Captures", NAM captures under "NAM" with their rate at the row's end
- * ("48k" and the resampler's icon when they run through it, "44.1k" otherwise).
+ * ("48k" and the resampler's icon when they run through it, "44.1k" otherwise), and the tone capture bank's 50
+ * slots (fw/tcap_store.h) under "Tone Cap", with no rate of their own.
  * Each column's names take one size: 20 px when every one of them fits its row, else 16 (then "...").
  *
  * Favorites, the first category (model/favorites.h): one list, the browsed block's category first, then by
@@ -133,10 +134,15 @@ static struct {
 
 /* ---------------------------------------------------------------- the catalog by type */
 
-static const char *group_of(int menu, const struct catalog_item *item)
+static const char *group_of(const struct catalog *cat, int menu, int index, const struct catalog_item *item)
 {
-    if (menu == MENU_CLONE)                     /* the original's captures, then NAM's (engine/nam_block.c) */
+    if (menu == MENU_CLONE) {                   /* the tone captures, the IR2K captures, the NAM ones, the original's */
+        if (item->id >= IR_TCAP_ID(0) && item->id < IR_TCAP_ID(IR_TCAP_COUNT))
+            return T(MSG_BROWSE_TONECAP);
+        if (catalog_clone_kind(cat, index) == CLONE_IR2K)
+            return T(MSG_BROWSE_IR2K);          /* a Clone item holding a 2048-tap IR (engine/ir2k_block.c) */
         return item->block ? "NAM" : T(MSG_BROWSE_CAPTURES);
+    }
     if (menu == MENU_IR)
         return T(MSG_BROWSE_USER);
     if (catalog_is_special(menu))
@@ -164,7 +170,7 @@ static void build(struct ui_ctx *ui)
         struct catalog_item item;
         if (catalog_item(cat, ui->browse_menu, k, &item) != 0)
             continue;
-        const char *g = group_of(ui->browse_menu, &item);
+        const char *g = group_of(cat, ui->browse_menu, k, &item);
         if (group_index(g) < 0 && s.ngroups < MAX_GROUPS)
             s.groups[s.ngroups++] = g;
         if (k == ui->browse_index)
@@ -178,7 +184,7 @@ static void build(struct ui_ctx *ui)
     for (int k = 0; k < n && s.nmodels < MAX_MODELS; k++) {
         struct catalog_item item;
         if (catalog_item(cat, ui->browse_menu, k, &item) == 0 && s.ngroups &&
-            strcmp(group_of(ui->browse_menu, &item), s.groups[s.group]) == 0)
+            strcmp(group_of(cat, ui->browse_menu, k, &item), s.groups[s.group]) == 0)
             s.models[s.nmodels++] = (int16_t)k;
     }
 }
@@ -247,7 +253,7 @@ static void set_group(struct ui_ctx *ui, int g)
     for (int k = 0; k < n; k++) {
         struct catalog_item item;
         if (catalog_item(&ui->rig->cat, ui->browse_menu, k, &item) == 0 &&
-            strcmp(group_of(ui->browse_menu, &item), s.groups[g]) == 0) {
+            strcmp(group_of(&ui->rig->cat, ui->browse_menu, k, &item), s.groups[g]) == 0) {
             ui->browse_index = k;
             break;
         }
@@ -934,8 +940,9 @@ static void refresh_models(struct ui_ctx *ui)
         enum clone_kind kind = ui->browse_menu == MENU_CLONE ? catalog_clone_kind(&ui->rig->cat, s.models[j])
                                                              : CLONE_ORIGINAL;
         uint32_t ink = on ? col : C_SECOND;
+        int nam = kind == CLONE_NAM || kind == CLONE_NAM_48K;
         show(r->rs, kind == CLONE_NAM_48K);
-        if (kind == CLONE_ORIGINAL) {
+        if (!nam) {
             show(r->tag, 0);
         } else {
             int tw = row_tag(r, w, 40, kind == CLONE_NAM_48K ? "48k" : "44.1k", ink);

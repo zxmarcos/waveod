@@ -81,6 +81,11 @@
 #define CMD_WV_FW_DATA      0x1F000031u
 #define CMD_WV_FW_COMMIT    0x1F000032u
 #define CMD_WV_FW_STATUS    0x1F000033u
+/* protocol 27: the tone capture bank from the editor (wv_tcap_msgs.c) */
+#define CMD_WV_TCAP_LIST    0x1F000034u
+#define CMD_WV_TCAP_READ    0x1F000035u
+#define CMD_WV_TCAP_WRITE   0x1F000036u
+#define CMD_WV_TCAP_DELETE  0x1F000037u
 #define WV_CHUNK            0x2000u         /* the largest flash read; room for any answer */
 #define WV_EDITED           0xFFFFu         /* get: the edited preset */
 
@@ -159,6 +164,7 @@ void msg_waveod_eq_profiles(const struct msg *m);
 void msg_waveod_bench(const struct msg *m);
 void msg_waveod_fw(const struct msg *m);
 void msg_waveod_fav(const struct msg *m);
+void msg_waveod_tcap(const struct msg *m);
 
 /* rig events -> the original's notifications (preset_msgs.c) */
 void preset_rig_event(struct rig *r, enum rig_event ev, int a, int b);

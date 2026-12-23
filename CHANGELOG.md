@@ -4,6 +4,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- **Tone Capture**: four modes (Guitar / Acoustic, Stomp, Amp and Cabinet / IR) measure a rig and store a correction
+  in 50 memories of their own; the correction plays from the Clone menu (`Gain`, `Volume`, `Bass`, `Middle`,
+  `Treble`), the Cabinet mode writes a User IR or a 46 ms IR 2k (2048 taps) played by its own block, and the wizard
+  opens from GLOBAL › LATENCY card › `Tone Capture`. The bank is listed, read, written and deleted from waveod
+  Studio (protocol 27: `0x1F000034..37`) and carried in preset packs. See [docs/tone_capture.md](docs/tone_capture.md).
 - A `PRESET` meter shows how loud the preset is, apart from MASTER. The top bar's strip now has three level meters
   as wide as each other: `IN`, `PRESET` and `OUT`. `PRESET` is the preset's average level (RMS over 300 ms), with
   its volume and its delay and reverb tails, before the Output EQ and MASTER, so presets can be levelled against

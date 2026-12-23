@@ -7,7 +7,7 @@ original editor can take the port between operations.
 import struct
 import time
 
-from waveod_studio import controls, irs, wvlib
+from waveod_studio import controls, irs, tcap, wvlib
 from waveod_studio.i18n import tr
 from waveod_studio.i18n_lazy import TextList, Texts
 from waveod_studio.usb import htmidi
@@ -46,6 +46,13 @@ ERASE = 0x1F000029                                                  # protocol 2
 LIVE = 0x1F00002A                                                   # protocol 23: links + modulators played unstored
 EQ_PROFILES = 0x1F00002B                                            # protocol 25: the global EQ's profiles
 EQ_PROFILE_COUNT = 10
+TCAP_LIST, TCAP_READ, TCAP_WRITE, TCAP_DELETE = range(0x1F000034, 0x1F000038)   # protocol 27: the tone capture bank
+TCAP_SLOTS = 50                                                     # fw/tcap_store.h
+TCAP_ENTRY = 19                                                     # list: {u8 used, u8 mode, char name[17]}
+TCAP_RECORD = 1184                                                  # read / write: the header and the 512 taps
+TCAP_MODES = TextList(('py.tcap_mode_guit', 'py.tcap_mode_stomp', 'py.tcap_mode_amp'))   # enum tcap_mode
+TCAP_WRITE_ERRORS = Texts({-10: 'py.tcap_err_slot', -11: 'py.tcap_err_flash', -12: 'py.tcap_err_record'})
+TCAP_DELETE_ERRORS = Texts({-10: 'py.tcap_err_slot', -11: 'py.tcap_err_flash'})
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -485,6 +492,70 @@ class Pedal:
         got, ok = struct.unpack_from('<II', r)
         if got != slot or not ok:
             raise PedalError(tr('py.clone_not_written', n=slot + 1))
+
+    # ------------------------------------------------------------------ the tone capture bank (protocol 27)
+    def tcap_list(self):
+        """the 50 tone capture slots (wv_tcap_msgs.c): [dict(slot, used, mode, name)]. used = a record passing its
+        magic, version and CRC; mode = enum tcap_mode (TCAP_MODES) and name the record's own (an empty slot: 0 and
+        no name)"""
+        r = self.request(TCAP_LIST)
+        out = []
+        for i in range(min(len(r) // TCAP_ENTRY, TCAP_SLOTS)):
+            e = r[i * TCAP_ENTRY:(i + 1) * TCAP_ENTRY]
+            out.append(dict(slot=i, used=bool(e[0]), mode=e[1],
+                            name=e[2:2 + tcap.NAME_LEN].split(b'\0')[0].decode('latin-1')))
+        return out
+
+    def tcap_read(self, slot):
+        """the record (1184 bytes: tcap.py) of tone capture slot `slot`; None for an empty slot (the pedal answers n
+        = 0), or for one whose record does not pass this side's check of the transfer"""
+        if not 0 <= slot < TCAP_SLOTS:
+            raise PedalError(tr('py.tcap_slot_bad', n=slot, slots=TCAP_SLOTS))
+        r = self.request(TCAP_READ, struct.pack('<I', slot))
+        if len(r) < 8:
+            return None
+        got, n = struct.unpack_from('<II', r)
+        if got != slot or n != TCAP_RECORD or len(r) < 8 + n:
+            return None
+        rec = r[8:8 + n]
+        return rec if tcap.valid(rec)[0] else None
+
+    def tcap_write(self, slot, record):
+        """store `record` (1184 bytes: tcap.pack) in tone capture slot `slot`, replacing what it held. The pedal
+        checks the header and the CRC again, writes the flash with the audio playing and rebuilds the chain, so the
+        preset in play picks the capture up from its next block."""
+        if not 0 <= slot < TCAP_SLOTS:
+            raise PedalError(tr('py.tcap_slot_bad', n=slot, slots=TCAP_SLOTS))
+        if len(record) != TCAP_RECORD:
+            raise PedalError(tr('py.tcap_size', size=len(record), need=TCAP_RECORD))
+        ok, why = tcap.valid(record)
+        if not ok:
+            raise PedalError(why)                   # never sent: a bad record is the pedal's -12
+        payload = struct.pack('<II', slot, TCAP_RECORD) + bytes(record)
+        r = htmidi.transact(self.port, TCAP_WRITE, payload, flag=htmidi.FLAG_DATA, want=TCAP_WRITE, timeout=10.0,
+                            gap=0.0, log=lambda *a: None)
+        got, err = struct.unpack_from('<Ii', r)
+        if got != slot:
+            raise PedalError(tr('py.tcap_other_slot', got=got, asked=slot))   # never read as "-0"
+        if err:
+            raise PedalError(TCAP_WRITE_ERRORS.get(err) or tr('py.err_n', n=err))
+
+    def tcap_delete(self, slot):
+        """delete the capture in tone capture slot `slot`: the record is gone, on this run and after the pedal's next
+        start-up (the bank keeps a record of the slot that is not a capture). The pedal writes the flash with the audio
+        playing and rebuilds the chain, so a preset in play whose Clone block holds the slot shows it as missing and the
+        signal passes."""
+        if not 0 <= slot < TCAP_SLOTS:
+            raise PedalError(tr('py.tcap_slot_bad', n=slot, slots=TCAP_SLOTS))
+        r = htmidi.transact(self.port, TCAP_DELETE, struct.pack('<I', slot), flag=htmidi.FLAG_DATA,
+                            want=TCAP_DELETE, timeout=10.0, gap=0.0, log=lambda *a: None)
+        if len(r) < 8:                              # a truncated answer: nothing can be said about the slot
+            raise PedalError(tr('py.no_answer', cmd='%#010x' % TCAP_DELETE))
+        got, err = struct.unpack_from('<Ii', r)
+        if got != slot:
+            raise PedalError(tr('py.tcap_other_slot', got=got, asked=slot))
+        if err:
+            raise PedalError(TCAP_DELETE_ERRORS.get(err) or tr('py.err_n', n=err))
 
     # ------------------------------------------------------------------ user IRs (the original editor's group 4)
     def ir_names(self):

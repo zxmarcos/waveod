@@ -33,7 +33,7 @@ def print_plan(items):
         what = it['name'] or (('%#010x' % it['src']) if it['type'] == 'module' else '')
         where = '' if it['dst'] is None or it['type'] == 'module' else ' -> %d' % (it['dst'] + 1)
         src = '' if it['type'] == 'module' else ' %d' % (it['src'] + 1)
-        print('%-6s%-4s %-18s %-9s%s' % (it['type'], src, what, it['action'], where))
+        print('%-6s%-4s %-18s %-12s%s' % (it['type'], src, what, it['action'], where))
 
 
 def main(argv):
@@ -95,8 +95,8 @@ def main(argv):
                     print('%-32s %06X-%06X %9d  %s' % (name, lo, hi, n, '%06X' % last if last is not None else '-'))
         elif a.cmd == 'pack-export':
             m = pack.export(p, a.preset, a.file, bar)
-            print('\n%s: %s (%d / %d / %d)' % (a.file, m['preset']['name'], len(m['clones']), len(m['irs']),
-                                              len(m['modules'])))
+            print('\n%s: %s (%d / %d / %d / %d)' % (a.file, m['preset']['name'], len(m['clones']), len(m['tcaps']),
+                                                   len(m['irs']), len(m['modules'])))
         elif a.cmd == 'pack-import':
             pk = pack.read(a.file)
             choices = {}

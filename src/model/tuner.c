@@ -6,6 +6,7 @@
 #include "platform/time.h"
 #include <string.h>
 #include "platform/sdram.h"
+#include "ui/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
 #define HOP          256                    /* new samples between estimates */
 #define MIN_CLARITY  0.80f

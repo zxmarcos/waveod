@@ -28,6 +28,14 @@
 #define IR_CLONE_SLOTS  20
 #define IR_CLONE_ID(n)  (0x0F000000u + (uint32_t)(n))
 
+/*
+ * waveod's tone captures (fw/tcap_store.h), the Clone menu's items after the file system's slots: 50 of them, read
+ * from the tone capture bank instead of an IR area. Their ids follow the Clone entries' without colliding (0x0F…),
+ * with waveod's effects (0x57…) or with the library's.
+ */
+#define IR_TCAP_COUNT   50
+#define IR_TCAP_ID(n)   (0x1E000000u + (uint32_t)(n))
+
 struct ir_dir {
     const uint8_t *base;
     uint16_t block_size;

@@ -16,6 +16,7 @@ import type {
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow,
+  TcapSlot, TcapRecord, TcapFile,
 } from './types';
 import data from './demo.json';
 
@@ -43,6 +44,21 @@ interface Fixture {
     presets: Record<string, Omit<ControlsData, 'blocks' | 'mods' | 'global'> & {
       blocks: (Omit<CtlBlock, 'params'> & { model: string })[]; mods: (ModSettings | null)[] | null }>;
     global: CtlTable;
+  };
+}
+
+/** a tone capture as the pedal's analysis writes one: a 512-tap minimum-phase FIR at a 0.99 peak and the fields
+ *  around it (tcap.py's record) */
+const TCAP_MODES: MsgKey[] = ['py.tcap_mode_guit', 'py.tcap_mode_stomp', 'py.tcap_mode_amp'];
+function demoCapture(slot: number, name: string, mode: number, source: string, on: number, level: number,
+                     boost: number, cut: number): TcapRecord {
+  const raw = Array.from({ length: 512 }, (_, k) => Math.exp(-k / (40 + 50 * (1 - mode / 2))) * Math.cos(k * (0.2 + 0.08 * mode)));
+  const top = Math.max(...raw.map(Math.abs), 1e-9);
+  const samples = raw.map((v) => Math.round((v / top) * 0.99 * 32767) / 32768);
+  return {
+    slot, mode, mode_text: t(TCAP_MODES[mode]), name, source_name: source, source_id: on ? 0x00012345 : 0,
+    level_db: level, max_boost: boost, max_cut: cut, sample_rate: 44100, source_on: on, taps: 512,
+    ms: 11.61, peak: 0.99, samples,
   };
 }
 
@@ -792,6 +808,60 @@ export class DemoBackend implements Backend {
     await delay(1200);
     this.slots[slot] = { slot, kind: 1, kind_text: '', named: true, name: name.trim().slice(0, 16) };
     return this.slotsOut();
+  }
+
+  // ---------------------------------------------------------------- the Tone Capture screen (protocol 27)
+  // the demonstration has no capture bank: three captures shaped as the analysis writes them (a 512-tap FIR at a
+  // 0.99 peak) on slots 2, 3 and 8, and a .tcap picked from nowhere
+  private tcapRecords = new Map<number, TcapRecord>([
+    [1, demoCapture(1, 'PLEXI CLEAN', 2, 'Plexi 1987', 1, -1.8, 4.2, -3.5)],
+    [2, demoCapture(2, 'TS9 DRIVE', 1, 'Tube Screamer', 1, 0.6, 7.5, -2.1)],
+    [7, demoCapture(7, 'MY STRAT', 0, 'Fender Stratocaster', 0, 0.0, 5.0, -6.5)],
+  ]);
+  private tcapOut(): TcapSlot[] {
+    return Array.from({ length: 50 }, (_, slot) => {
+      const r = this.tcapRecords.get(slot);
+      return { slot, used: !!r, mode: r?.mode ?? 0, mode_text: r ? t(TCAP_MODES[r.mode]) : '', name: r?.name ?? '' };
+    });
+  }
+
+  async tcaps() { await delay(60); return this.tcapOut(); }
+
+  async tcapSlot(slot: number) { await delay(50); const r = this.tcapRecords.get(slot); return r ? clone(r) : null; }
+
+  private tcapPicked: TcapFile | null = null;
+
+  async pickTcap(): Promise<TcapFile | null> {
+    await delay(80);
+    const r = this.tcapRecords.get(2) ?? demoCapture(0, 'DEMO', 1, 'Tube Screamer', 1, 0, 6, -3);
+    this.tcapPicked = { ...clone(r), path: 'demo.tcap', file: 'TS9 DRIVE.tcap' };
+    return clone(this.tcapPicked);
+  }
+
+  async tcapImport(slot: number, _path: string, name: string) {
+    await delay(300);
+    // the record the demo's .tcap holds (its mode, source and taps), under the name the sheet chose: as
+    // webapp.tcap_import, which only rewrites the name and its CRC
+    const { path, file, ...r } = this.tcapPicked ?? { ...demoCapture(0, 'DEMO', 1, 'Tube Screamer', 1, 0, 6, -3),
+                                                      path: '', file: '' };
+    this.tcapRecords.set(slot, { ...r, slot, name: name.trim().slice(0, 17) || r.name });
+    return this.tcapOut();
+  }
+
+  async tcapDelete(slot: number) {
+    await delay(200);
+    this.tcapRecords.delete(slot);              // as webapp.tcap_delete: the record goes
+    return this.tcapOut();
+  }
+
+  async tcapExport(slot: number) {
+    await delay(150);
+    return { file: `${this.tcapRecords.get(slot)?.name ?? 'capture'}.tcap` };
+  }
+
+  async tcapExportWav(slot: number) {
+    await delay(150);
+    return { file: `${this.tcapRecords.get(slot)?.name ?? 'capture'} IR.wav` };
   }
 
   // ---------------------------------------------------------------- the firmware

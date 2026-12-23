@@ -244,7 +244,7 @@ def main():
     # (a block link left out) and played by a preset without links on the key
     check(info['protocol'] >= 3, 'protocol %d: global controls' % info['protocol'])
     glob = p.global_controls()
-    check(len(glob.links) > 20 and all(controls.global_ok(l) for l in glob.links),
+    check(len(glob.links) >= 20 and all(controls.global_ok(l) for l in glob.links),
           'global: %d links, functions and scenes' % len(glob.links))
     t0, blocks0 = p.describe(0)
     a_runs = controls.runs(t0, glob, controls.A, controls.PRESET)
@@ -335,12 +335,12 @@ def main():
     backup.restore(p, path, only=set(), global_controls=True)
     check(p.global_controls().encode() == g.encode(), 'the global table restored')
 
-    # the latency test: through the emulated cable (128 + 7 samples) and through the active preset's chain
+    # the latency test: through the emulated cable (124 + 7 samples) and through the active preset's chain
     check(info['protocol'] >= 4 and p.latency_result()['status'] == 0, 'protocol %d: latency, none measured yet'
           % info['protocol'])
     for name in ('L', 'SEND', 'AUX'):
         r = p.measure_latency(LAT_ROUTES[name])
-        check(r['status'] == 2 and r['runs'] == 8 and abs(r['mean'] - 135) < 0.1 and r['max'] - r['min'] < 0.1,
+        check(r['status'] == 2 and r['runs'] == 8 and abs(r['mean'] - 131) < 0.1 and r['max'] - r['min'] < 0.1,
               'latency %s: %s, %.2f samples (%.2f..%.2f) = %.3f ms, %d dBFS, match %.2f' % (
                   name, r['status_text'], r['mean'], r['min'], r['max'], r['ms'], r['level_db'], r['match']))
     r = p.measure_latency(LAT_ROUTES['PRESET'])

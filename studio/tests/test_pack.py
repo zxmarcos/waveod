@@ -9,6 +9,7 @@ module cases are left out.
 """
 import argparse
 import json
+import math
 import os
 import struct
 import subprocess
@@ -21,9 +22,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WAVEOD = os.path.join(HERE, '..', '..')
 sys.path.insert(0, os.path.join(HERE, '..'))
 
-from waveod_studio import irs, nam, pack, wvlib   # noqa: E402
-from waveod_studio import protocol as P            # noqa: E402
-from waveod_studio import wvpreset as WP           # noqa: E402
+from waveod_studio import irs, nam, pack, tcap, wvlib   # noqa: E402
+from waveod_studio import protocol as P                 # noqa: E402
+from waveod_studio import wvpreset as WP                # noqa: E402
 
 failed = 0
 CABS = 61
@@ -51,6 +52,16 @@ def original_capture(seed):
 
 def ir_bytes(seed):
     return struct.pack('<%di' % irs.SAMPLES, *(((seed * 31 + k * 17) % 2000 - 1000) * 100 for k in range(irs.SAMPLES)))
+
+
+def tcap_record(seed=1, name='MY AMP', mode=tcap.STOMP):
+    """a tone capture's 1184-byte record (tcap.pack), as the bank keeps it"""
+    x = [math.exp(-k / 40.0) * math.cos(k * 0.35 + seed * 0.01) for k in range(tcap.TAPS)]
+    top = max(abs(v) for v in x)
+    taps = [int(round(v / top * 0.99 * 32767)) for v in x]
+    return tcap.pack(dict(name=name, mode=mode, source_id=0x12345 + seed, source_name='Plexi 1987', level_db=-2.5,
+                          max_boost_db=6.0, max_cut_db=-4.0, sample_rate=44100, source_on=1,
+                          source_knobs=[float(k) for k in range(tcap.KNOBS)], taps=taps))
 
 
 def module_elf(tmp):
@@ -101,6 +112,23 @@ def preset_bytes(module_id, builtin_id, missing_id, ir_b=5):
     return pr.encode()
 
 
+def tcap_preset(tcap_slot=3, module_id=0x57030abc, builtin_id=0x57030001, blocks=(7,)):
+    """the test preset with Clone blocks (`blocks`, preset slot numbers) that name tone capture bank slot
+    `tcap_slot`: the id is the bank's 0x1E000000 + slot and the index its place in the Clone menu's catalog,
+    20 + slot"""
+    pr = WP.Preset.decode(preset_bytes(module_id, builtin_id, 0x57080999))
+    b = pr.chunk(WP.MAIN)
+    head = struct.unpack_from('<BbHBBB', b)
+    order = [x if x < 128 else x - 256 for x in b[7:7 + WP.SLOTS]]
+    order = [x for x in order if 0 <= x < WP.SLOTS] + list(blocks)
+    pr.set_chunk(WP.MAIN, struct.pack('<BbHBBB', *head[:5], len(order)) +
+                 bytes((o & 0xff) for o in order + [-1] * (WP.SLOTS - len(order))))
+    for n in blocks:
+        pr.chunks.append((WP.SLOT, struct.pack('<BBbhIB', n, 1, pack.MENU_CLONE, pack.TCAP_AT + tcap_slot,
+                                               pack.TCAP_ID + tcap_slot, 15) + struct.pack('<15f', *([0.0] * 15))))
+    return pr.encode()
+
+
 # ---------------------------------------------------------------------- a pedal made of Python
 def clone_fs(slots):
     """the Clone file system (fw/ir_store.c clone_fs): one directory sector, entries {'Z', u16 block @2, name @8},
@@ -122,14 +150,16 @@ def clone_fs(slots):
 
 
 class FakePedal:
-    def __init__(self, builtin=None, capacity=0x40000):
+    def __init__(self, builtin=None, capacity=0x40000, protocol=27):
         self.store, self.clone, self.factory, self.ir = {}, {}, set(), {}
         self.lib, self.capacity, self.builtin = wvlib.Library(), capacity, dict(builtin or {})
         self.update = {}
         self.writes = []
+        self.tcaps = {}                             # the tone capture bank: {slot: 1184-byte record}
+        self.protocol = protocol
 
     def info(self):
-        return dict(protocol=15, version='test')
+        return dict(protocol=self.protocol, version='test')
 
     def get(self, i):
         return 0, self.store[i]
@@ -201,6 +231,26 @@ class FakePedal:
         self.ir[slot] = (name, bytes(data))
         self.writes.append(('ir', slot))
 
+    def tcap_list(self):
+        """the 50 slots as protocol 27 lists them: used (magic, version and CRC pass), mode and name"""
+        assert self.protocol >= pack.TCAP_PROTOCOL, 'the tone capture bank on a protocol %d pedal' % self.protocol
+        out = []
+        for n in range(tcap.SLOTS):
+            rec = self.tcaps.get(n)
+            ok = rec is not None and tcap.valid(rec)[0]
+            name = rec[tcap.OFF_NAME:tcap.OFF_NAME + tcap.NAME_LEN].split(b'\0')[0].decode('latin-1') if ok else ''
+            out.append(dict(slot=n, used=ok, mode=rec[tcap.OFF_MODE] if ok else 0, name=name))
+        return out
+
+    def tcap_read(self, slot):
+        rec = self.tcaps.get(slot)
+        return bytes(rec) if rec is not None and tcap.valid(rec)[0] else None
+
+    def tcap_write(self, slot, record):
+        assert tcap.valid(record)[0], 'the pedal refuses a record that does not pass its CRC'
+        self.tcaps[slot] = bytes(record)
+        self.writes.append(('tcap', slot))
+
 
 def by(items, key):
     return next(it for it in items if it['key'] == key)
@@ -216,7 +266,7 @@ def scene_mic(data):
 
 
 # ---------------------------------------------------------------------- the cases
-def test_python(tmp):
+def pack_cases(tmp):
     elf = module_elf(tmp)
     mod = wvlib.describe(elf) if elf else None
     builtin_id, missing_id = 0x57030001, 0x57080999
@@ -398,7 +448,228 @@ def test_python(tmp):
             check(True, 'read refuses %s: %s' % (what, e))
 
 
-def test_web(tmp):
+def rewrite(path, out, edit=None, files=None):
+    """a copy of the pack at `path` with the manifest run through edit(m) and the members in files replaced or
+    dropped (None)"""
+    with zipfile.ZipFile(path) as z:
+        parts = {zi.filename: z.read(zi) for zi in z.infolist()}
+    if edit:
+        m = json.loads(parts['manifest.json'])
+        edit(m)
+        parts['manifest.json'] = json.dumps(m).encode()
+    for name, body in (files or {}).items():
+        if body is None:
+            parts.pop(name, None)
+        else:
+            parts[name] = body
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name, body in parts.items():
+            z.writestr(name, body)
+    return out
+
+
+def tcap_cases(tmp):
+    """the tone captures a preset's Clone blocks name: packed as their own records, carried to the receiving
+    pedal's bank, and the block's id and catalog index rewritten to the slot chosen"""
+    rec, other = tcap_record(1), tcap_record(2)
+    src = FakePedal()
+    src.tcaps[3] = rec
+    src.store[0] = tcap_preset(3)
+    path = os.path.join(tmp, 'tcap.wvpack')
+    man = pack.export(src, 0, path)
+    item = man['tcaps'][0]
+    check([(c['slot'], c['id'], c['kind']) for c in man['tcaps']] == [(3, pack.TCAP_ID + 3, 'tcap')],
+          'export: the tone capture the Clone block names: %s' %
+          [(c['slot'], '%#x' % c['id'], c['kind']) for c in man['tcaps']])
+    check((item['name'], item['mode'], item['file'], item['size'], item['crc32'], item['used_by']) ==
+          ('MY AMP', tcap.STOMP, 'tcap/04.bin', tcap.RECORD, zlib.crc32(rec), [7]),
+          'export: its name, mode, file, size, CRC and the preset slot that uses it: %s' %
+          {k: item[k] for k in ('name', 'mode', 'file', 'size', 'used_by')})
+    with zipfile.ZipFile(path) as z:
+        check('tcap/04.bin' in z.namelist() and z.read('tcap/04.bin') == rec,
+              'export: tcap/04.bin holds the record as the bank keeps it')
+    pk = pack.read(path)
+    check(pk.data(pk.manifest['tcaps'][0]) == rec, 'read: the record byte for byte')
+
+    # an empty receiving pedal: the record goes where it was, and the block follows it to the same bank slot
+    b = FakePedal()
+    items = pack.plan(pk, pack.survey(b, pk))
+    it = by(items, 'tcap:3')
+    check((it['action'], it['dst'], len(it['options'])) == ('write', 3, tcap.SLOTS),
+          'plan: the record into tone capture slot 4: %s' % ((it['action'], it['dst'], len(it['options'])),))
+    pack.apply(b, pk, 8)
+    check(b.tcaps.get(3) == rec and ('tcap', 3) in b.writes, 'apply: the record written, byte for byte')
+    s7 = slot_of(b.store[8], 7)
+    check((s7.menu, s7.index, s7.id) == (pack.MENU_CLONE, pack.TCAP_AT + 3, pack.TCAP_ID + 3),
+          'remap: the block names bank slot 4 (index %d, id %#x)' % (s7.index, s7.id))
+    check(len(WP.Preset.decode(b.store[8]).chain()) == 8, 'remap: the chain keeps its 8 blocks')
+
+    # the same record already in another slot: reused there, and the block rewritten to it
+    c = FakePedal()
+    c.tcaps[11], c.tcaps[3] = rec, other
+    items = pack.plan(pk, pack.survey(c, pk))
+    check((by(items, 'tcap:3')['action'], by(items, 'tcap:3')['dst']) == ('reuse', 11),
+          'plan: the same bytes found in tone capture slot 12: reuse')
+    pack.apply(c, pk, 1)
+    s7 = slot_of(c.store[1], 7)
+    check((s7.index, s7.id) == (pack.TCAP_AT + 11, pack.TCAP_ID + 11),
+          'remap: the block follows the record to slot 12 (index %d, id %#x)' % (s7.index, s7.id))
+
+    # another capture in that slot: the record goes to the first free one, the other stays
+    d = FakePedal()
+    d.tcaps[3] = other
+    pack.apply(d, pk, 2)
+    s7 = slot_of(d.store[2], 7)
+    check(d.tcaps[0] == rec and d.tcaps[3] == other and (s7.index, s7.id) == (pack.TCAP_AT, pack.TCAP_ID),
+          'apply: another capture stays in slot 4, the record goes to slot 1 and the block with it')
+
+    # no free slot: the user chooses; apply refuses until then
+    full = FakePedal()
+    full.tcaps = {n: other for n in range(tcap.SLOTS)}
+    p_full = pack.plan(pk, pack.survey(full, pk))
+    check(by(p_full, 'tcap:3')['action'] == 'pick' and not pack.ready(p_full),
+          'plan: no free tone capture slot: pick')
+    try:
+        pack.apply(full, pk, 0)
+        check(False, 'apply refuses a bank with no free slot')
+    except pack.PackError:
+        check(full.writes == [] and full.tcaps[3] == other, 'apply refuses it, nothing written')
+    check(by(pack.plan(pk, pack.survey(full, pk), {'tcap:3': 4}), 'tcap:3')['action'] == 'replace',
+          'plan: the slot the user picks is replaced')
+    check(by(pack.plan(pk, pack.survey(full, pk), {'tcap:3': 'skip'}), 'tcap:3')['action'] == 'skip' and
+          pack.ready(pack.plan(pk, pack.survey(full, pk), {'tcap:3': 'skip'})), 'plan: leaving it out is ready')
+
+    # a pedal whose firmware is older than protocol 27: no bank, and the import is refused — an older firmware
+    # resolves the block's id to its first Clone capture, not to "missing"
+    old = FakePedal(protocol=24)                    # its tcap_list would raise: the pack must not ask
+    t_old = pack.survey(old, pk)
+    check(t_old['tcaps'] is None, 'survey: no tone capture bank on a protocol 24 pedal')
+    items = pack.plan(pk, t_old)
+    check(by(items, 'tcap:3')['action'] == 'old_firmware' and not pack.ready(items),
+          'plan: an older firmware has no bank: the import waits for the update (the block would play Clone 1)')
+    try:
+        pack.apply(old, pk, 4)
+        check(False, 'apply refuses a tone capture on an older firmware')
+    except pack.PackError:
+        check(old.writes == [] and not old.store, 'apply refuses it, nothing written')
+
+    # the same when the pack's entry is empty (the source pedal pointed at a bank slot with no record): the id alone
+    # is a reference an older firmware resolves to Clone 1, so an empty entry blocks too
+    empty_src = FakePedal()
+    empty_src.store[0] = tcap_preset(3)
+    p_empty = os.path.join(tmp, 'empty_tcap.wvpack')
+    m_empty = pack.export(empty_src, 0, p_empty)
+    check(m_empty['tcaps'][0]['kind'] == 'empty' and not m_empty['tcaps'][0].get('file'),
+          'export: an empty bank slot the preset names is an empty entry, no file')
+    pk_empty = pack.read(p_empty)
+    items = pack.plan(pk_empty, pack.survey(old, pk_empty))
+    check(by(items, 'tcap:3')['action'] == 'old_firmware' and not pack.ready(items),
+          'plan: an empty entry on an older firmware blocks too (no record needed: the id would play Clone 1)')
+    try:
+        pack.apply(old, pk_empty, 4)
+        check(False, 'apply refuses an empty tone capture entry on an older firmware')
+    except pack.PackError:
+        check(old.writes == [] and not old.store, 'apply refuses it, nothing written')
+
+    # a record that does not read whole (the transfer refused it) is never packed
+    broken = FakePedal()
+    broken.tcaps[3] = rec
+    broken.store[0] = tcap_preset(3)
+    broken.tcap_read = lambda slot: None
+    p_broken = os.path.join(tmp, 'broken_tcap.wvpack')
+    m_broken = pack.export(broken, 0, p_broken)
+    check(m_broken['tcaps'][0]['kind'] == 'missing' and not m_broken['tcaps'][0].get('file'),
+          'export: a record that does not read whole is not packed')
+    with zipfile.ZipFile(p_broken) as z:
+        check(not any(n.startswith('tcap/') for n in z.namelist()), 'export: and no tcap file is in the zip')
+    pk_broken = pack.read(p_broken)
+    check(by(pack.plan(pk_broken, pack.survey(FakePedal(), pk_broken)), 'tcap:3')['action'] == 'missing',
+          'plan: the block of the record that was not packed shows as missing')
+
+    # a slot empty where the pack was made: named, not packed
+    empty = FakePedal()
+    empty.store[0] = tcap_preset(9)
+    p_empty = os.path.join(tmp, 'empty_tcap.wvpack')
+    m_empty = pack.export(empty, 0, p_empty)
+    check(m_empty['tcaps'][0]['kind'] == 'empty' and not m_empty['tcaps'][0].get('file'),
+          'export: a slot empty where the pack was made is named, not packed')
+
+    # an older pedal as the pack's source: the bank cannot be read, so nothing is packed
+    old_src = FakePedal(protocol=24)
+    old_src.store[0] = tcap_preset(3)
+    p_oldsrc = os.path.join(tmp, 'old_source.wvpack')
+    m_oldsrc = pack.export(old_src, 0, p_oldsrc)
+    check(m_oldsrc['tcaps'][0]['kind'] == 'missing' and not m_oldsrc['tcaps'][0].get('file'),
+          'export: from a protocol 24 pedal the bank is not read')
+
+    # damaged packs: a record that fails its magic/CRC, a manifest id that names no bank slot
+    corrupt = rec[:-8] + b'\xde\xad\xbe\xef\x00\x00\x00\x08'
+    p1 = rewrite(path, os.path.join(tmp, 'bad_record.wvpack'),
+                 lambda m: m['tcaps'][0].update(crc32=zlib.crc32(corrupt)), {'tcap/04.bin': corrupt})
+    p2 = rewrite(path, os.path.join(tmp, 'bad_tcap_id.wvpack'), lambda m: m['tcaps'][0].update(id=pack.TCAP_ID + 4))
+    for p, what in ((p1, 'a tone capture whose CRC does not match'), (p2, 'a tone capture id of another slot')):
+        try:
+            pack.read(p)
+            check(False, 'read refuses %s' % what)
+        except pack.PackError as e:
+            check(True, 'read refuses %s: %s' % (what, e))
+
+    # a pack from before tone captures: no tcaps list, nothing to carry
+    p_old = rewrite(path, os.path.join(tmp, 'no_tcaps.wvpack'), lambda m: m.pop('tcaps'),
+                    {'tcap/04.bin': None})
+    pk_old = pack.read(p_old)
+    check(pk_old.manifest['tcaps'] == [] and
+          not any(it['type'] == 'tcap' for it in pack.plan(pk_old, pack.survey(FakePedal(), pk_old))),
+          'read: a pack without tcaps still reads, and brings no tone capture')
+
+    # two Clone blocks naming the same capture: both are the manifest's used_by, both follow it
+    two = FakePedal()
+    two.tcaps[3] = rec
+    two.store[0] = tcap_preset(3, blocks=(7, 10))
+    p_two = os.path.join(tmp, 'two_blocks.wvpack')
+    m_two = pack.export(two, 0, p_two)
+    check(m_two['tcaps'][0]['used_by'] == [7, 10], 'export: two blocks naming one capture: used_by %s' %
+          m_two['tcaps'][0]['used_by'])
+    into = FakePedal()
+    into.tcaps[9] = rec                             # the same bytes are already there: both blocks move to it
+    pack.apply(into, pack.read(p_two), 3)
+    s7, s10 = slot_of(into.store[3], 7), slot_of(into.store[3], 10)
+    check((s7.id, s7.index) == (pack.TCAP_ID + 9, pack.TCAP_AT + 9) == (s10.id, s10.index),
+          'remap: both blocks follow the capture to bank slot 10 (%#x / %d)' % (s7.id, s7.index))
+
+    # a preset with a tone capture and its Clone file system blocks: each stays its own type
+    mix = FakePedal()
+    mix.clone[11] = ('Lead NAM', nam_capture(3))
+    mix.factory.add(2)
+    mix.tcaps[3] = rec
+    mix.store[0] = tcap_preset(3)
+    p_mix = os.path.join(tmp, 'mixed.wvpack')
+    m_mix = pack.export(mix, 0, p_mix)
+    check({(c['slot'], c['kind']) for c in m_mix['clones']} == {(11, 'nam'), (2, 'factory')} and
+          [c['slot'] for c in m_mix['tcaps']] == [3],
+          'export: a NAM and a factory Clone beside the capture: %s / %s' %
+          ([(c['slot'], c['kind']) for c in m_mix['clones']], [(c['slot'], c['kind']) for c in m_mix['tcaps']]))
+    with zipfile.ZipFile(p_mix) as z:
+        check({'clone/12.bin', 'tcap/04.bin'} <= set(z.namelist()) and
+              z.read('clone/12.bin') == nam_capture(3) and z.read('tcap/04.bin') == rec,
+              'export: clone/12.bin and tcap/04.bin are apart, each byte for byte')
+
+    # a short bank answer: a slot it does not mention is unknown, never empty and never offered as free
+    short = FakePedal()
+    short.tcaps = {n: other for n in range(6)}
+    short.tcap_list = lambda: [dict(slot=n, used=True, mode=tcap.STOMP, name='S%d' % n) for n in range(6)]
+    short.store[0] = tcap_preset(40)
+    p_short = os.path.join(tmp, 'short_list.wvpack')
+    m_short = pack.export(short, 0, p_short)
+    check(m_short['tcaps'][0]['kind'] == 'missing' and not m_short['tcaps'][0].get('file'),
+          'export: a slot the bank answer does not mention is missing, not empty')
+    it = by(pack.plan(pk, pack.survey(short, pk)), 'tcap:3')
+    check(it['action'] == 'pick' and all(o['used'] for o in it['options'] if o['slot'] >= 6),
+          'plan: slots the bank answer omits are used, never free: %s' %
+          [(o['slot'], o['used']) for o in it['options'] if o['slot'] >= 6][:3])
+
+
+def web_cases(tmp):
     """the Studio's calls (webapp.Api) the page makes, the file dialogs answered by the test"""
     from waveod_studio import webapp
     elf = module_elf(tmp)
@@ -454,8 +725,19 @@ def test_web(tmp):
         check(api._lib_cache is not None and api._lib_cache[1].find(mod.id) is not None,
               'web import: the library cache is what was written')
 
+    # a preset with a tone capture: counted in the export, and its name is in the manifest's tcaps
+    a.tcaps[3] = tcap_record(1)
+    a.store[12] = tcap_preset(3, mod.id if mod else 0x57030abc)
+    api._pedal = a
+    asked['answer'] = os.path.join(tmp, 'web_tcap')
+    r = api.export_preset(12)
+    with zipfile.ZipFile(os.path.join(tmp, 'web_tcap.wvpack')) as z:
+        m = json.loads(z.read('manifest.json'))
+    check(r['tcaps'] == 1 and r['tcap_missing'] == [] and [c['slot'] for c in m['tcaps']] == [3],
+          'web export: the tone capture counted and in the manifest: %s' % r)
 
-def test_emulator(fw, tmp):
+
+def emulator_cases(fw, tmp):
     sys.path.insert(0, os.path.join(WAVEOD, 'tools'))
     sys.path.insert(0, HERE)
     import check_editor as ce
@@ -518,17 +800,23 @@ def test_emulator(fw, tmp):
           'emu plan again: everything there')
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--emu', metavar='FW', help='also against two emulated pedals running this firmware')
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     tmp = tempfile.mkdtemp(prefix='wvpack_')
-    test_python(tmp)
-    test_web(tmp)
+    pack_cases(tmp)
+    tcap_cases(tmp)
+    web_cases(tmp)
     if a.emu:
-        test_emulator(a.emu, tmp)
+        emulator_cases(a.emu, tmp)
     print('%d failed' % failed if failed else 'all ok')
     return 1 if failed else 0
+
+
+def test_pack():
+    """pytest's way in (the repo's tests are scripts: python tests/test_pack.py)"""
+    assert main([]) == 0
 
 
 if __name__ == '__main__':

@@ -39,6 +39,11 @@ void chain_process(struct chain *c, float *io, float *aux, float **extra, int fr
 }
 
 void chain_bypass_all(struct chain *c) { (void)c; }
+/* the tone capture hooks (engine/capture.c): the engine tests do not exercise the capture wizard */
+void capture_audio_input(const float *guitar, int frames) { (void)guitar, (void)frames; }
+void capture_audio_return(const float *ret, int frames) { (void)ret, (void)frames; }
+int capture_sweep(float *out, int frames) { (void)out, (void)frames; return 0; }
+int capture_owns_output(void) { return 0; }
 int audio_streaming(void) { return 0; }    /* the blocks run when the test asks */
 uint32_t time_ms(void) { return test_now; }
 uint32_t time_cycles(void) { return 0; }

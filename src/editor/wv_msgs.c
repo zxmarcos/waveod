@@ -124,6 +124,7 @@
  *                                                                     edited preset's, nothing stored: the preset
  *                                                                     counts as modified. Refused (-10) unless
  *                                                                     index is the preset that plays (protocol 23)
+ *   0x1F000034..37 the tone capture bank (protocol 27, wv_tcap_msgs.c)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
@@ -161,7 +162,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 26                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 27                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -184,7 +185,8 @@
                                                97, 99..101, and 44's targets), the ADSR's Pick mode and the EQ
                                                profile functions (the Studio offers those to 25 on), 26: the
                                                firmware update the application writes itself (0x1F000030..33,
-                                               wv_fw_msgs.c) */
+                                               wv_fw_msgs.c), 27: the tone capture bank listed, read, written and
+                                               deleted (0x1F000034..37, wv_tcap_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -838,6 +840,10 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_FAV_PUT:
     case CMD_WV_FAV_OF:
     case CMD_WV_FAV_APPLY: msg_waveod_fav(m); break;
+    case CMD_WV_TCAP_LIST:
+    case CMD_WV_TCAP_READ:
+    case CMD_WV_TCAP_WRITE:
+    case CMD_WV_TCAP_DELETE: msg_waveod_tcap(m); break;
     default: msg_waveod_rig(m); break;
     }
 }

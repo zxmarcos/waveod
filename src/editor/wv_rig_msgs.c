@@ -144,10 +144,13 @@ static int kind_of(const struct catalog_item *item, int index)
 }
 
 /* the type an item is listed under, as the pedal's browser groups them (ui/screens/scr_browse.c) */
-static const char *type_of(int menu, const struct catalog_item *item)
+static const char *type_of(int menu, int index, uint32_t id, const struct catalog_item *item)
 {
-    if (menu == MENU_CLONE)
+    if (menu == MENU_CLONE) {
+        if (index >= IR_CLONE_SLOTS || (id >= IR_TCAP_ID(0) && id < IR_TCAP_ID(IR_TCAP_COUNT)))
+            return "Capturas";                  /* the tone capture bank's slots: a block there is the capture block */
         return item->block ? "NAM" : "Capturas";
+    }
     if (menu == MENU_IR)
         return "Usu\xC3\xA1rio";
     if (catalog_is_special(menu))
@@ -198,7 +201,7 @@ static void rig_state(const struct msg *m)
         b8((uint32_t)kind_of(&item, ps->index));
         b8((uint32_t)rig_param_count(r, s));
         btext(item.name);
-        btext(type_of(ps->menu, &item));
+        btext(type_of(ps->menu, ps->index, ps->id, &item));
         buf[count_at]++;
     }
     /* protocol 18: the lanes, after everything an older Studio reads */
@@ -320,7 +323,7 @@ static void catalog(const struct msg *m)
         struct catalog_item item;
         if (catalog_item(c, menu, k, &item) != 0)
             continue;
-        const char *type = type_of(menu, &item);
+        const char *type = type_of(menu, k, item.id, &item);
         if (!fits(2 + 4 + 1 + 1 + (unsigned)strlen(item.name) + 1 + (unsigned)strlen(type)))
             break;
         b16((uint32_t)k);

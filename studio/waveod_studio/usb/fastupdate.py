@@ -119,6 +119,7 @@ def update(port, img, progress=None, log=None, cancel=None, dry=False):
     try:
         for s in want:
             data, at, stuck = secs[s], st['got'][s], 0
+            progress('send', sent, total, SECTIONS[s])         # shown at once: a cancel costs nothing
             while at < sizes[s]:
                 if cancel():
                     raise give_up(Cancelled())
@@ -159,7 +160,8 @@ def update(port, img, progress=None, log=None, cancel=None, dry=False):
     log('fast update: writing %d sectors' % st['sectors'])
     heard = time.time()
     while st['state'] == WRITING:
-        progress('write', st['done'], st['total'], None)
+        if st['done']:                      # keep the completed send readable until the pedal reports writing
+            progress('write', st['done'], st['total'], None)
         time.sleep(0.1)
         try:
             st = ask(port, STATUS, struct.pack('<I', 0), timeout=1.5)

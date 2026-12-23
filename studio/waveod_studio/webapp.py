@@ -33,6 +33,7 @@ from waveod_studio import native as NV
 from waveod_studio import pack as PK
 from waveod_studio import protocol as P
 from waveod_studio import reamp as RP
+from waveod_studio import tcap as TC
 from waveod_studio import tone3000 as T3K
 from waveod_studio import updates as UP
 from waveod_studio import wvlib as WL
@@ -65,6 +66,7 @@ FILES = dict(
     bench=(('py.file_bench_any', '*.elf;*.c'), ('py.file_bench_elf', '*.elf'), ('py.file_bench_c', '*.c')),
     dump=(('py.file_dump', '*.bin'),),
     ir=(('py.file_ir', '*.wav'),),
+    tcap=(('py.file_tcap', '*.tcap'),),
     midi=(('py.file_midi', '*.mid;*.midi'), ('py.file_all', '*.*')),
     favorites=(('py.file_favorites', '*.wvfav'),),
 )
@@ -98,6 +100,22 @@ def nam_arch(m):
             kind = 'A1' if ch == [16, 8] else 'A2' if len(ch) == 1 else ''
             return tr('py.nam_wavenet', kind=kind, channels=' / '.join(str(c) for c in ch)).replace('  ', ' ')
     return arch
+
+
+def tcap_view(slot, record):
+    """a tone capture record as the Tone Capture screen shows it (tcap.unpack): its fields, its mode in words and
+    the 512 taps as the .wav's samples (Q15, -1..1), for the curve"""
+    f = TC.unpack(record)
+    mode = f['mode']
+    taps = f['taps']
+    rate = f['sample_rate'] or TC.RATE
+    return dict(slot=slot, mode=mode, mode_text=P.TCAP_MODES[mode] if 0 <= mode < len(P.TCAP_MODES) else '?',
+                name=f['name'], source_name=f['source_name'], source_id=f['source_id'],
+                level_db=round(f['level_db'], 2), max_boost=round(f['max_boost_db'], 2),
+                max_cut=round(f['max_cut_db'], 2), sample_rate=rate, source_on=f['source_on'],
+                taps=len(taps), ms=round(TC.taps_ms(), 2),
+                peak=round(max((abs(v) for v in taps), default=0) / 32768.0, 6),
+                samples=[round(v / 32768.0, 6) for v in taps])
 
 
 # ---------------------------------------------------------------- the grid as the pedal lays it out on loading
@@ -726,8 +744,9 @@ class Api:
 
     def export_preset(self, index):
         """a stored preset into a file the user names: a pack (.wvpack, the preset and the captures, IRs and modules
-        it uses: pack.py) or the preset alone (.wvp), by the name's extension. dict(file, pack, clones, irs, modules,
-        missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled"""
+        it uses: pack.py) or the preset alone (.wvp), by the name's extension. dict(file, pack, clones, tcaps, irs,
+        modules, missing (the effects it uses that neither the firmware nor the pack has), tcap_missing (the tone
+        captures the bank would not read whole)), or None when cancelled"""
         i = int(index)
         origin, data = self._call(lambda p: p.get(i))
         name = WP.Preset.decode(data).name.strip()
@@ -738,15 +757,20 @@ class Api:
         if path.lower().endswith('.wvp'):
             with open(path, 'wb') as f:
                 f.write(data)
-            return dict(file=os.path.basename(path), pack=False, clones=0, irs=0, modules=0, missing=[])
+            return dict(file=os.path.basename(path), pack=False, clones=0, tcaps=0, irs=0, modules=0, missing=[],
+                        tcap_missing=[])
         if not path.lower().endswith(PK.EXT):
             path += PK.EXT
         label = tr('py.task_pack_export')
         m = self._long(label, lambda p, prog: PK.export(p, i, path, prog, self._lib_reader(p, label)),
                        unit=tr('py.unit_items'))
         return dict(file=os.path.basename(path), pack=True, clones=sum(1 for c in m['clones'] if c.get('file')),
-                    irs=sum(1 for c in m['irs'] if c.get('file')), modules=sum(1 for c in m['modules'] if c.get('file')),
-                    missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'])
+                    tcaps=sum(1 for c in m['tcaps'] if c.get('file')),
+                    irs=sum(1 for c in m['irs'] if c.get('file')),
+                    modules=sum(1 for c in m['modules'] if c.get('file')),
+                    missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'],
+                    tcap_missing=[c['name'] or 'TCAP %d' % (c['slot'] + 1) for c in m['tcaps']
+                                  if c['kind'] == 'missing'])
 
     def pick_preset(self):
         """a .wvp, .wvpack or the original editor's .prst the user picks, checked: dict(path, file, name, blocks,
@@ -1334,6 +1358,101 @@ class Api:
             p.write_clone(i, nm, data)
             return p.clones()
         return [dict(s, kind_text=P.CLONE_KINDS.get(s['kind'], '?')) for s in self._call(go)]
+
+    # ------------------------------------------------------------------ the Tone Capture screen (protocol 27)
+    @staticmethod
+    def _tcap_slots(slots):
+        """the bank's list as the screen shows it: the mode in words (protocol.TCAP_MODES) when the slot holds one"""
+        return [dict(s, mode_text=P.TCAP_MODES[s['mode']] if s['used'] and s['mode'] < len(P.TCAP_MODES) else '')
+                for s in slots]
+
+    def tcaps(self):
+        """the 50 tone capture memories: [dict(slot, used, mode, mode_text, name)] (an empty slot: mode 0, no name)"""
+        return self._tcap_slots(self._call(lambda p: p.tcap_list()))
+
+    def tcap_slot(self, slot):
+        """a slot's record as the screen shows it (tcap_view: the fields and the FIR), or None when it is empty"""
+        n = int(slot)
+        rec = self._call(lambda p: p.tcap_read(n))
+        return tcap_view(n, rec) if rec else None
+
+    def pick_tcap(self):
+        """a .tcap the user picks, checked: what tcap_preview gives, or None when cancelled"""
+        path = self._ask_path(False, file_types('tcap'), 'tcap')
+        return self.tcap_preview(path) if path else None
+
+    def _tcap_record(self, path):
+        """a .tcap's record, checked (RuntimeError with the file's name and what is wrong with it)"""
+        try:
+            return TC.load(path)
+        except OSError as e:
+            raise RuntimeError(tr('py.file_unusable', file=os.path.basename(path), error=e)) from None
+        except ValueError as e:
+            raise RuntimeError(str(e)) from None
+
+    def tcap_preview(self, path):
+        """what a .tcap holds (nothing written): dict(path, file and the record's fields: tcap_view). A file that is
+        not a capture this Studio reads is refused with what is wrong with it."""
+        return dict(tcap_view(-1, self._tcap_record(path)), path=path, file=os.path.basename(path))
+
+    def tcap_import(self, slot, path, name):
+        """a .tcap into tone capture slot `slot` under `name` (its own name when the sheet leaves it empty),
+        replacing what the slot held: the record is checked here first and given back its CRC before it goes. The 50
+        slots afterwards."""
+        n = int(slot)
+        rec = self._tcap_record(path)
+        nm = str(name or '').strip()[:TC.NAME_LEN] or TC.unpack(rec)['name'] or TC.default_name(path)
+        data = TC.pack(dict(TC.unpack(rec), name=nm))
+
+        def go(p):
+            p.tcap_write(n, data)
+            return p.tcap_list()
+        return self._tcap_slots(self._call(go))
+
+    def tcap_delete(self, slot):
+        """the capture in tone capture slot `slot` deleted: the record is gone (a preset whose Clone block holds the
+        slot shows it as missing and the signal passes). The 50 slots afterwards, for the screen's list."""
+        n = int(slot)
+
+        def go(p):
+            p.tcap_delete(n)
+            return p.tcap_list()
+        return self._tcap_slots(self._call(go))
+
+    def tcap_export(self, slot, path=None):
+        """a slot's record into a .tcap (the user names the file, or `path` given): the 1184 bytes as the bank keeps
+        them. dict(file) or None"""
+        n = int(slot)
+        rec = self._call(lambda p: p.tcap_read(n))
+        if not rec:
+            raise RuntimeError(tr('py.tcap_empty', n=n + 1))
+        if not path:
+            name = TC.unpack(rec)['name'] or 'capture'
+            path = self._ask_path(True, file_types('tcap'), 'tcap', '%s%s' % (file_name(name), TC.EXT))
+            if not path:
+                return None
+        if not path.lower().endswith(TC.EXT):
+            path += TC.EXT
+        with open(path, 'wb') as f:
+            f.write(rec)
+        return dict(file=os.path.basename(path))
+
+    def tcap_export_wav(self, slot, path=None):
+        """a slot's FIR into an IR .wav (tcap.write_wav: the 512 taps at 44.1 kHz, the scale and the polarity the
+        Clone block plays them at; the user names the file, or `path` given):
+        dict(file, samples, ms, peak, peak_db) or None"""
+        n = int(slot)
+        rec = self._call(lambda p: p.tcap_read(n))
+        if not rec:
+            raise RuntimeError(tr('py.tcap_empty', n=n + 1))
+        if not path:
+            path = self._ask_path(True, file_types('ir'), 'tcap',
+                                  '%s IR.wav' % file_name(TC.unpack(rec)['name'] or 'capture'))
+            if not path:
+                return None
+        if not path.lower().endswith('.wav'):
+            path += '.wav'
+        return dict(TC.write_wav(path, rec), file=os.path.basename(path))
 
     # ------------------------------------------------------------------ the firmware (usb/qmeupdate.py)
     def pick_firmware(self):

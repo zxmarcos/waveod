@@ -1,5 +1,7 @@
 #include "engine/blocks.h"
 #include "engine/cabir.h"
+#include "fw/ir2k_format.h"
+#include "fw/tcap_format.h"
 #include "nam/capture.h"
 
 _Static_assert(WVFX_VOL == MENU_VOL && WVFX_CAB == MENU_CAB && WVFX_IR == MENU_IR && WVFX_DLY == MENU_DLY,
@@ -12,6 +14,8 @@ extern const struct wvfx_desc gate_sc_block;        /* blocks/gate_sc.c */
 extern const struct wvfx_desc comp_sc_block;        /* blocks/comp_sc.c */
 extern const struct wvfx_desc auto_swell_block;     /* blocks/auto_swell.c */
 extern const struct wvfx_desc nam_block;            /* engine/nam_block.c */
+extern const struct wvfx_desc tonecap_block;        /* engine/tonecap_block.c */
+extern const struct wvfx_desc ir2k_block;           /* engine/ir2k_block.c */
 extern const struct wvfx_desc fx_loop_block;        /* blocks/fx_loop.c */
 extern const struct wvfx_desc fx_send_block;
 extern const struct wvfx_desc fx_return_block;
@@ -19,6 +23,8 @@ extern const struct wvfx_desc fx_return_block;
 static const struct wvfx_desc *const builtins[] = {
     &cabir_block,
     &nam_block,
+    &tonecap_block,
+    &ir2k_block,
     &stereo_util_block,
     &gate_sc_block,
     &comp_sc_block,
@@ -91,6 +97,10 @@ const struct wvfx_desc *blocks_replacement(int menu)
 
 const struct wvfx_desc *blocks_clone_engine(const void *data, uint32_t size)
 {
+    if (tcap_is(data, size))                        /* a tone capture's record: engine/tonecap_block.c */
+        return &tonecap_block;
+    if (ir2k_is(data, size))                        /* a 2048-tap IR: engine/ir2k_block.c */
+        return &ir2k_block;
     return nam_capture_is(data, size) ? &nam_block : 0;
 }
 

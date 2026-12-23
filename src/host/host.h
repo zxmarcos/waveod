@@ -11,6 +11,10 @@
 int host_flash_load_firmware(const char *path);
 uint8_t *host_flash_image(void);                /* the whole 8 MB image (created erased when needed) */
 extern uint32_t host_flash_erases, host_flash_programs;
+/* the next N programs fail, and write nothing, as a worn page would (the tests' fault injection: test_editor.c's
+   delete asks what the pedal answers when the flash refuses it); 0 = none */
+extern int host_flash_fail_programs;
+
 /* the firmware update's calls (flash_update_erase / flash_update_program): what flash_lock_state answers (they
    want FLASH_LOCK_ON), the operations so far, and the faults the tests ask for: host_flash_cut = n cuts the power
    in the n-th operation from now (left half done, an erase with its first bytes still there; it and all the later

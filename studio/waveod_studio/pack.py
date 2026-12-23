@@ -1,6 +1,6 @@
 """Preset packs (.wvpack): one preset together with what it needs to sound the same on another pedal, the NAM and
-Clone captures of its Clone blocks, the user IRs of its User IR blocks and of their MIC B, and the effect modules
-of waveod's library it uses.
+Clone captures of its Clone blocks, the tone captures of its Clone blocks that name one, the user IRs of its User IR
+blocks and of their MIC B, and the effect modules of waveod's library it uses.
 
     manifest = pack.export(pedal, index, 'lead.wvpack')         # a stored preset and what it uses
     pk = pack.read('lead.wvpack')                                # checked: sizes, CRCs, the preset, the modules
@@ -9,17 +9,21 @@ of waveod's library it uses.
     pack.apply(pedal, pk, index, choices)                        # written: modules, captures, IRs, then the preset
 
 A pack is a zip: manifest.json, preset.wvp (waveod's preset format, as the pedal gave it), clone/NN.bin (a Clone
-slot's bytes: a NAM capture, src/nam/capture.h, or the original's capture), ir/NN.bin (a user IR slot's 4096 bytes)
-and modules/<id>.elf (a module of waveod's library, tools/wvfx.py build). Factory captures and effects the firmware
-has are named in the manifest, never packed.
+slot's bytes: a NAM capture, src/nam/capture.h, or the original's capture), tcap/NN.bin (a tone capture's 1184-byte
+record, src/fw/tcap_format.h), ir/NN.bin (a user IR slot's 4096 bytes) and modules/<id>.elf (a module of waveod's
+library, tools/wvfx.py build). Factory captures and effects the firmware has are named in the manifest, never
+packed.
 
 A preset refers to a Clone or user IR slot by its id (fw/catalog.h) and to MIC B's user IR by its place in MIC B's
-list (knob 12 of a Cab / User IR slot, engine/cabir.h: Off, Same Cab, the factory cabs, the user IRs). On import
-every capture and IR goes where the same bytes already are, else into a free slot (the one it had when that is
-free), else where the user says; the preset's ids and MIC B values (scene values too) are changed to match.
-Nothing the receiving pedal holds is replaced unless the user picks that slot; a module of a pack is installed
-only when the user asks for it (it is native code), and one installed with the same id is kept unless the user
-asks for the pack's.
+list (knob 12 of a Cab / User IR slot, engine/cabir.h: Off, Same Cab, the factory cabs, the user IRs). A Clone
+block whose item id is one of the tone capture bank's (0x1E000000 + slot, fw/ir_store.h IR_TCAP_ID; catalog index
+20 + slot, fw/catalog.c) names a tone capture, which lives in its own bank (50 slots, protocol 27: the pedal's
+tcap_list / tcap_read / tcap_write), not in the Clone file system. On import every capture and IR goes where the
+same bytes already are, else into a free slot (the one it had when that is free), else where the user says; the
+preset's ids and MIC B values (scene values too) are changed to match. A tone capture is rewritten as the record it
+was and the block's id and catalog index follow it to the receiving pedal's slot. Nothing the receiving pedal holds
+is replaced unless the user picks that slot; a module of a pack is installed only when the user asks for it (it is
+native code), and one installed with the same id is kept unless the user asks for the pack's.
 """
 import datetime
 import json
@@ -27,7 +31,7 @@ import struct
 import zipfile
 import zlib
 
-from waveod_studio import irs, nam, wvlib
+from waveod_studio import irs, nam, tcap as TC, wvlib
 from waveod_studio import protocol as P
 from waveod_studio import wvpreset as WP
 from waveod_studio.i18n import tr
@@ -40,10 +44,12 @@ KNOB_B_SOURCE, B_FIRST = 12, 2                      # src/engine/cabir.h CABIR_K
 NAM_BYTES = nam.HEADER + nam.NUM_WEIGHTS * 4
 MAX_PRESET, MAX_MANIFEST, MAX_ELF = 0x1000, 0x40000, 0x100000
 CLONE_KINDS = {P.CLONE_ORIGINAL: 'original', P.CLONE_NAM: 'nam', P.CLONE_NAM_48K: 'nam', P.CLONE_NAM_BROKEN: 'broken'}
+TCAP_ID, TCAP_SLOTS, TCAP_AT = 0x1E000000, TC.SLOTS, irs.CLONE_SLOTS    # fw/ir_store.h IR_TCAP_ID, fw/catalog.c
+TCAP_PROTOCOL = 27                                                  # protocol.py TCAP_LIST
 # the actions of plan(): what happens to each thing the preset uses
 OK_ACTIONS = ('reuse', 'write', 'replace', 'factory', 'changed', 'empty', 'skip', 'firmware', 'installed', 'keep',
-              'install', 'missing')
-BLOCKING = ('pick', 'conflict', 'no_room')
+              'install', 'missing', 'old_firmware')
+BLOCKING = ('pick', 'conflict', 'no_room', 'old_firmware')
 
 
 class PackError(ValueError):
@@ -52,6 +58,11 @@ class PackError(ValueError):
 
 def is_wv_id(id_):
     return id_ >> 24 == 0x57                       # src/sdk/wvfx.h WVFX_IS_ID
+
+
+def is_tcap_id(id_):
+    """a Clone menu item that names a tone capture (fw/ir_store.h IR_TCAP_ID)"""
+    return TCAP_ID <= id_ < TCAP_ID + TCAP_SLOTS
 
 
 # ---------------------------------------------------------------------- what a preset uses
@@ -84,11 +95,14 @@ def scene_values(pr):
 
 
 def needs(pr, ir_ids, clone_ids, cabs):
-    """What preset pr uses: dict(clones={slot: [preset slots]}, irs={slot: [preset slots]}, modules={id: menu}).
-    ir_ids / clone_ids: {id: slot} of the pedal it was stored on (its catalog), cabs: its factory cabs."""
-    clones, users, mods, mic = {}, {}, {}, set()
+    """What preset pr uses: dict(clones={slot: [preset slots]}, tcaps={bank slot: [preset slots]},
+    irs={slot: [preset slots]}, modules={id: menu}). ir_ids / clone_ids: {id: slot} of the pedal it was stored on
+    (its catalog), cabs: its factory cabs."""
+    clones, tcaps, users, mods, mic = {}, {}, {}, {}, set()
     for s in pr.slots():
-        if s.menu == MENU_CLONE and s.id in clone_ids:
+        if s.menu == MENU_CLONE and is_tcap_id(s.id):       # a tone capture: its bank slot is in its id
+            tcaps.setdefault(s.id - TCAP_ID, []).append(s.slot)
+        elif s.menu == MENU_CLONE and s.id in clone_ids:
             clones.setdefault(clone_ids[s.id], []).append(s.slot)
         elif s.menu == MENU_IR and s.id in ir_ids:
             users.setdefault(ir_ids[s.id], []).append(s.slot)
@@ -107,7 +121,7 @@ def needs(pr, ir_ids, clone_ids, cabs):
                 n = mic_b_ir(struct.unpack_from('<f', b, at + 4 * k)[0], cabs)
                 if n is not None and slot not in users.get(n, []):
                     users.setdefault(n, []).append(slot)
-    return dict(clones=clones, irs=users, modules=mods)
+    return dict(clones=clones, tcaps=tcaps, irs=users, modules=mods)
 
 
 def _ids(items):
@@ -130,7 +144,7 @@ def export(pedal, index, path, progress=None, library=None):
     ir_ids, ir_at = _ids(pedal.catalog(MENU_IR))
     cabs = len(pedal.catalog(MENU_CAB))
     need = needs(pr, ir_ids, clone_ids, cabs)
-    total = len(need['clones']) + len(need['irs']) + len(need['modules'])
+    total = len(need['clones']) + len(need['tcaps']) + len(need['irs']) + len(need['modules'])
     done = [0]
 
     def step():
@@ -141,7 +155,7 @@ def export(pedal, index, path, progress=None, library=None):
     man = dict(format=FORMAT, version=VERSION, created=datetime.datetime.now().isoformat(timespec='seconds'),
                firmware=info['version'], protocol=info['protocol'], cabs=cabs,
                preset=dict(file=PRESET_FILE, name=pr.name.strip(), label=WP.preset_label(index)),
-               clones=[], irs=[], modules=[])
+               clones=[], tcaps=[], irs=[], modules=[])
     files = {PRESET_FILE: bytes(data)}
 
     if need['clones']:
@@ -160,6 +174,28 @@ def export(pedal, index, path, progress=None, library=None):
                             file='clone/%02d.bin' % (n + 1), size=len(d), crc32=zlib.crc32(d))
                 files[item['file']] = d
             man['clones'].append(item)
+            step()
+
+    if need['tcaps']:
+        # the tone capture bank (protocol 27): a record the pedal does not have, does not read whole or does not
+        # even list is never packed; the item says what it is instead
+        listed = {e['slot']: e for e in pedal.tcap_list()} if info['protocol'] >= TCAP_PROTOCOL else None
+        for n in sorted(need['tcaps']):
+            e = listed.get(n) if listed is not None else None
+            item = dict(slot=n, id=TCAP_ID + n, name=(e or {}).get('name', ''), used_by=need['tcaps'][n])
+            if e is None:                               # no bank (an older pedal) or no entry for that slot: unknown
+                item['kind'] = 'missing'
+            elif not e['used']:
+                item['kind'] = 'empty'
+            else:
+                d = pedal.tcap_read(n)                  # None: refused here (its magic, version or CRC)
+                if d is None:
+                    item['kind'] = 'missing'
+                else:
+                    item.update(kind='tcap', mode=e['mode'], file='tcap/%02d.bin' % (n + 1), size=len(d),
+                                crc32=zlib.crc32(d))
+                    files[item['file']] = d
+            man['tcaps'].append(item)
             step()
 
     if need['irs']:
@@ -222,7 +258,8 @@ class Pack:
 
 def read(path):
     """a pack checked: the manifest's format, every file's size and CRC, the preset's format, each module's
-    descriptor and id (PackError when anything is wrong). Only the files the manifest names are read."""
+    descriptor and id, each tone capture's magic, version, tap count and CRC (PackError when anything is wrong).
+    Only the files the manifest names are read."""
     try:
         z = zipfile.ZipFile(path)
     except (OSError, zipfile.BadZipFile) as e:
@@ -252,7 +289,7 @@ def read(path):
             preset = member(man['preset']['file'], MAX_PRESET)
             WP.Preset.decode(preset)
             files = {}
-            for group in ('clones', 'irs', 'modules'):
+            for group in ('clones', 'tcaps', 'irs', 'modules'):
                 if not isinstance(man.setdefault(group, []), list) or \
                         not all(isinstance(x, dict) for x in man[group]):
                     raise PackError(tr('py.pack_manifest', error=group))
@@ -266,6 +303,22 @@ def read(path):
                     item.setdefault('kind', 'nam' if nam.is_capture(files[item['file']]) else 'original')
                 else:
                     item['kind'] = item.get('kind') if item.get('kind') in ('factory', 'empty') else 'empty'
+            for item in man['tcaps']:
+                item['slot'] = int(item['slot'])
+                item['id'] = int(item.get('id', TCAP_ID + item['slot']))
+                if not 0 <= item['slot'] < TCAP_SLOTS or item['id'] != TCAP_ID + item['slot']:
+                    raise PackError(tr('py.pack_manifest', error='tcap %d' % item['slot']))
+                item['name'] = str(item.get('name') or '')
+                item['mode'] = int(item.get('mode') or 0)
+                if item.get('file'):
+                    body = member(item['file'], TC.RECORD, exact=TC.RECORD, crc=item.get('crc32'))
+                    ok, why = TC.valid(body)            # its magic, version, tap count and CRC: a .tcap's checks
+                    if not ok:
+                        raise PackError(tr('py.pack_tcap_bad', name=item['name'] or item['slot'] + 1, error=why))
+                    files[item['file']] = body
+                    item['kind'] = 'tcap'
+                else:
+                    item['kind'] = item.get('kind') if item.get('kind') in ('empty', 'missing') else 'empty'
             for item in man['irs']:
                 item['slot'], item['id'] = int(item['slot']), int(item.get('id', 0))
                 if not 0 <= item['slot'] < irs.SLOTS:
@@ -307,7 +360,7 @@ def survey(pedal, pk, library=None):
     """what the receiving pedal holds, as far as the pack needs it (plan()'s `t`); library() as export()'s"""
     man = pk.manifest
     t = dict(cabs=len(pedal.catalog(MENU_CAB)), clones=pedal.clones(), clone_data={}, irs=[None] * irs.SLOTS,
-             modules={}, library=None, capacity=0)
+             modules={}, library=None, capacity=0, tcaps=None, tcap_data={})
     t['clone_ids'] = _ids(pedal.catalog(MENU_CLONE))[1]
     t['ir_ids'] = _ids(pedal.catalog(MENU_IR))[1]
     # the original's captures of the file system: compared with the pack's, and a factory slot is one without
@@ -322,6 +375,19 @@ def survey(pedal, pk, library=None):
         t['irs'] = pedal.user_irs()
         names = pedal.ir_names()
         t['ir_names'] = names
+    if man.get('tcaps'):
+        # the tone capture bank: the list tells which slots hold a record; only those are read, and two records are
+        # the same by their bytes (the CRC is inside the record)
+        if pedal.info()['protocol'] >= TCAP_PROTOCOL:
+            known = {e['slot']: e for e in pedal.tcap_list()}
+            # a slot the answer does not mention is unknown: never offered as free (a write could land on a capture)
+            t['tcaps'] = [dict(known[n], slot=n) if n in known else dict(slot=n, used=True, mode=0, name='')
+                          for n in range(TCAP_SLOTS)]
+            for n, e in known.items():
+                if 0 <= n < TCAP_SLOTS and e['used']:
+                    d = pedal.tcap_read(n)
+                    if d is not None:
+                        t['tcap_data'][n] = d
     if man['modules']:
         for menu in sorted({m['menu'] for m in man['modules']}):
             for it in pedal.catalog(menu):
@@ -352,26 +418,31 @@ def _slot_options(kind, t, same):
     if kind == 'clone':
         return [dict(slot=e['slot'], name=e['name'], used=e['kind'] != P.CLONE_EMPTY, same=e['slot'] in same)
                 for e in t['clones']]
+    if kind == 'tcap':
+        return [dict(slot=e['slot'], name=e['name'], used=e['used'], same=e['slot'] in same)
+                for e in t['tcaps']]
     names = t.get('ir_names') or [''] * irs.SLOTS
     return [dict(slot=n, name=(t['irs'][n] or {}).get('name') or names[n], used=t['irs'][n] is not None,
                  same=n in same) for n in range(irs.SLOTS)]
 
 
 def plan(pk, t, choices=None):
-    """Where each thing the pack brings goes, nothing written: [dict(key, type ('clone', 'ir', 'module'), src, name,
-    kind, action, dst, options, size)]. choices: {key: slot | 'skip' | 'install' | 'replace' | 'keep'} the user set.
-    Actions: reuse (the same bytes are at dst), write (dst is free), replace (dst is used: the user picked it),
-    factory (the factory capture is still there), changed (the factory capture's slot holds something else now: the
-    preset plays that), empty (the slot was empty when the pack was made), skip (left out: the preset's reference
-    stays as it was), pick (no free slot: the user must choose; blocks), conflict (two things for one slot; blocks);
-    modules: firmware (the receiving firmware has the effect), installed (the same module is there), keep (another
-    version with the same id is there and stays), install (the user asked for it), replace (the pack's replaces the
-    other version), skip (not installed: the block shows as missing), missing (in neither), no_room (the library
-    would not fit; blocks)."""
+    """Where each thing the pack brings goes, nothing written: [dict(key, type ('clone', 'tcap', 'ir', 'module'),
+    src, name, kind, action, dst, options, size)]. choices: {key: slot | 'skip' | 'install' | 'replace' | 'keep'}
+    the user set. Actions: reuse (the same bytes are at dst), write (dst is free), replace (dst is used: the user
+    picked it), factory (the factory capture is still there), changed (the factory capture's slot holds something
+    else now: the preset plays that), empty (the slot was empty when the pack was made), skip (left out: the
+    preset's reference stays as it was), pick (no free slot: the user must choose; blocks), conflict (two things
+    for one slot; blocks), old_firmware (a tone capture and a pedal without the bank: blocks, the pedal's firmware
+    must be updated first — an older firmware resolves the id to its first Clone capture); modules: firmware (the
+    receiving firmware has the effect), installed (the same module is there), keep (another version with the same id
+    is there and stays), install (the user asked for it), replace (the pack's replaces the other version), skip (not
+    installed: the block shows as missing), missing (in neither), no_room (the library would not fit; blocks)."""
     choices = choices or {}
     man, items, taken = pk.manifest, [], {}
     # slots the preset keeps pointing at (nothing packed for them, or left out): never filled automatically
-    reserved = {(kind, c['slot']) for kind, group in (('clone', man['clones']), ('ir', man['irs'])) for c in group
+    reserved = {(kind, c['slot']) for kind, group in (('clone', man['clones']), ('tcap', man['tcaps']),
+                                                     ('ir', man['irs'])) for c in group
                 if not c.get('file') or choices.get('%s:%d' % (kind, c['slot'])) == 'skip'}
 
     def place(kind, item, same, free):
@@ -380,7 +451,7 @@ def plan(pk, t, choices=None):
                   size=item.get('size', 0), dst=None)
         data = pk.data(item)
         if data is None:
-            it['action'] = item['kind'] if item['kind'] in ('factory', 'empty') else 'empty'
+            it['action'] = item['kind'] if item['kind'] in ('factory', 'empty', 'missing') else 'empty'
             it['dst'] = item['slot']
             if kind == 'clone' and item['kind'] == 'factory':
                 e = next((x for x in t['clones'] if x['slot'] == item['slot']), None)
@@ -413,6 +484,16 @@ def plan(pk, t, choices=None):
         data = pk.data(c)
         same = [e['slot'] for e in t['clones'] if data is not None and _same_clone(c, data, e, t)]
         place('clone', c, same, clone_free)
+    for c in man['tcaps']:
+        data = pk.data(c)
+        if t['tcaps'] is None:                      # a pedal without the bank: the reference itself is the problem
+            it = dict(key='tcap:%d' % c['slot'], type='tcap', src=c['slot'], name=c.get('name', ''), kind=c['kind'],
+                      size=c.get('size', 0), dst=None)
+            it['action'] = 'old_firmware'           # a record or an empty entry alike: the id would play Clone 1
+            items.append(it)
+            continue
+        same = [n for n in t['tcap_data'] if data is not None and t['tcap_data'][n] == data]
+        place('tcap', c, same, [e['slot'] for e in t['tcaps'] if not e['used']])
     ir_free = [n for n in range(irs.SLOTS) if t['irs'][n] is None]
     for c in man['irs']:
         data = pk.data(c)
@@ -476,10 +557,13 @@ def _slot_chunk(body):
 
 
 def remap(preset, man, t, items):
-    """the pack's preset bytes with its Clone / user IR ids and MIC B values changed to the slots `items` chose"""
+    """the pack's preset bytes with its Clone / tone capture / user IR ids and MIC B values changed to the slots
+    `items` chose"""
     clone_to = {it['src']: it['dst'] for it in items if it['type'] == 'clone' and it['dst'] is not None}
+    tcap_to = {it['src']: it['dst'] for it in items if it['type'] == 'tcap' and it['dst'] is not None}
     ir_to = {it['src']: it['dst'] for it in items if it['type'] == 'ir' and it['dst'] is not None}
     clone_src = {c['id']: c['slot'] for c in man['clones'] if c.get('id')}
+    tcap_src = {c['id']: c['slot'] for c in man['tcaps'] if c.get('id')}
     ir_src = {c['id']: c['slot'] for c in man['irs'] if c.get('id')}
     src_cabs, dst_cabs = man.get('cabs') or t['cabs'], t['cabs']
 
@@ -496,7 +580,11 @@ def remap(preset, man, t, items):
             continue
         head, knobs, rest = _slot_chunk(body)
         slot, menu, id_ = head[0], head[2], head[4]
-        if menu == MENU_CLONE and id_ in clone_src and clone_src[id_] in clone_to:
+        if menu == MENU_CLONE and id_ in tcap_src and tcap_src[id_] in tcap_to:
+            # the block's id names the bank slot and its index is that slot in the Clone menu's catalog
+            dst = tcap_to[tcap_src[id_]]
+            head[3], head[4] = TCAP_AT + dst, TCAP_ID + dst
+        elif menu == MENU_CLONE and id_ in clone_src and clone_src[id_] in clone_to:
             dst = clone_to[clone_src[id_]]
             head[3], head[4] = dst, t['clone_ids'].get(dst, id_)
         elif menu == MENU_IR and id_ in ir_src and ir_src[id_] in ir_to:
@@ -539,6 +627,7 @@ def apply(pedal, pk, index, choices=None, progress=None, library=None):
             progress(done[0], total)
 
     by_key = {('clone', c['slot']): c for c in pk.manifest['clones']}
+    by_key.update({('tcap', c['slot']): c for c in pk.manifest['tcaps']})
     by_key.update({('ir', c['slot']): c for c in pk.manifest['irs']})
     lib = None
     if mods:
@@ -551,11 +640,14 @@ def apply(pedal, pk, index, choices=None, progress=None, library=None):
             step()
     for it in writes:
         item = by_key[(it['type'], it['src'])]
-        name = (item.get('name') or '').strip()[:irs.NAME_MAX] or ('Pack %d' % (it['src'] + 1))
-        if it['type'] == 'clone':
-            pedal.write_clone(it['dst'], name, pk.data(item))
+        if it['type'] == 'tcap':
+            pedal.tcap_write(it['dst'], pk.data(item))      # the record as it was, its own name included
         else:
-            pedal.write_ir(it['dst'], name, pk.data(item))
+            name = (item.get('name') or '').strip()[:irs.NAME_MAX] or ('Pack %d' % (it['src'] + 1))
+            if it['type'] == 'clone':
+                pedal.write_clone(it['dst'], name, pk.data(item))
+            else:
+                pedal.write_ir(it['dst'], name, pk.data(item))
         step()
     pedal.put(index, remap(pk.preset, pk.manifest, t, items))
     step()

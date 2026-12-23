@@ -50,6 +50,7 @@ static inline void peak_max(uint8_t *bins, uint32_t i, int32_t v)
 
 static struct {
     volatile uint8_t cmd, armed, undo_req;
+    volatile uint8_t scratch_lock;          /* main-loop owner: no looper command/process may touch buffer */
     uint8_t auto_rec;                   /* +0x101: recording waits for the input (main loop only) */
     volatile uint8_t state, place, channels;
     uint8_t want_place, want_undo;
@@ -86,7 +87,25 @@ static struct {
     uint32_t ring, ring_fill;           /* the pre-roll: next frame, frames held */
 } lp;
 
-/* the buffer is lent (looper_borrow): the interrupt leaves the looper alone */
+void *looper_scratch(unsigned *bytes)
+{
+    if (bytes)
+        *bytes = sizeof buffer;
+    lp.scratch_lock = 1;                       /* close the race with the next audio block before inspecting state */
+    __asm__ volatile("" ::: "memory");
+    if (lp.state != LOOP_EMPTY || lp.len || lp.layer_present || lp.armed || lp.cmd || lp.wait) {
+        lp.scratch_lock = 0;
+        return 0;
+    }
+    return buffer;
+}
+
+void looper_scratch_release(void)
+{
+    lp.scratch_lock = 0;
+}
+
+/* the buffer is lent (looper_borrow, for a firmware update): the interrupt leaves the looper alone */
 static volatile uint8_t lent;
 
 void *looper_borrow(uint32_t *bytes)
@@ -101,6 +120,7 @@ void looper_return(void)
 {
     lp.cmd = LOOP_CMD_CLEAR;
     lent = 0;
+
 }
 
 void looper_init(void)
@@ -142,11 +162,16 @@ void looper_half(int on)
 
 void looper_command(int cmd)
 {
-    lp.cmd |= (uint8_t)cmd;
+    if (!lp.scratch_lock)
+        lp.cmd |= (uint8_t)cmd;
 }
 
 void looper_arm(int on)
 {
+    if (lp.scratch_lock) {
+        lp.armed = 0;
+        return;
+    }
     if (on)
         lp.env = 0.0f;
     lp.armed = (uint8_t)(on != 0);
@@ -164,7 +189,8 @@ int looper_auto(void)
 
 void looper_undo(void)
 {
-    lp.undo_req = 1;
+    if (!lp.scratch_lock)
+        lp.undo_req = 1;
 }
 
 void looper_status(struct looper_status *out)
@@ -600,6 +626,10 @@ void looper_block(const float *in, int frames)
 {
     if (lent)
         return;
+    if (lp.scratch_lock) {
+        lp.cmd = lp.armed = lp.undo_req = lp.wait = 0;
+        return;
+    }
     if (lp.armed && (lp.state == LOOP_EMPTY || lp.state == LOOP_PLAY)) {   /* FUN_0002B318: record / overdub */
         float env = lp.env;
         for (int f = 0; f < frames; f++) {
@@ -736,7 +766,7 @@ void looper_process(float *io, int frames, int place)
 {
     if (lent)
         return;
-    if (place != lp.place)
+    if (lp.scratch_lock || place != lp.place)
         return;
     uint8_t st = lp.state;
     if (st == LOOP_EMPTY) {

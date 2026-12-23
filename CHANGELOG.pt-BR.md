@@ -4,6 +4,12 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- **Tone Capture**: quatro modos (Guitar / Acoustic, Stomp, Amp e Cabinet / IR) medem um equipamento e guardam a
+  correção em 50 memórias próprias; a correção toca pelo item do menu Clone (`Gain`, `Volume`, `Bass`, `Middle`,
+  `Treble`), o modo Cabinet grava um User IR ou um IR 2k de 46 ms (2048 taps) tocado por um bloco próprio, e o
+  assistente abre em GLOBAL › cartão LATENCY › `Tone Capture`. O banco é listado, lido, escrito e apagado pelo
+  waveod Studio (protocolo 27: `0x1F000034..37`) e viaja nos packs de presets. Veja
+  [docs/tone_capture.md](docs/tone_capture.md).
 - Um medidor `PRESET` mostra o quão alto o preset está, independente do MASTER. A faixa da barra superior agora tem
   três medidores de nível da mesma largura: `IN`, `PRESET` e `OUT`. `PRESET` é o nível médio do preset (RMS em
   300 ms), com o volume dele e as caudas de delay e reverb, antes do Output EQ e do MASTER, então dá para nivelar os

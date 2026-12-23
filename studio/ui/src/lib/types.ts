@@ -136,19 +136,19 @@ export interface NativeBlock {
 }
 
 /** what Exportar wrote: the preset alone (.wvp) or a pack with what it uses (.wvpack) */
-export interface ExportDone { file: string; pack: boolean; clones: number; irs: number; modules: number; missing: string[] }
+export interface ExportDone { file: string; pack: boolean; clones: number; tcaps: number; irs: number; modules: number; missing: string[]; tcap_missing: string[] }
 
 /** where one thing a pack brings goes (waveod_studio/pack.py plan) */
 export type PackAction =
   | 'reuse' | 'write' | 'replace' | 'factory' | 'changed' | 'empty' | 'skip' | 'pick' | 'conflict'
-  | 'firmware' | 'installed' | 'keep' | 'install' | 'missing' | 'no_room';
+  | 'firmware' | 'installed' | 'keep' | 'install' | 'missing' | 'no_room' | 'old_firmware';
 export interface PackSlotOption { slot: number; name: string; used: boolean; same: boolean }
 export interface PackItem {
-  key: string;                          // 'clone:N', 'ir:N', 'module:XXXXXXXX': the choices' keys
-  type: 'clone' | 'ir' | 'module';
+  key: string;                          // 'clone:N', 'tcap:N', 'ir:N', 'module:XXXXXXXX': the choices' keys
+  type: 'clone' | 'tcap' | 'ir' | 'module';
   src: number;                          // the slot it had where the pack was made (a module: its id)
   name: string;
-  kind: string;                         // clone: nam, original, broken, factory, empty; ir: user, empty; module: module, firmware, missing
+  kind: string;                         // clone: nam, original, broken, factory, empty; tcap: tcap, empty, missing; ir: user, empty; module: module, firmware, missing
   action: PackAction;
   dst: number | null;                   // the slot it goes to
   options?: PackSlotOption[];           // the slots it may go to
@@ -493,6 +493,32 @@ export interface SettingsReply { eq: Setting[]; [name: string]: Setting | Settin
 /** protocol 25: the global EQ's profiles (model/eq_profile.h): the one playing and each one's switch and name */
 export interface EqProfiles { playing: number; profiles: { on: boolean; name: string }[] }
 export type SettingChanges = Record<string, number | Record<number, number>>;
+// ---------------------------------------------------------------- tone captures (waveod_studio/tcap.py, protocol 27)
+/** one of the pedal's 50 capture memories as the list has it */
+export interface TcapSlot { slot: number; used: boolean; mode: number; mode_text: string; name: string }
+/** a capture record as the screen shows it (webapp.tcap_view: tcap.unpack) */
+export interface TcapRecord {
+  slot: number;         // -1 for a .tcap picked
+  mode: number;         // enum tcap_mode: 0 guitar, 1 stomp, 2 amp
+  mode_text: string;
+  name: string;         // the user's label, 17 characters
+  source_name: string;  // the model captured (a guitar capture: the instrument measured)
+  source_id: number;    // its library id, 0 for none
+  level_db: number;     // the measured level trim (the Clone block's Volume knob, not the taps)
+  max_boost: number;
+  max_cut: number;
+  sample_rate: number;
+  source_on: number;    // 1 = the source model was in the path at the capture
+  taps: number;         // 512
+  ms: number;           // 11.6
+  peak: number;         // the largest tap, -1..1
+  samples: number[];    // the 512 taps as the .wav's samples
+}
+/** a .tcap picked for a slot, nothing written yet */
+export interface TcapFile extends TcapRecord { path: string; file: string }
+/** a .tcap written out, or the FIR as an IR .wav */
+export interface TcapExport { file: string }
+
 // ---------------------------------------------------------------- user IRs (waveod_studio/irs.py)
 export interface IrSlot { slot: number; name: string; used: boolean; samples: number[] | null }
 /** a .wav as a slot would hold it (webapp.ir_preview) */

@@ -1,4 +1,5 @@
 #include "engine/chain.h"
+#include "engine/capture.h"
 #include "engine/module_call.h"
 #include "engine/pools.h"
 #include "engine/scope.h"
@@ -253,6 +254,7 @@ static void run(struct chain *c, struct chain_slot *s, float *io, float *aux, fl
     }
     if (tap)
         scope_push(before, 2, io, 2, frames);
+    capture_audio_slot((int)(s - c->slot), io, frames);
     if (c->watch >> (s - c->slot) & 1u) {
         float peak = c->watch_peak;
         for (int k = 0; k < 2 * frames; k++) {

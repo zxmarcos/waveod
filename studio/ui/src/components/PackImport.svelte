@@ -18,31 +18,37 @@
   const installs = $derived(modules.filter((it) => it.action === 'install' || it.action === 'replace').length);
 
   const typeLabel = (it: PackItem) =>
-    it.type === 'ir' ? t('pack.type_ir') : it.kind === 'nam' ? t('pack.type_nam') : t('pack.type_clone');
+    it.type === 'ir' ? t('pack.type_ir') : it.type === 'tcap' ? t('pack.type_tcap')
+      : it.kind === 'nam' ? t('pack.type_nam') : t('pack.type_clone');
   const slotName = (it: PackItem, n: number | null) => {
     if (n === null) return '';
     const o = it.options?.[n];
-    return o?.name || (it.type === 'ir' ? `User IR ${n + 1}` : `Clone ${n + 1}`);
+    return o?.name || (it.type === 'ir' ? `User IR ${n + 1}`
+      : it.type === 'tcap' ? t('pack.tcap_slot', { n: n + 1 }) : `Clone ${n + 1}`);
   };
 
   function status(it: PackItem): { text: string; tone: 'ok' | 'warn' | 'lost' | 'muted' } {
     const n = it.dst === null ? 0 : it.dst + 1;
+    const bank = it.type === 'tcap';                  // its number is the tone capture bank's slot (1..50)
     switch (it.action) {
-      case 'reuse': return { text: t('pack.reuse', { n }), tone: 'ok' };
-      case 'write': return { text: t('pack.write', { n }), tone: 'ok' };
-      case 'replace': return { text: t('pack.replace', { n, name: slotName(it, it.dst) }), tone: 'lost' };
+      case 'reuse': return { text: bank ? t('pack.tcap_reuse', { n }) : t('pack.reuse', { n }), tone: 'ok' };
+      case 'write': return { text: bank ? t('pack.tcap_write', { n }) : t('pack.write', { n }), tone: 'ok' };
+      case 'replace': return { text: bank ? t('pack.tcap_replace', { n, name: slotName(it, it.dst) })
+                                          : t('pack.replace', { n, name: slotName(it, it.dst) }), tone: 'lost' };
       case 'factory': return { text: t('pack.factory', { n }), tone: 'ok' };
       case 'changed': return { text: t('pack.changed', { n, name: slotName(it, it.dst) }), tone: 'warn' };
-      case 'empty': return { text: t('pack.empty', { n }), tone: 'muted' };
+      case 'empty': return { text: bank ? t('pack.tcap_empty', { n }) : t('pack.empty', { n }), tone: 'muted' };
       case 'skip': return it.type === 'module' ? { text: t('pack.module_skip'), tone: 'warn' }
-                                               : { text: t('pack.skip', { n: it.src + 1 }), tone: 'warn' };
-      case 'pick': return { text: t('pack.pick'), tone: 'lost' };
-      case 'conflict': return { text: t('pack.conflict', { n }), tone: 'lost' };
+                                               : { text: bank ? t('pack.tcap_skip', { n: it.src + 1 })
+                                                              : t('pack.skip', { n: it.src + 1 }), tone: 'warn' };
+      case 'pick': return { text: bank ? t('pack.tcap_pick') : t('pack.pick'), tone: 'lost' };
+      case 'conflict': return { text: bank ? t('pack.tcap_conflict', { n }) : t('pack.conflict', { n }), tone: 'lost' };
       case 'firmware': return { text: t('pack.firmware'), tone: 'ok' };
       case 'installed': return { text: t('pack.installed'), tone: 'ok' };
       case 'keep': return { text: t('pack.keep'), tone: 'muted' };
       case 'install': return { text: t('pack.install'), tone: 'ok' };
       case 'missing': return { text: t('pack.missing'), tone: 'warn' };
+      case 'old_firmware': return { text: t('pack.old_firmware'), tone: 'warn' };
       case 'no_room': return { text: t('pack.no_room'), tone: 'lost' };
       default: return { text: '', tone: 'muted' };
     }
@@ -58,7 +64,9 @@
   };
   function optionText(it: PackItem, o: { slot: number; name: string; used: boolean; same: boolean }) {
     const state = o.same ? t('pack.opt_same') : o.used ? t('pack.opt_used') : t('pack.opt_free');
-    return `${o.slot + 1} · ${o.name || (it.type === 'ir' ? `User IR ${o.slot + 1}` : `Clone ${o.slot + 1}`)} (${state})`;
+    const fallback = it.type === 'ir' ? `User IR ${o.slot + 1}`
+      : it.type === 'tcap' ? t('pack.tcap_slot', { n: o.slot + 1 }) : `Clone ${o.slot + 1}`;
+    return `${o.slot + 1} · ${o.name || fallback} (${state})`;
   }
 
   function key(e: KeyboardEvent) {

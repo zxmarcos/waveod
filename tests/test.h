@@ -9,6 +9,10 @@ extern int test_checks;
 extern uint32_t test_now;            /* added to time_ms() (test_midi.c), for code that waits */
 /* what the fake MIDI port port (0 = TRS) was sent since the last call (test_midi.c), at most max bytes */
 int test_midi_out(int port, uint8_t *buf, int max);
+/* the engine, stubbed (test_scenes.c): flash windows opened (engine_flash_begin) and the flash programs that fell
+   inside them, so a test can tell that a write ran with the audio suspended (test_editor.c) */
+extern int test_flash_windows, test_flash_writes_guarded;
+int test_chain_builds(void);
 
 #define CHECK(cond, ...)                                                    \
     do {                                                                    \
@@ -45,8 +49,10 @@ void test_loader(const char *dump_path);
 void test_spill(void);
 void test_editor(void);
 void test_clone_catalog(void);
+void test_tcap_commands(void);
 void test_midi(void);
 void test_wvstore(void);
+void test_tcap_store(void);
 void test_fw_update(void);
 void test_wvpresets(void);
 void test_scenes(void);
@@ -68,7 +74,17 @@ void test_delay(void);
 void test_reverb(void);
 void test_plate(void);
 void test_nam(void);
+void test_tonecap(void);
+void test_tonecap_chain(void);
 void test_spectrum(void);
+void test_capture_math(void);
+void test_capture_flow(void);
+void test_ir2k(void);
+void test_tonecap_wizard(void);
+int psd_apply(const char *in_path, const char *out_path);
+int minphase_apply(const char *in_path, const char *out_path);
+int ir_apply(const char *in_path, const char *out_path);
+int eq_apply(const char *t_path, const char *s_path, const char *out_path);
 void test_synth(void);
 void test_mods_rig(void);
 void test_cabir_rig(void);
