@@ -66,6 +66,13 @@ static int side_x(const struct fs_card *c)
     return INSET + lv_text_get_width(k, (uint32_t)strlen(k), &font_value_20, 0) + SIDE_GAP;
 }
 
+/* a half card or a BANK one with a foot (the stomp tab's CHAIN view): two lines, what a press does and, under it, what
+   holding does */
+static int compact(const struct fs_card *c)
+{
+    return c->foot && (c->form == FS_HALF || c->form == FS_BANK);
+}
+
 static int tag_y(int form)                  /* the tag beside the letter, on its capitals' middle */
 {
     return form == FS_KEY ? 16 : form == FS_HALF ? 10 : form == FS_BANK ? 3 : 11;
@@ -141,6 +148,14 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
         c->foot = theme_label(c->box, &font_label_14, C_SECOND, 0);
         theme_one_line(c->foot, w - 2 * PAD_X);
         lv_obj_set_pos(c->foot, INSET, h - FOOT_Y);
+    }
+    if (compact(c) && form == FS_HALF) {            /* the name beside the letter; fs_card_text places it */
+        int x = INSET + lv_text_get_width(key, (uint32_t)strlen(key), kf, 0) + SIDE_GAP;
+        theme_one_line(c->name, w - BORDER - PAD_X - x);
+        lv_obj_set_x(c->name, x);
+    } else if (compact(c)) {                        /* FS_BANK: the name up a little, the foot under it */
+        lv_obj_set_y(c->name, 14);
+        lv_obj_set_y(c->foot, h - FOOT_Y + 1);
     }
 }
 
@@ -255,6 +270,18 @@ void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const ch
         int dot = c->dot && (c->warn || !lv_obj_has_flag(c->dot, LV_OBJ_FLAG_HIDDEN));
         lv_obj_set_x(c->tag, dot ? -INSET - DOT - 6 : -INSET);
     }
+    if (compact(c) && c->form == FS_HALF) {
+        /* the name's room ends before the dot; one too wide for it takes the smaller type; on the letter's baseline
+           (the card has no line under the name but the foot: LVGL leaves values that are the same alone) */
+        int room = c->w - BORDER - PAD_X - (c->dot ? DOT + 6 : 0) - lv_obj_get_style_x(c->name, 0);
+        const lv_font_t *f = lv_text_get_width(name, (uint32_t)strlen(name), &font_body_16, 0) > room ?
+                             &font_label_14 : &font_body_16;
+        const lv_font_t *kf = lv_obj_get_style_text_font(c->key, 0);
+        if (lv_obj_get_style_text_font(c->name, 0) != f)
+            lv_obj_set_style_text_font(c->name, f, 0);
+        lv_obj_set_size(c->name, room, lv_font_get_line_height(f));
+        lv_obj_set_y(c->name, lv_font_get_line_height(kf) - kf->base_line - (lv_font_get_line_height(f) - f->base_line));
+    }
     set_kept(c->name, &c->name_set, name);
     theme_set_color(c->name, name_col);
     if (c->form == FS_CARD && c->font) {
@@ -285,8 +312,8 @@ void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const ch
         lv_text_get_size(&size, name, f, 0, 0, c->w - 2 * PAD_X, LV_TEXT_FLAG_NONE);
         int h = size.y > lines * lh ? lines * lh : size.y < lh ? lh : size.y;
         lv_obj_set_height(c->name, h);
-        if (c->form == FS_KEY)
-            lv_obj_set_y(c->name, c->h - 4 - h);
+        if (c->form == FS_KEY)                     /* on the bottom, over the foot where there is one */
+            lv_obj_set_y(c->name, c->h - (c->foot ? FOOT_Y + 2 : 4) - h);
         if (c->sub)
             lv_obj_set_pos(c->sub, INSET, NAME_Y + h - 2);
     }
@@ -576,7 +603,7 @@ void fs_card_fill(struct ui_ctx *ui, struct fs_card *c, int key, int mode, int f
         int words = flags ? FSW_PLUS | FSW_ACTING : FSW_PLUS;
         if (fs_key_words(ui, key, mode, 1, words, what, sizeof what).kind != FSK_NOTHING)
             foot_text(c, flags, MSG_FSKEYS_HOLD, what, foot, sizeof foot);
-    } else if (from) {
+    } else if (from && !compact(c)) {               /* two lines only: the second is for what holding does */
         lv_snprintf(foot, sizeof foot, "%s", T(MSG_FSKEYS_EVERY));
     }                                               /* else quiet: holding it does nothing */
     uint32_t name_col = w.kind == FSK_NOTHING ? C_QUIET : C_PRIMARY;
@@ -596,5 +623,12 @@ void fs_card_fill(struct ui_ctx *ui, struct fs_card *c, int key, int mode, int f
             }
         }
     }
-    card_texts(c, alt ? "F2" : "", name, name_col, sub, on ? col : C_SECOND, foot);
+    const char *tag = alt ? "F2" : "";
+    if (alt && compact(c) && c->form == FS_HALF) {  /* a half card's top line is the name's: F2 said under it */
+        char hold[48];
+        lv_snprintf(hold, sizeof hold, "%s", foot);
+        lv_snprintf(foot, sizeof foot, "F2 \xC2\xB7 %s", hold);
+        tag = "";
+    }
+    card_texts(c, tag, name, name_col, sub, on ? col : C_SECOND, foot);
 }

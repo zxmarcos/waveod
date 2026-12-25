@@ -1,7 +1,11 @@
-# 02-playing-live: the three home screens (Presets, Stomp, Scenes and the Scenes screen's two chain views), the bank
+# 02-playing-live: the three home screens (Presets, Stomp and its two other views, Scenes and the Scenes screen's two
+# chain views), the bank
 # selection and the preset list
 wait:3000 shot:02_preset
 wait:3000 cc:29:127 wait:500 shot:02_stomp
+# the same with Settings › Display › Stomp screen (knob 1 on the group's third row) on Cards + badges and Chain
+wait:3000 press:GLOBAL wait:500 tap:437,22 wait:500 tap:87,170 wait:400 press:MENU wait:400 press:MENU wait:400 turn:K1:1 wait:300 hold:EXIT wait:800 cc:29:127 wait:800 shot:02_stomp_badges
+wait:3000 press:GLOBAL wait:500 tap:437,22 wait:500 tap:87,170 wait:400 press:MENU wait:400 press:MENU wait:400 turn:K1:2 wait:300 hold:EXIT wait:800 cc:29:127 wait:800 shot:02_stomp_chain
 # Scenes mode: scene 2 gets the delay on, scene 3 the modulation and the delay (each tile held while its scene
 # plays), then scene 2 plays
 wait:3000 cc:31:2 wait:500 press:B wait:400 long:362,117 wait:400 press:C wait:400 long:322,117 wait:400 long:362,117 wait:400 press:B wait:600 shot:02_scenes

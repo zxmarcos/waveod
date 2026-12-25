@@ -241,6 +241,10 @@ enum control_curve { CC_LINEAR, CC_SLOW, CC_FAST, CC_COUNT };   /* slow: fine ne
    press and momentary ones are kept but do nothing). A preset's table decides where it has KM_SET(mode), else the
    global table does (whose KM_SET bits mean nothing). */
 #define KM_SET(mode) ((mode) << 4)
+/* A key switched to its second function goes back to the first this long after it was last pressed (alt_auto
+   below: the index; 0 = never). */
+#define ALT_AUTO_COUNT 6
+#define ALT_AUTO_SECONDS { 0, 5, 10, 15, 30, 60 }
 #define AUTO_OFF_MS 500                     /* an auto block goes off after this long at the heel */
 
 struct preset_controls {
@@ -254,6 +258,9 @@ struct preset_controls {
     uint8_t alt_colour[CK_KEYS];
     uint8_t alt_scene_colour[CK_KEYS];
     char alt_label[CK_KEYS][CONTROL_LABEL + 1];
+    /* an ALTERNATE key's auto off: an index into alt_auto_s below (0 = off), where the key's second function is
+       decided (the preset's table where it has KM_SET(mode), else the global one's) */
+    uint8_t alt_auto[CK_KEYS];
     struct control c[CONTROL_MAX];
 };
 

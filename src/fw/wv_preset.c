@@ -85,7 +85,8 @@ static int controls_equal(const struct preset_controls *a, const struct preset_c
         memcmp(a->keymode, b->keymode, sizeof a->keymode) != 0 ||
         memcmp(a->scene_colour, b->scene_colour, sizeof a->scene_colour) != 0 ||
         memcmp(a->alt_colour, b->alt_colour, sizeof a->alt_colour) != 0 ||
-        memcmp(a->alt_scene_colour, b->alt_scene_colour, sizeof a->alt_scene_colour) != 0)
+        memcmp(a->alt_scene_colour, b->alt_scene_colour, sizeof a->alt_scene_colour) != 0 ||
+        memcmp(a->alt_auto, b->alt_auto, sizeof a->alt_auto) != 0)
         return 0;
     for (int k = 0; k < CK_KEYS; k++)
         if (strcmp(a->label[k], b->label[k]) != 0 || strcmp(a->alt_label[k], b->alt_label[k]) != 0)
@@ -105,9 +106,10 @@ static int controls_equal(const struct preset_controls *a, const struct preset_c
    keys' modes (keymode, one byte per key; firmware from before them stops at the labels: every key FREE), then the
    keys' scene mode colours (one byte per key; older firmware stops before them, older presets leave them 0), then
    the second functions' colours (a byte per key, then their scene mode ones) and card names ({label length, label}
-   per key), which older firmware stops before as well. An alternate function's link (CF_ALT) has when + WHEN_ALT:
-   firmware from before it drops such a link (its when is out of range), so the key keeps its first function
-   there. The largest chunk is WVP_CONTROLS_MAX bytes. */
+   per key), which older firmware stops before as well, then each key's auto off (a byte per key, an index of
+   ALT_AUTO_SECONDS; older firmware stops before it, older presets leave it 0 = never). An alternate function's
+   link (CF_ALT) has when + WHEN_ALT: firmware from before it drops such a link (its when is out of range), so the
+   key keeps its first function there. The largest chunk is WVP_CONTROLS_MAX bytes. */
 #define WHEN_ALT 0x80
 static void encode_controls(struct writer *w, const struct preset_controls *c)
 {
@@ -153,6 +155,8 @@ static void encode_controls(struct writer *w, const struct preset_controls *c)
         put8(w, (int)len);
         put(w, c->alt_label[k], len);
     }
+    for (int k = 0; k < CK_KEYS; k++)
+        put8(w, c->alt_auto[k]);
     close_chunk(w, b);
 }
 
@@ -469,6 +473,8 @@ static int decode_controls(const uint8_t *b, unsigned n, struct preset_controls 
         copy_text(c->alt_label[k], CONTROL_LABEL, b + at + 1, len);
         at += 1 + len;
     }
+    for (int k = 0; k < CK_KEYS && at < n; k++, at++)
+        c->alt_auto[k] = b[at] < ALT_AUTO_COUNT ? b[at] : 0;
     return 1;
 }
 

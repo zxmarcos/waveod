@@ -110,6 +110,8 @@
   "studio.global.scene_chain": "Cadena",
   "studio.global.scene_chain_bank": "Cadena + banco",
   "studio.global.boot_anim": "Animación de inicio",
+  "studio.global.stomp_view": "Pantalla stomp",
+  "studio.global.stomp_badges": "Tarjetas + etiquetas",
   "studio.global.pedal_language": "Idioma del pedal",
   "studio.global.card_exp": "Pedales EXP",
   "studio.global.exp_note": "Calibra en el pedal: GLOBAL › PEDALES EXP › CALIBRAR.",

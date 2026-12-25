@@ -76,7 +76,7 @@ enum row {
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
     R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
-    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_TUNER_STRUM, R_AUTO_CAB, R_VOLUMES, R_BOOT_ANIM, R_COUNT
+    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_TUNER_STRUM, R_AUTO_CAB, R_VOLUMES, R_BOOT_ANIM, R_STOMP_VIEW, R_COUNT
 };
 
 /* the settings' names (Pedal 1 / 2 and the clocks' line: title()) */
@@ -114,6 +114,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_SPILL] = MSG_SETTINGS_SPILL,
     [R_SCENE_EDIT] = MSG_SETTINGS_SCENE_EDIT,
     [R_SCENE_VIEW] = MSG_SETTINGS_SCENE_VIEW,
+    [R_STOMP_VIEW] = MSG_SETTINGS_STOMP_VIEW,
     [R_LATENCY] = MSG_SETTINGS_LATENCY,
     [R_CPU_TEMP] = MSG_SETTINGS_CPU_TEMP,
     [R_CPU_CLOCK] = MSG_SETTINGS_CPU_CLOCK,
@@ -139,7 +140,7 @@ static const char *title(int row, char *buf, unsigned size)
 }
 
 /* the groups: name, icon, settings on the dock (-1 ends), what MENU opens (-1 = the next settings) */
-#define CARD_ROWS 7
+#define CARD_ROWS 8
 static const struct card_def {
     uint16_t name;                          /* enum i18n_msg */
     const lv_image_dsc_t *icon;
@@ -156,7 +157,7 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, R_AUTO_CAB, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
     { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_THEME, R_CURSOR, R_SCENE_VIEW,
-        R_BOOT_ANIM }, -1 },
+        R_STOMP_VIEW, R_BOOT_ANIM }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { -1 }, R_ABOUT },
 };
@@ -444,6 +445,9 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_SCENE_VIEW:                      /* the scenes tab builds itself again when shown */
         st->scene_view = (uint8_t)((st->scene_view + SETTINGS_SCENE_VIEWS + d % SETTINGS_SCENE_VIEWS) % SETTINGS_SCENE_VIEWS);
         break;
+    case R_STOMP_VIEW:                      /* the stomp tab builds itself again when shown */
+        st->stomp_view = (uint8_t)((st->stomp_view + SETTINGS_STOMP_VIEWS + d % SETTINGS_STOMP_VIEWS) % SETTINGS_STOMP_VIEWS);
+        break;
     case R_SAFETY_TEST:
         s.test = (s.test + 4 + d % 4) % 4;
         break;
@@ -656,6 +660,12 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
         static const uint16_t views[SETTINGS_SCENE_VIEWS] = { MSG_SETTINGS_SCENE_CARDS, MSG_SETTINGS_SCENE_CHAIN,
                                                               MSG_SETTINGS_SCENE_CHAIN_BANK };
         lv_snprintf(out, size, "%s", T(views[st->scene_view < SETTINGS_SCENE_VIEWS ? st->scene_view : 0]));
+        return -1;
+    }
+    case R_STOMP_VIEW: {
+        static const uint16_t views[SETTINGS_STOMP_VIEWS] = { MSG_SETTINGS_SCENE_CARDS, MSG_SETTINGS_STOMP_BADGES,
+                                                              MSG_SETTINGS_SCENE_CHAIN };
+        lv_snprintf(out, size, "%s", T(views[st->stomp_view < SETTINGS_STOMP_VIEWS ? st->stomp_view : 0]));
         return -1;
     }
     case R_BANK_SELECT: lv_snprintf(out, size, "%s", T(g->bank_select == BANK_WAIT ? MSG_SETTINGS_BANK_WAIT : MSG_SETTINGS_BANK_INSTANT)); return -1;

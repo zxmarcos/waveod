@@ -2,9 +2,9 @@
  * The looper, after the original's (state 0x20242D20, block processing FUN_0002B2A4 with the state machine
  * FUN_0002B98C, record FUN_0002C13C, play FUN_0002C014, overdub FUN_0002C2EC, level trigger FUN_0002B318):
  *
- *   - 16-bit samples in a 0x78A000-sample SDRAM buffer: 179 s mono / 89 s stereo, half of it with undo (the
+ *   - 16-bit samples in a 0x786000-sample SDRAM buffer: 179 s mono / 89 s stereo, half of it with undo (the
  *     other half holds the last overdub, so it can be taken back and put back); the original's is 0x792000,
- *     64 KB more, which the screens' code in the SDRAM took;
+ *     96 KB more, which the screens' code in the SDRAM took;
  *   - PRE: the guitar before the chain, mono, played back into the chain's input; POST: the stereo output after
  *     the chain and the preset level, played back before the global EQ;
  *   - record gain = record level x 32768 / 300, playback gain = play level / (32768 x 100 / 300): 100 / 100
@@ -33,7 +33,7 @@
 
 #include <stdint.h>
 
-#define LOOPER_SAMPLES 0x788000u
+#define LOOPER_SAMPLES 0x786000u
 
 enum looper_state { LOOP_EMPTY, LOOP_STOPPED, LOOP_PLAY = 3, LOOP_REC, LOOP_DUB };
 enum looper_place { LOOP_PRE, LOOP_POST };

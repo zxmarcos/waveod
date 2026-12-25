@@ -127,13 +127,17 @@ def km_set(mode):
     return mode << 4
 
 
+ALT_AUTO_SECONDS = (0, 5, 10, 15, 30, 60)   # fw/preset_format.h: seconds after the last press back to function 1
+
+
 class Table:
     """keymode[key]: a footswitch's mode per footswitch mode (fw/preset_format.h): the mode's bit = ALTERNATE (two
     functions, switched by holding the key 2 s; press links only), clear = FREE; km_set(mode) = a preset's own.
     colour: the LED / card colour in preset and stomp mode, scene_colour in scene mode (0 = automatic)
-    alt_colour, alt_scene_colour, alt_label: an ALTERNATE key's second function's (colour 0 = the first one's)"""
+    alt_colour, alt_scene_colour, alt_label: an ALTERNATE key's second function's (colour 0 = the first one's)
+    alt_auto: its auto off, an index of ALT_AUTO_SECONDS (0 = never)"""
     def __init__(self, links=None, colour=None, label=None, keymode=None, scene_colour=None, alt_colour=None,
-                 alt_scene_colour=None, alt_label=None):
+                 alt_scene_colour=None, alt_label=None, alt_auto=None):
         self.links = list(links or [])
         self.colour = list(colour or [0] * FOOTSWITCH_KEYS)
         self.label = list(label or [''] * FOOTSWITCH_KEYS)
@@ -142,10 +146,11 @@ class Table:
         self.alt_colour = list(alt_colour or [0] * FOOTSWITCH_KEYS)
         self.alt_scene_colour = list(alt_scene_colour or [0] * FOOTSWITCH_KEYS)
         self.alt_label = list(alt_label or [''] * FOOTSWITCH_KEYS)
+        self.alt_auto = list(alt_auto or [0] * FOOTSWITCH_KEYS)
 
     def copy(self):
         return Table([l.copy() for l in self.links], self.colour, self.label, self.keymode, self.scene_colour,
-                     self.alt_colour, self.alt_scene_colour, self.alt_label)
+                     self.alt_colour, self.alt_scene_colour, self.alt_label, self.alt_auto)
 
     def mode_of(self, key, mode, glob=False):
         """the key's mode here: 1 ALTERNATE, 0 FREE, -1 the global table's (a preset that did not set it)"""
@@ -183,6 +188,7 @@ class Table:
         for k in range(FOOTSWITCH_KEYS):
             name = self.alt_label[k].encode('latin-1', 'replace')[:LABEL_LEN]
             out += bytes([len(name)]) + name
+        out += bytes(a if a < len(ALT_AUTO_SECONDS) else 0 for a in self.alt_auto)   # the auto offs (index)
         return bytes(out)
 
     @classmethod
@@ -246,6 +252,11 @@ class Table:
                 break
             t.alt_label[k] = b[at + 1:at + 1 + min(b[at], LABEL_LEN)].split(b'\0')[0].decode('latin-1')
             at += 1 + b[at]
+        for k in range(FOOTSWITCH_KEYS):       # ... and the auto offs (older: none, never)
+            if at >= len(b):
+                break
+            t.alt_auto[k] = b[at] if b[at] < len(ALT_AUTO_SECONDS) else 0
+            at += 1
         return t
 
     # ------------------------------------------------------------------ queries

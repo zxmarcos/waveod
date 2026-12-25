@@ -161,6 +161,7 @@ set(WAVEOD_APP_SOURCES
     ui/widgets/analyzer.c
     ui/widgets/block_pills.c
     ui/widgets/card_row.c
+    ui/widgets/chain_map.c
     ui/widgets/dock.c
     ui/widgets/fs_keys.c
     ui/widgets/list_col.c

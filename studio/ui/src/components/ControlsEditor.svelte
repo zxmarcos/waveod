@@ -485,6 +485,12 @@
             <Icon name="next" size={14} stroke={2.2} />
           </button>
           {#if sheet?.kind === 'second'}{@render secondSheet()}{/if}
+          {#if secondOn}
+            <button class="line" onclick={() => { if (!ctl.stepAuto()) studio.say(t('ctl.auto_same')); }}>
+              <span class="lname">{t('ctl.auto_fn')}</span>
+              <span class="lval">{ctl.autoIndex ? t('ctl.auto_secs', { n: C.ALT_AUTO_SECONDS[ctl.autoIndex] }) : t('ctl.off')}</span>
+            </button>
+          {/if}
           <button class="line" onclick={() => toggleSheet({ kind: 'name' })} aria-expanded={sheet?.kind === 'name'}>
             <span class="lname">{t('ctl.name_colour')}</span>
             <span class="lval">

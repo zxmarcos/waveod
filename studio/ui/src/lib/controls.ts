@@ -109,12 +109,18 @@ export function link(key: number, modes: number, when: number, action: number, s
 export const copyLink = (l: CtlLink): CtlLink => ({ ...l });
 export const copyTable = (t: CtlTable): CtlTable =>
   ({ links: t.links.map(copyLink), colour: [...t.colour], label: [...t.label], keymode: keymodes(t),
-     sceneColour: sceneColours(t), altColour: altColours(t), altSceneColour: altSceneColours(t), altLabel: altLabels(t) });
+     sceneColour: sceneColours(t), altColour: altColours(t), altSceneColour: altSceneColours(t), altLabel: altLabels(t), altAuto: altAutos(t) });
 /** the table's scene mode colours, six of them (a table from before them: automatic) */
 export const sceneColours = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => (t.sceneColour?.[k] ?? 0) & 7);
 /** the second functions' colours (0 = the first function's) and card names, six of each (a table from before them: none) */
 export const altColours = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => (t.altColour?.[k] ?? 0) & 15);
 export const altSceneColours = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => (t.altSceneColour?.[k] ?? 0) & 15);
+/** the second functions' auto off, six of them: an index of ALT_AUTO_SECONDS (0 = never; a table from before it: never) */
+export const ALT_AUTO_SECONDS = [0, 5, 10, 15, 30, 60];
+export const altAutos = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => {
+  const a = t.altAuto?.[k] ?? 0;
+  return a >= 0 && a < ALT_AUTO_SECONDS.length ? a : 0;
+});
 export const altLabels = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => t.altLabel?.[k] ?? '');
 /** a key's own colour in a footswitch mode (scene mode its own, preset and stomp mode share one); alt: the one set for
  *  its second function (0 = the first one's) */

@@ -857,6 +857,27 @@ def global_screen(p):
             check(True, 'refused: %s (%s)' % (bad, e))
     p.set_settings(dict(input_level=s['input_level']['value'], a4=s['a4']['value'], aux=s['aux']['value'],
                         eq={14: s['eq'][14]['value']}))
+    stomp_view(p)
+
+
+def stomp_view(p):
+    """setting 120 (settings.stomp_view): the STOMP tab's view, 0 cards, 1 cards + badges, 2 chain"""
+    s = p.settings()
+    v = s.get('stomp_view')
+    check(v is not None and (v['min'], v['max'], v['step'], v['ro']) == (0, 2, 1, False) and v['value'] == 0,
+          'stomp_view: 0..2, writable, the cards as the pedal comes (%s)' % v)
+    if v is None:
+        return
+    for n in (1, 2, 0):
+        r = p.set_settings(dict(stomp_view=n))
+        check(r['stomp_view']['value'] == n and p.settings()['stomp_view']['value'] == n
+              and r['scene_view']['value'] == s['scene_view']['value'], 'stomp_view %d set and read back' % n)
+    for bad in (3, -1, 9):                  # 3 was CHAIN + CARDS, taken out
+        try:
+            p.set_settings(dict(stomp_view=bad))
+            check(False, 'stomp_view %d refused' % bad)
+        except PedalError as e:
+            check(p.settings()['stomp_view']['value'] == 0, 'stomp_view %d refused (%s)' % (bad, e))
 
 def favorites(p):
     """protocol 17 (src/editor/wv_fav_msgs.c): a block saved, read back with favorites.py, applied, the default"""

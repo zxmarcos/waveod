@@ -110,6 +110,8 @@
   "studio.global.scene_chain": "Catena",
   "studio.global.scene_chain_bank": "Catena + banco",
   "studio.global.boot_anim": "Animazione di avvio",
+  "studio.global.stomp_view": "Schermata stomp",
+  "studio.global.stomp_badges": "Schede + badge",
   "studio.global.pedal_language": "Lingua del pedale",
   "studio.global.card_exp": "Pedali EXP",
   "studio.global.exp_note": "Calibra sul pedale: GLOBAL › PEDALI EXP › CALIBRA.",

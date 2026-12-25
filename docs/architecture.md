@@ -633,7 +633,7 @@ When the drum machine screen (7) is open, the normal LEDs stay on.
 
 `engine/looper.c` follows the original's looper (state at 0x20242D20; FUN_0002B2A4, FUN_0002B98C state machine,
 FUN_0002C13C record, FUN_0002C014 play, FUN_0002C2EC overdub, FUN_0002B318 level trigger): 16-bit samples in a
-0x788000-sample SDRAM buffer (section `.looper`, NOLOAD, not cleared), half of it for the loop and half for the
+0x786000-sample SDRAM buffer (section `.looper`, NOLOAD, not cleared), half of it for the loop and half for the
 last overdub when undo is on; record gain = level x 32768 / 300, playback = level x 300 / 32768 / 1e4; PRE
 records the mono guitar before the chain and plays into it, POST records the stereo output after the preset
 level and plays before the global EQ. The state machine runs at the start of every audio block and takes the

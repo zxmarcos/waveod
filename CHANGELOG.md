@@ -2,6 +2,33 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- Scenes home, `Chain + bank` view: a footswitch with a second function shows it (**F2**, its name and colour) while
+  it plays it, and the card says what holding the footswitch does.
+
+- Stomp home, `Chain` view: **BANK −**, **BANK +**, **C** and **D** now say what holding the footswitch does too, on a
+  second line of the card (on **C** and **D** the name moves beside the letter, in smaller type when it needs to).
+
+- The Stomp home screen can show the signal chain. Settings › `Display` › `Stomp screen` picks one of three views:
+  `Cards` (as before, the factory setting), `Cards + badges` (the chain's blocks on one line under the top bar, as
+  on the Presets home screen) or `Chain` (the chain drawn as on the chain screen, with each effect's name, what the
+  pairs **A + B**, **B + C**, **C + D** do, then **A**, **B** and **C** / **D** cut in two under **BANK −** /
+  **BANK +**). On `Chain` the chain only shows. Stored after the other settings (older records read as `Cards`);
+  setting 120 for waveod Studio, which shows it in Global › Display. See
+  [The Stomp screen's views](docs/manual/02-playing-live.md#the-stomp-screens-views).
+
+- Scenes home, `Chain` and `Chain + bank` views: the chain map's **IN** end is as narrow as it should be (it came
+  out as wide as **OUT L**, its width test reading past the end of the text). The map is now one piece shared with
+  the Stomp home's `Chain` view.
+
+- Footswitch second function: Auto off. An ALTERNATE footswitch switched to its second function goes back to the
+  first by itself 5, 10, 15, 30 or 60 s after it was last stepped on (Off = stays until held). The line
+  Auto off of the key's screen (and waveod Studio's controls editor) follows the second function's setting: the
+  preset's own with On in this preset, every preset's with Same as every preset. Stored at the end of the control
+  table (one byte per key), so earlier firmware reads the rest as before. See
+  [The second function](docs/manual/07-controls.md#the-second-function).
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,

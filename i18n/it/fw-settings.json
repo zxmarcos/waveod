@@ -38,6 +38,8 @@
   "fw.settings.scene_cards": "Schede",
   "fw.settings.scene_chain": "Catena",
   "fw.settings.scene_chain_bank": "Catena + banco",
+  "fw.settings.stomp_view": "Schermata stomp",
+  "fw.settings.stomp_badges": "Schede + badge",
   "fw.settings.bank_select": "Cambio banco",
   "fw.settings.bank_wait": "Attesa",
   "fw.settings.bank_instant": "Immediato",

@@ -3,7 +3,7 @@
 #include "platform/sdram.h"
 #include <string.h>
 
-#define HALF_SAMPLES   (LOOPER_SAMPLES / 2)    /* 0x3C4000: the loop's part when undo is on */
+#define HALF_SAMPLES   (LOOPER_SAMPLES / 2)    /* 0x3C3000: the loop's part when undo is on */
 #define REC_SCALE      109.22666931152344f     /* 32768 / 300 (DAT_0002BA98) */
 #define PLAY_SCALE     9.155273232863692e-07f  /* 300 / 32768 / 1e4 (DAT_0002BA9C) */
 #define TRIGGER_LEVEL  0.008f

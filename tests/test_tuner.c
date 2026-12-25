@@ -71,7 +71,7 @@ static void test_pitch(void)
    played), a little stiffness, twelve partials falling as 1 / h and decaying, 15 ms apart; decimated by pair
    averages and fed in chunks as the engine feeds the tuner. true_hz gets each string's pitch as the reading takes it:
    half its second partial. */
-#define STRUM_N (int)(1.3f * 22050.0f)
+#define STRUM_N 28665                           /* 1.3 s at 22050 Hz: an integer constant (a static array's size) */
 
 static void strum(float *out, const float *cents, float a4, float *true_hz, unsigned seed)
 {

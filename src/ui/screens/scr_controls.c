@@ -81,7 +81,7 @@
 #define LH_14      17
 #define CHIPS      6                        /* chip objects a row shows at most */
 #define ROWS       2
-#define LINES      4
+#define LINES      5
 #define SCAN_STEP  4                        /* places counted per tick (Editing every preset) */
 #define SCROLL_PAD 6
 
@@ -116,7 +116,7 @@ enum { IK_CHIP = 1, IK_ADD, IK_PILL, IK_LINE, IK_CTRL };
 #define ITEMS      (1 + ROWS * (CONTROL_MAX + 2) + LINES + 1)
 
 /* the rows that open something */
-enum { L_SECOND, L_NAME, L_NAME2, L_TOE, L_CAL, L_ONLY };
+enum { L_SECOND, L_AUTO, L_NAME, L_NAME2, L_TOE, L_CAL, L_ONLY };
 
 /* the sheets */
 enum { SH_NONE, SH_SCOPE, SH_SECOND, SH_NAME, SH_NAME2 };     /* SH_NAME2: the second function's name and colour */
@@ -384,6 +384,8 @@ static void collect(struct ui_ctx *ui)
     s.nlines = 0;
     if (has_card()) {
         s.lines[s.nlines++] = L_SECOND;
+        if (s.alternate)
+            s.lines[s.nlines++] = L_AUTO;
         s.lines[s.nlines++] = L_NAME;
         if (s.alternate)
             s.lines[s.nlines++] = L_NAME2;
@@ -585,6 +587,30 @@ static void set_keymode(struct ui_ctx *ui, int v)
                c->c[i].when != CW_PRESS;
     if (off)
         ui_toast(T(MSG_CTL_PRESS_ONLY_NOTE));
+    ui_ctl_edited(ui);
+}
+
+/* the table the key's auto off is kept in: the one that decides its second function (the global table, or the
+   preset's where it has its own); NULL = the preset follows every preset's, which is changed there */
+static struct preset_controls *auto_table(struct ui_ctx *ui)
+{
+    if (s.global)
+        return &ui->rig->global;
+    struct preset_controls *c = &ui->rig->preset.controls;
+    return c->keymode[s.key] & KM_SET(s.mode) ? c : NULL;
+}
+
+/* the next of Off, 5, 10, 15, 30, 60 s (a tap on its line) */
+static void step_auto(struct ui_ctx *ui)
+{
+    if (!has_card())
+        return;
+    struct preset_controls *c = auto_table(ui);
+    if (!c) {
+        ui_toast(T(MSG_CTLKEY_AUTO_SAME));
+        return;
+    }
+    c->alt_auto[s.key] = (uint8_t)((c->alt_auto[s.key] + 1) % ALT_AUTO_COUNT);
     ui_ctl_edited(ui);
 }
 
@@ -1154,6 +1180,10 @@ static void open_line(struct ui_ctx *ui, int i)
     case L_SECOND:
         sheet_show(ui, SH_SECOND, 0);
         break;
+    case L_AUTO:
+        step_auto(ui);
+        ui->rev++;
+        break;
     case L_NAME:
         sheet_show(ui, SH_NAME, 0);
         break;
@@ -1720,6 +1750,17 @@ static void line_refresh(struct ui_ctx *ui, int obj, int i)
         v = v < 0 ? control_keymode(&r->global, s.key, s.mode, 1) : v;
         name = T(MSG_CTLKEY_SECOND_FN);
         lv_snprintf(value, sizeof value, "%s", T(v == 1 ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
+        break;
+    }
+    case L_AUTO: {                                  /* where the second function is decided */
+        const struct preset_controls *a = auto_table(ui);
+        static const uint8_t secs[ALT_AUTO_COUNT] = ALT_AUTO_SECONDS;
+        int v = (a ? a : &r->global)->alt_auto[s.key] % ALT_AUTO_COUNT;
+        name = T(MSG_CTLKEY_AUTO_FN);
+        if (v)
+            lv_snprintf(value, sizeof value, T(MSG_CTLKEY_AUTO_SECS), secs[v]);
+        else
+            lv_snprintf(value, sizeof value, "%s", T(MSG_FSKEYS_OFF));
         break;
     }
     case L_NAME:

@@ -120,6 +120,14 @@ function each key plays (F2). Stored in the table (chunk 11): FUNCTION 2's links
 byte per key after the labels (the mode's bit = ALTERNATE, the bit << 4 = set by the preset); earlier firmware drops
 those links and reads every key as FREE.
 
+AUTO OFF: an ALTERNATE key switched to FUNCTION 2 goes back to FUNCTION 1 by itself 5, 10, 15, 30 or 60 s after it was
+last stepped on (or let go; held counts as in use), OFF = never. It is kept per key where the second function is decided:
+the preset's table where it sets its own mode, else the global one's (CONTROLS › key, the AUTO OFF line, shown while
+the key is ALTERNATE: a tap steps through the values; a preset that follows the global mode says so instead;
+Studio's controls editor has the same line). Stored as one byte per key (an index of 0, 5, 10, 15, 30, 60 s) at the end
+of chunk 11, after the second functions' names; earlier firmware stops before it and never switches back. The toast
+is `A: first function`.
+
 FUNCTION 2 has a card name and a LED colour of its own (the key's Second name and colour line, shown while the key
 is ALTERNATE, on the pedal and in the Studio): the name its card shows while it plays ("" = from its links, with the
 F2 mark either way), and the colour, where none (Same as 1st) is FUNCTION 1's; scene mode has its own, as for
@@ -517,6 +525,17 @@ Tap a card = what the footswitch does (as stepping on it), hold it = its block's
 CONTROLS). EFX goes to the next mode (SCENES), MENU press
 opens the CHAIN tab, CTRL the footswitches and pedals (CONTROLS); the knobs work as on the home screen.
 
+GLOBAL › DISPLAY › STOMP SCREEN picks one of three views (the tab builds itself again when it changes):
+
+- CARDS (factory): as above, with the pairs (A + B, B + C, C + D) on the line between the rows.
+- CARDS + BADGES: the same under the chain's tiles on one line (the PRESET tab's strip, in chain order; tap = edit
+  the block, hold = on/off), the cards' rows lower.
+- CHAIN: the CHAIN tab's grid on top (its rows, the split and merge diamonds, each row's ends; tag over the effect's
+  name, the tag alone with three rows), each block lit while on; below it A and B, and C / D in halves under
+  BANK − / BANK + (as the SCENES tab's CHAIN + BANK), the pairs' line between the grid and the keys.
+
+On CHAIN the chain only shows (no touch); the cards work as above.
+
 ## Scenes (tab SCENES, waveod's)
 
 A scene is a state of the same preset: which blocks are on and the values of its scene parameters. Recalling one
@@ -716,7 +735,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
 | PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware; AUTO CAB: ON (factory) / OFF, an amp chosen also sets its cabinet in the Cab blocks it plays through (06 Models, below), record 0 +0x11, the stock firmware's Auto CAB Match (editor setting 26) |
 | CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
-| DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger; SCENE SCREEN: CARDS (factory) / CHAIN / CHAIN + BANK, the SCENES tab as the cards or as a map of the chain (its rows, joints and ends, each block lit while on, read only) over the four scene keys, with BANK - / + over C / D in halves on CHAIN + BANK; START-UP ANIMATION: ON (factory) / OFF, OFF shows the home screen at once at power-up, the controls live with it, from the next power-up (settings.boot_anim_off, editor setting 47) |
+| DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger; SCENE SCREEN: CARDS (factory) / CHAIN / CHAIN + BANK, the SCENES tab as the cards or as a map of the chain (its rows, joints and ends, each block lit while on, read only) over the four scene keys, with BANK - / + over C / D in halves on CHAIN + BANK; START-UP ANIMATION: ON (factory) / OFF, OFF shows the home screen at once at power-up, the controls live with it, from the next power-up (settings.boot_anim_off, editor setting 47); STOMP SCREEN: CARDS (factory) / CARDS + BADGES / CHAIN, the STOMP tab as the cards, the cards under the chain's tiles, or the CHAIN tab's grid, then the pairs' line and A, B and C / D in halves under BANK - / + (see 02 Stomp) |
 | LATENCY | TEST: opens the latency test, with the last result |
 | SYSTEM | DIAGNOSTICS: the panel (clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); PROTECTION: a knob picks FAULT / HANG / HANG, NO IRQ, a tap on it runs it: the pedal restarts and tells what happened (saves the settings first; unsaved preset edits are lost); VERSION: git revision of the build |
 

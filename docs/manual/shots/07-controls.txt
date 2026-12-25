@@ -8,7 +8,7 @@ wait:3000 press:CTRL wait:700 tap:305,22 wait:500 tap:60,235 wait:700 shot:07_ke
 wait:3000 press:CTRL wait:700 tap:305,22 wait:500 tap:60,235 wait:700 tap:200,232 wait:300 tap:200,232 wait:700 shot:07_name
 # A in Stomp mode with the second function on (Tap tempo, named TAP, magenta): the white ring on its own name and
 # colour line, then that line's sheet
-wait:3000 press:CTRL wait:700 tap:305,22 wait:500 tap:60,235 wait:700 tap:200,190 wait:300 tap:200,190 wait:700 tap:200,236 wait:800 tap:140,115 wait:800 tap:318,22 wait:600 tap:200,66 wait:600 tap:28,20 wait:700 turn:MENU:3 wait:500 press:MENU wait:800 tap:341,244 wait:300 tap:240,200 wait:700 tap:218,139 wait:150 tap:34,176 wait:150 tap:448,139 wait:150 tap:424,245 wait:800 shot:07_second_on press:MENU wait:800 shot:07_name2
+wait:3000 press:CTRL wait:700 tap:305,22 wait:500 tap:60,235 wait:700 tap:200,190 wait:300 tap:200,190 wait:700 tap:200,236 wait:800 tap:140,115 wait:800 tap:318,22 wait:600 tap:200,66 wait:600 tap:28,20 wait:700 turn:MENU:4 wait:500 press:MENU wait:800 tap:341,244 wait:300 tap:240,200 wait:700 tap:218,139 wait:150 tap:34,176 wait:150 tap:448,139 wait:150 tap:424,245 wait:800 shot:07_second_on press:MENU wait:800 shot:07_name2
 # A in Presets mode: the pill's sheet, then Change it for every preset (its top, then scrolled to its last row)
 wait:3000 press:CTRL wait:700 tap:60,235 wait:700 tap:400,82 wait:700 shot:07_scope tap:200,241 wait:1500 shot:07_every turn:MENU:6 wait:400 shot:07_every_end
 # the pair A + B; expression pedal 1; the MIDI chip (a MIDI CC's screen)

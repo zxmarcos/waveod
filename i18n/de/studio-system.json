@@ -110,6 +110,8 @@
   "studio.global.scene_chain": "Kette",
   "studio.global.scene_chain_bank": "Kette + Bank",
   "studio.global.boot_anim": "Startanimation",
+  "studio.global.stomp_view": "Stomp-Ansicht",
+  "studio.global.stomp_badges": "Karten + Badges",
   "studio.global.pedal_language": "Sprache des Pedals",
   "studio.global.card_exp": "EXP-Pedale",
   "studio.global.exp_note": "Kalibrieren Sie am Pedal: GLOBAL › EXP-PEDALE › KALIBRIEREN.",

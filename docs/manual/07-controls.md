@@ -223,6 +223,12 @@ When it is on, the rows are `Press` (the first function) and `Second` (the secon
   `Second function: only Press actions work` when the footswitch has some.
 - The footswitch does not switch to a function that has no actions.
 - The function a footswitch is on stays when you change presets.
+- **Auto off.** While the second function is on, the line `Auto off` sets how long after you last stepped on that
+  footswitch it goes back to the first function by itself: `Off`, `5 s`, `10 s`, `15 s`, `30 s` or `60 s`. Tap
+  the line to go to the next value. The screen says `A: first function` when it happens. It follows the second
+  function's setting: with `On in this preset` the interval belongs to the preset; with `Same as every preset` it is
+  the one set for every preset (the line shows it, and tapping it says where to change it). Holding the footswitch
+  counts as using it.
 
 Only **A** to **D**, **BANK −** and **BANK +** have this line and the next ones. While editing every preset, the sheet
 offers `Off` and `On`.

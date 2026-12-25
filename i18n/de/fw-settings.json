@@ -38,6 +38,8 @@
   "fw.settings.scene_cards": "Karten",
   "fw.settings.scene_chain": "Kette",
   "fw.settings.scene_chain_bank": "Kette + Bank",
+  "fw.settings.stomp_view": "Stomp-Ansicht",
+  "fw.settings.stomp_badges": "Karten + Badges",
   "fw.settings.bank_select": "Bankwechsel",
   "fw.settings.bank_wait": "Warten",
   "fw.settings.bank_instant": "Sofort",

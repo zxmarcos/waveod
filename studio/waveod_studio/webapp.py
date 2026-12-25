@@ -304,7 +304,7 @@ def table_view(t):
     """a control table (controls.Table) as the page edits it"""
     return dict(links=[{k: getattr(l, k) for k in CT.Link.__slots__} for l in t.links], colour=list(t.colour),
                 label=list(t.label), keymode=list(t.keymode), sceneColour=list(t.scene_colour),
-                altColour=list(t.alt_colour), altSceneColour=list(t.alt_scene_colour), altLabel=list(t.alt_label))
+                altColour=list(t.alt_colour), altSceneColour=list(t.alt_scene_colour), altLabel=list(t.alt_label), altAuto=list(t.alt_auto))
 
 
 def table_from(d, is_global=False):
@@ -339,7 +339,9 @@ def table_from(d, is_global=False):
                                      [:CT.FOOTSWITCH_KEYS]] for name in ('altColour', 'altSceneColour'))
     alt_label = [str(s).upper()[:CT.LABEL_LEN] for s in (list(d.get('altLabel') or []) + [''] * CT.FOOTSWITCH_KEYS)
                  [:CT.FOOTSWITCH_KEYS]]
-    t = CT.Table(links, colour, label, keymode, scene_colour, alt_colour, alt_scene_colour, alt_label)
+    alt_auto = [int(a) if 0 <= int(a) < len(CT.ALT_AUTO_SECONDS) else 0 for a in
+                (list(d.get('altAuto') or []) + [0] * CT.FOOTSWITCH_KEYS)[:CT.FOOTSWITCH_KEYS]]
+    t = CT.Table(links, colour, label, keymode, scene_colour, alt_colour, alt_scene_colour, alt_label, alt_auto)
     back = CT.Table.decode(t.encode())
     if back is None or len(back.links) != len(links):
         bad = next((k for k, l in enumerate(links) if not back or k >= len(back.links) or back.links[k] != l), 0)

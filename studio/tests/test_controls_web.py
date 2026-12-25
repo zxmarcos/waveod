@@ -60,7 +60,8 @@ def main():
           view3['altLabel'] == t3.alt_label and webapp.table_from(view3).encode() == t3.encode(),
           'D\'s second function: its colour, scene mode colour and card name kept')
     check(t3.copy().encode() == t3.encode(), 'a copy keeps them')
-    second = 3 * C.FOOTSWITCH_KEYS + len(t3.alt_label[C.D])    # two colours and a name's length per key, the name
+    # two colours, a name's length and an auto off per key, the name
+    second = 4 * C.FOOTSWITCH_KEYS + len(t3.alt_label[C.D])
     old = C.Table.decode(t3.encode()[:-second])
     check(old.alt_colour == [0] * C.FOOTSWITCH_KEYS and old.alt_label == [''] * C.FOOTSWITCH_KEYS and
           old.keymode == t3.keymode and old.label == t3.label,

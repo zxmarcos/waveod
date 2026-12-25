@@ -22,7 +22,7 @@ export interface CtlOpen {
 
 const snapshot = (t: CtlTable, mods: ModSettings[] | null) => JSON.stringify([
   t.links.filter((l) => !C.unset(l)), t.colour, t.label.map((s) => s.toUpperCase()), C.keymodes(t), C.sceneColours(t), mods,
-  C.altColours(t), C.altSceneColours(t), C.altLabels(t).map((s) => s.toUpperCase()),
+  C.altColours(t), C.altSceneColours(t), C.altLabels(t).map((s) => s.toUpperCase()), C.altAutos(t),
 ]);
 
 /** no global table read (a pedal that has none): every group the preset's own */
@@ -134,7 +134,7 @@ class Ctl {
     this.open = o;
     this.table = { links: [], colour: [0, 0, 0, 0, 0, 0], label: ['', '', '', '', '', ''], keymode: [0, 0, 0, 0, 0, 0],
                    sceneColour: [0, 0, 0, 0, 0, 0], altColour: [0, 0, 0, 0, 0, 0], altSceneColour: [0, 0, 0, 0, 0, 0],
-                   altLabel: ['', '', '', '', '', ''] };
+                   altLabel: ['', '', '', '', '', ''], altAuto: [0, 0, 0, 0, 0, 0] };
     this.mods = null;
     this.glob = null;
     this.blocks = [];
@@ -168,6 +168,7 @@ class Ctl {
       altColour: C.altColours(this.table),
       altSceneColour: C.altSceneColours(this.table),
       altLabel: C.altLabels(this.table).map((s) => s.toUpperCase().slice(0, C.LABEL_LEN)),
+      altAuto: C.altAutos(this.table),
     };
   }
 
@@ -720,6 +721,22 @@ class Ctl {
   }
   /** the key's card name (alt: its second function's), '' = from its actions */
   labelOf(key: number, alt = false) { return (alt ? this.table.altLabel?.[key] : this.table.label[key]) ?? ''; }
+  /** the key's auto off as it plays here: an index of C.ALT_AUTO_SECONDS (0 = never), kept where its second function
+   *  is decided (this table, or every preset's global one while the preset follows it) */
+  get autoIndex() {
+    const t = this.autoInherited && this.glob ? this.glob : this.table;
+    return C.altAutos(t)[this.key];
+  }
+  /** a preset that follows every preset's second function: its auto off is changed there */
+  get autoInherited() { return !this.isGlobal && this.keyMode < 0; }
+  /** the next of never, 5, 10, 15, 30, 60 s (scr_controls.c step_auto); false = it is every preset's */
+  stepAuto(): boolean {
+    if (this.autoInherited) return false;
+    const a = C.altAutos(this.table);
+    a[this.key] = (a[this.key] + 1) % C.ALT_AUTO_SECONDS.length;
+    this.table.altAuto = a;
+    return true;
+  }
   setLabel(text: string, alt = false) {
     const s = text.toUpperCase().slice(0, C.LABEL_LEN);
     if (!alt) { this.table.label[this.key] = s; return; }

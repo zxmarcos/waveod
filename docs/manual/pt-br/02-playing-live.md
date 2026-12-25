@@ -102,6 +102,31 @@ tocar nela não faz nada.
 | **EXIT** | Nada: esta é a tela inicial. |
 | Outros botões | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
+### As visualizações da tela Stomp
+
+O ajuste Settings › `Display` › `Stomp screen` ([`Display`](12-global.md#display)) escolhe a aparência desta tela:
+`Cards` (acima, como vem de fábrica), `Cards + badges` ou `Chain`.
+
+![A tela inicial do modo Stomp com Stomp screen em Cards + badges](../images/02_stomp_badges.png)
+
+`Cards + badges` acrescenta a cadeia numa linha logo abaixo da barra superior, como na tela inicial do modo Presets:
+a categoria de cada bloco na cor dele enquanto está ligado, cinza enquanto está desligado. Os cartões abaixo são os
+mesmos, um pouco mais baixos. Toque num bloco para abrir a tela dele ([A tela de um bloco](05-editing-blocks.md#a-tela-de-um-bloco)),
+segure para ligá-lo ou desligá-lo.
+
+![A tela inicial do modo Stomp com Stomp screen em Chain](../images/02_stomp_chain.png)
+
+Em `Chain`, a cadeia do preset ocupa a parte de cima, desenhada como na tela da cadeia: as duas ou três linhas dela,
+o split e o merge onde eles estão, e a categoria de cada bloco sobre o nome do efeito (com três linhas, só a
+categoria). Um bloco fica na cor dele enquanto está ligado, cinza enquanto está desligado, e acompanha os
+footswitches. **A** e **B** ficam abaixo dela, e **C** e **D** são cortados em dois, como os footswitches na
+pedaleira: as metades de cima são **BANK −** e **BANK +**, as de baixo **C** e **D**. Entre a cadeia e os cartões, a linha dos
+pares diz o que `A + B`, `B + C` e `C + D` fazem. O número e o nome do preset ficam só na barra superior.
+
+Em `Chain` a cadeia é só para ver: tocar nela não faz nada. Os cartões funcionam como na tabela acima. Cada um deles
+diz embaixo o que segurar o footswitch faz; nos cartões de meia altura (**BANK −**, **BANK +**, **C**
+e **D**) é a segunda das duas linhas, e um nome comprido termina em `...`. Enquanto **C** ou **D** está na segunda função, essa linha começa com **F2**.
+
 ## A tela inicial do modo Cenas
 
 ![A tela inicial no modo Cenas](../images/02_scenes.png)
@@ -159,6 +184,9 @@ footswitches continuam funcionando). O mapa é só para ver: tocar nele não faz
 `Chain + bank` é igual, mas com as teclas **C** e **D** cortadas em duas, como os footswitches na pedaleira: as
 metades de cima são **BANK −** e **BANK +** (tocar nelas é o mesmo que pisar nesse footswitch), as de baixo são as
 cenas 3 e 4.
+
+Nesta visualização, uma tecla com segunda função ou com uma ação própria no segurar diz isso no cartão
+e enquanto está na segunda função o cartão mostra essa função, marcada com **F2**.
 
 Os controles são os da tabela acima, sem a linha de blocos.
 

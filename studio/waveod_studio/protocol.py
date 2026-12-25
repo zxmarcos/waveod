@@ -69,7 +69,8 @@ SETTING_IDS = dict(
     vol_return=97,                                                  # the jacks' own volumes, 0..100 (100 = as it comes);
     vol_out_l=99, vol_out_r=100, vol_send=101,                      # 96 and 98 unused (the input's and AUX IN's are
                                                                     # input_level and aux)
-    cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
+    cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50,                  # read only: degrees C, None = unknown
+    stomp_view=120)                                                 # the stomp tab: 0 cards, 1 + badges, 2 chain
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
 SETTING_FLOATS = {48, 49, 50}                                       # the system's: tenths of a degree, NaN unknown

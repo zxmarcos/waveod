@@ -463,7 +463,7 @@ export interface CtlLink {
 /** altColour, altSceneColour, altLabel: an ALTERNATE key's second function's (colour 0 = the first one's) */
 export interface CtlTable {
   links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[]; sceneColour?: number[];
-  altColour?: number[]; altSceneColour?: number[]; altLabel?: string[];
+  altColour?: number[]; altSceneColour?: number[]; altLabel?: string[]; altAuto?: number[];
 }
 export interface CtlParam { index: number; knob: number; name: string; min: number; max: number; step: number }
 export interface CtlBlock { slot: number; menu: number; name: string; params: CtlParam[] }

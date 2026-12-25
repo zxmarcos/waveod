@@ -2,6 +2,34 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- Tela inicial do modo Cenas, visualização `Chain + bank`: um footswitch com segunda função a mostra (**F2**, o
+  nome e a cor dela) enquanto está nela, e o cartão diz o que segurar o footswitch faz.
+
+- Tela inicial do modo Stomp, visualização `Chain`: **BANK −**, **BANK +**, **C** e **D** agora também mostram o que
+  segurar o footswitch faz, numa segunda linha do cartão (em **C** e **D** o nome fica ao lado da letra, em fonte menor quando preciso).
+
+- A tela inicial do modo Stomp pode mostrar a cadeia de sinal. Settings › `Display` › `Stomp screen` escolhe uma de
+  três visualizações: `Cards` (como antes, o ajuste de fábrica), `Cards + badges` (os blocos da cadeia numa linha
+  abaixo da barra superior, como na tela inicial do modo Presets) ou `Chain` (a cadeia desenhada como na tela da
+  cadeia, com o nome de cada efeito, o que os pares **A + B**, **B + C**, **C + D** fazem, e então **A**, **B** e
+  **C** / **D** cortados em dois sob **BANK −** / **BANK +**). Em `Chain` a cadeia é só para ver. Guardado depois dos
+  outros ajustes (registros antigos são lidos como `Cards`); ajuste 120 para o waveod Studio, que o mostra em
+  Global › Display. Veja
+  [As visualizações da tela Stomp](docs/manual/pt-br/02-playing-live.md#as-visualizações-da-tela-stomp).
+
+- Tela inicial do modo Cenas, visualizações `Chain` e `Chain + bank`: a ponta **IN** do mapa da cadeia tem a
+  largura certa (saía tão larga quanto **OUT L**, porque o teste de largura lia além do fim do texto). O mapa agora
+  é uma peça só, compartilhada com a visualização `Chain` da tela inicial do modo Stomp.
+
+- Segunda função do footswitch: Auto off. Um footswitch ALTERNATE na segunda função volta sozinho para a primeira
+  5, 10, 15, 30 ou 60 s depois da última pisada (Off = fica até você segurar). A linha Auto off da tela
+  da tecla (e do editor de controles do waveod Studio) segue o ajuste da segunda função: o do próprio preset com
+  On in this preset, o de todos os presets com Same as every preset. Guardado no fim da tabela de controles (um
+  byte por tecla), então o firmware anterior lê o resto como antes. Veja
+  [A segunda função](docs/manual/pt-br/07-controls.md#a-segunda-função).
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

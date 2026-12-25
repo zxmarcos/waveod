@@ -36,6 +36,15 @@ int control_from_global(const struct rig *r, int key, int mode, int hold, int al
 int control_alternate(const struct rig *r, int key, int mode);
 int control_alt(const struct rig *r, int key, int mode);
 void control_alt_flip(struct rig *r, int key);
+/* An ALTERNATE key's auto off: the seconds after its last press it goes back to its first function (5, 10, 15, 30
+   or 60; 0 = never, or not ALTERNATE). Set where the key's second function is decided (alt_auto, preset_format.h:
+   the preset's table where it has KM_SET(mode), else the global one's). control_alt_auto_index: a value of
+   seconds as the index alt_auto stores (0 when it is none of them). */
+unsigned control_alt_auto(const struct rig *r, int key, int mode);
+int control_alt_auto_index(unsigned seconds);
+/* Whether the key, playing its second function now, has been left alone (idle_ms since it was last stepped on or
+   let go) for its auto off: it goes back to the first function (ui/footswitch.c flips it). */
+int control_alt_auto_due(const struct rig *r, int key, int mode, uint32_t idle_ms);
 /* Whether an ALTERNATE key may switch now: the function it would go to has links that act here. One without (an
    empty second function) is not switched to: the key would do nothing until held again. */
 int control_alt_ready(const struct rig *r, int key, int mode);
