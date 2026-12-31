@@ -66,6 +66,7 @@ class Nam {
           ? await studio.call((b) => b.writeCapture(d.slot, d.file.path, d.name))
           : await studio.call((b) => b.writeNam(d.slot, d.file.path, d.name, d.native));
       this.draft = null;
+      this.picked = d.slot;
       studio.say(t('nam.written', { n: d.slot + 1, name: d.name.trim(), kind: this.slots[d.slot]?.kind_text ?? '' }));
       void studio.reloadCatalogs([MENU_CLONE]);
     } catch (e) {

@@ -86,6 +86,9 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through
   every choice. See [the manual](docs/manual/12-global.md#going-back-to-the-saved-value).
 
+- waveod Studio, NAM and IRs: the sheet that writes a file asks for the slot too, the one picked on the screen unless
+  you choose another. A file from TONE3000 no longer has to be found again because the wrong slot was picked.
+
 - waveod Studio on Linux: an AppImage, a `.deb` and a `.rpm` (x86-64), with the pedal's MIDI on ALSA. See
   [Linux](studio/README.md#linux).
 

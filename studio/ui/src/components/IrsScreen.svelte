@@ -164,9 +164,16 @@
       <button role="radio" aria-checked={d.normalize} class:on={d.normalize} onclick={() => irs.normalize(true)}>{t('irs.level_match')}</button>
     </div>
     {#if d.file.clipped}<p class="lost">{tn('irs.clipped', d.file.clipped)}</p>{/if}
-    <label class="name"><span>{t('irs.name_label')}</span>
-      <input bind:value={d.name} maxlength="16" spellcheck="false" use:take />
-    </label>
+    <div class="where">
+      <label class="name"><span>{t('nam.slot_label')}</span>
+        <select bind:value={d.slot} disabled={d.busy}>
+          {#each slots ?? [] as x (x.slot)}<option value={x.slot}>{x.slot + 1} · {x.used ? x.name : t('irs.empty')}</option>{/each}
+        </select>
+      </label>
+      <label class="name"><span>{t('irs.name_label')}</span>
+        <input bind:value={d.name} maxlength="16" spellcheck="false" use:take />
+      </label>
+    </div>
     <p class="lost" class:safe={!was?.used}>
       {#if !was?.used}{t('irs.slot_empty')}
       {:else}{t('irs.replaces_before', { n: d.slot + 1 })} <b>{was.name}</b>. {t('irs.replaces_after')}{/if}
@@ -283,13 +290,15 @@
   .seg button { flex: 1; border-radius: 14px; font: 600 15px var(--f-display); color: var(--second); transition: background 0.15s, color 0.15s; }
   .seg button:hover { color: var(--primary); }
   .seg button.on { background: var(--raised); color: var(--primary); }
-  .name { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .where { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; }
+  .name { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-bottom: 12px; }
   .name span { font-size: 13px; color: var(--quiet); }
-  .name input {
+  .name input, .name select {
     height: 38px; padding: 0 12px; border-radius: 10px; background: var(--sunk); border: 0; outline: none;
     font: 600 17px var(--f-display); user-select: text;
   }
-  .name input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .name select { color: var(--primary); }
+  .name input:focus, .name select:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
   .lost { margin: 6px 0 16px; font-size: 15px; line-height: 1.45; color: var(--accent); }
   .lost.safe { color: var(--second); }
   .lost b { font-weight: 600; color: var(--primary); }

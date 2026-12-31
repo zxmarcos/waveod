@@ -77,6 +77,7 @@
   "studio.nam.filters_taps": "{a} + {b} pontos",
   "studio.nam.weights": "A2-Lite · {n} pesos",
   "studio.nam.loudness_none": "não informado (-18 dB)",
+  "studio.nam.slot_label": "Slot no pedal",
   "studio.nam.name_label": "Nome no pedal (até 16 letras)",
   "studio.nam.engine_aria": "Motor",
   "studio.nam.engine_nam": "Motor NAM (a rede)",

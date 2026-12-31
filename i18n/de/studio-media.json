@@ -77,6 +77,7 @@
   "studio.nam.filters_taps": "{a} + {b} Taps",
   "studio.nam.weights": "A2-Lite · {n} Gewichte",
   "studio.nam.loudness_none": "nicht angegeben (-18 dB)",
+  "studio.nam.slot_label": "Slot im Pedal",
   "studio.nam.name_label": "Name am Pedal (bis 16 Zeichen)",
   "studio.nam.engine_aria": "Engine",
   "studio.nam.engine_nam": "NAM-Engine (das Netz)",

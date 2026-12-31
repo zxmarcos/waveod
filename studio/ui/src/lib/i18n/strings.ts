@@ -814,6 +814,7 @@ export type MsgKey =
   | 'nam.filters_taps'
   | 'nam.weights'
   | 'nam.loudness_none'
+  | 'nam.slot_label'
   | 'nam.name_label'
   | 'nam.engine_aria'
   | 'nam.engine_nam'
@@ -2857,6 +2858,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "nam.filters_taps": "{a} + {b} taps",
     "nam.weights": "A2-Lite · {n} weights",
     "nam.loudness_none": "not given (-18 dB)",
+    "nam.slot_label": "Slot on the pedal",
     "nam.name_label": "Name on the pedal (up to 16 letters)",
     "nam.engine_aria": "Engine",
     "nam.engine_nam": "NAM engine (the network)",
@@ -4899,6 +4901,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "nam.filters_taps": "{a} + {b} pontos",
     "nam.weights": "A2-Lite · {n} pesos",
     "nam.loudness_none": "não informado (-18 dB)",
+    "nam.slot_label": "Slot no pedal",
     "nam.name_label": "Nome no pedal (até 16 letras)",
     "nam.engine_aria": "Motor",
     "nam.engine_nam": "Motor NAM (a rede)",
@@ -6941,6 +6944,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "nam.filters_taps": "{a} + {b} puntos",
     "nam.weights": "A2-Lite · {n} pesos",
     "nam.loudness_none": "no indicado (-18 dB)",
+    "nam.slot_label": "Slot en el pedal",
     "nam.name_label": "Nombre en el pedal (hasta 16 letras)",
     "nam.engine_aria": "Motor",
     "nam.engine_nam": "Motor NAM (la red)",
@@ -8983,6 +8987,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "nam.filters_taps": "{a} + {b} Taps",
     "nam.weights": "A2-Lite · {n} Gewichte",
     "nam.loudness_none": "nicht angegeben (-18 dB)",
+    "nam.slot_label": "Slot im Pedal",
     "nam.name_label": "Name am Pedal (bis 16 Zeichen)",
     "nam.engine_aria": "Engine",
     "nam.engine_nam": "NAM-Engine (das Netz)",
@@ -11025,6 +11030,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "nam.filters_taps": "{a} + {b} punti",
     "nam.weights": "A2-Lite · {n} pesi",
     "nam.loudness_none": "non indicata (-18 dB)",
+    "nam.slot_label": "Slot sul pedale",
     "nam.name_label": "Nome sul pedale (fino a 16 lettere)",
     "nam.engine_aria": "Motore",
     "nam.engine_nam": "Motore NAM (la rete)",

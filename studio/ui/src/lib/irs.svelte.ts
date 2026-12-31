@@ -60,6 +60,7 @@ class Irs {
     try {
       this.slots = await studio.call((b) => b.writeIr(d.slot, d.file.path, d.name, d.normalize));
       this.draft = null;
+      this.picked = d.slot;
       studio.say(t('irs.written', { n: d.slot + 1, name: d.name.trim() }));
       void studio.reloadCatalogs([MENU_IR]);
     } catch (e) {

@@ -67,6 +67,9 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
   opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
 
+- waveod Studio, NAM e IRs: a janela que grava um arquivo também pergunta o slot, que é o marcado na tela se você não
+  escolher outro. Não é mais preciso achar de novo um arquivo no TONE3000 porque o slot marcado era o errado.
+
 - waveod Studio no Linux: um AppImage, um `.deb` e um `.rpm` (x86-64), com o MIDI da pedaleira pelo ALSA. Veja
   [Linux](studio/README.md#linux).
 

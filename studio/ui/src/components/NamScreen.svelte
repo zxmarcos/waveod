@@ -119,9 +119,16 @@
         <div><dt>{t('nam.loudness')}</dt><dd>{d.file.loudness === null ? t('nam.loudness_none') : db(d.file.loudness)}</dd></div>
       </dl>
     {/if}
-    <label class="name"><span>{t('nam.name_label')}</span>
-      <input bind:value={d.name} maxlength="16" spellcheck="false" use:take />
-    </label>
+    <div class="where">
+      <label class="name"><span>{t('nam.slot_label')}</span>
+        <select bind:value={d.slot} disabled={d.busy}>
+          {#each slots ?? [] as x (x.slot)}<option value={x.slot}>{x.slot + 1} · {x.kind === KIND.EMPTY ? t('nam.empty') : x.name}</option>{/each}
+        </select>
+      </label>
+      <label class="name"><span>{t('nam.name_label')}</span>
+        <input bind:value={d.name} maxlength="16" spellcheck="false" use:take />
+      </label>
+    </div>
     {#if d.file.lite && d.file.convert}
       <div class="seg" role="radiogroup" aria-label={t('nam.engine_aria')}>
         <button role="radio" aria-checked={d.engine === 'nam'} class:on={d.engine === 'nam'} disabled={d.busy}
@@ -238,13 +245,15 @@
   .source button { padding: 0; font: 600 14px var(--f-display); color: var(--primary); text-align: left; }
   .source button:hover { text-decoration: underline; }
   .sheet .facts { display: flex; gap: 28px; flex-wrap: wrap; margin: 0 0 16px; }
-  .name { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .where { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; }
+  .name { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-bottom: 14px; }
   .name span { font-size: 13px; color: var(--quiet); }
-  .name input {
+  .name input, .name select {
     height: 38px; padding: 0 12px; border-radius: 10px; background: var(--sunk); border: 0; outline: none;
     font: 600 17px var(--f-display); user-select: text;
   }
-  .name input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .name select { color: var(--primary); }
+  .name input:focus, .name select:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
   .seg { display: flex; gap: 2px; height: 34px; padding: 3px; border-radius: 17px; background: var(--sunk); margin-bottom: 8px; }
   .seg button { flex: 1; border-radius: 14px; font: 600 15px var(--f-display); color: var(--second); transition: background 0.15s, color 0.15s; }
   .seg button:hover:not(:disabled) { color: var(--primary); }
