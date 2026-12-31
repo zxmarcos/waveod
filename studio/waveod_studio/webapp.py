@@ -1801,6 +1801,7 @@ class Api:
         win = None
         try:
             import webview
+            self._share_profile()
             win = webview.create_window(tr('py.t3k_window'), flow.url, width=1180, height=860, min_size=(760, 560),
                                         background_color='#0A0A09')     # no js_api: a remote page reaches nothing
         except Exception:                           # noqa: BLE001 - the browser then
@@ -1812,6 +1813,14 @@ class Api:
         win.events.closed += flow.cancel           # the user closed it: canceled (nothing if it already ended)
         flow.on_end = lambda: self._t3k_drop(win)   # picked / canceled / failed: the window goes
         return dict(window=True)
+
+    def _share_profile(self):
+        """pywebview's Qt windows (Linux) each open a browser profile of their own on the same storage folder: the
+        second one never loads its page, and takes the processor and the memory. The next windows get the main one's"""
+        qt = sys.modules.get('webview.platforms.qt')
+        if qt:
+            profile = qt.BrowserView.instances[self._window.uid].profile
+            qt.QWebEngineProfile = lambda *_: profile
 
     def _t3k_drop(self, win):
         if self._t3k_win is win:
