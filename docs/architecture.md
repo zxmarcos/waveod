@@ -708,7 +708,8 @@ The USB interrupt runs above the audio one: the isochronous endpoints then only 
 although an audio block takes about that long to process.
 
 `src/usb` is the same on the pedal and in the host build (where `host/host_usb.c` plays the computer for the
-tests). It presents the original's identity byte for byte (`usb/usb_desc.c`: VID 0x84EF, PID 0x0282, both
+tests). A full-speed host is offered 64 byte MIDI packets ([usb_full_speed.md](usb_full_speed.md)). At high speed it
+presents the original's identity byte for byte (`usb/usb_desc.c`: VID 0x84EF, PID 0x0282, both
 configurations, the strings), chosen by the global USB mode (record 0 +0x230):
 
 | Mode | Interfaces |

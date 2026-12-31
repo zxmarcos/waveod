@@ -15,6 +15,10 @@
 #define USB_DESC_CONFIG_6X4_LEN   0x1B5
 #define USB_STRINGS               7
 
+/* the MIDI endpoints' packet, by the speed of the connection (docs/usb_full_speed.md) */
+#define USB_MIDI_PACKET_HIGH      512
+#define USB_MIDI_PACKET_FULL      64
+
 /* interfaces and endpoints of the configurations */
 #define USB_IF_AUDIO_CONTROL      0
 #define USB_IF_AUDIO_REC          1         /* to the computer */

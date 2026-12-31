@@ -7,6 +7,7 @@
 #define RX_RING     8192                    /* MIDI bytes, power of two */
 #define TX_RING     1024                    /* event packets, power of two */
 #define XFER_IN     256                     /* bytes per IN transfer: always a short packet */
+#define XFER_IN_FS  (USB_MIDI_PACKET_FULL - 4)  /* the same at full speed */
 #define RX_ROOM     (USB_XFER_MAX / 4 * 3)  /* the most MIDI bytes one OUT transfer can carry */
 
 /* MIDI bytes carried by each code index number (USB MIDI 1.0, table 4-1) */
@@ -22,6 +23,7 @@ static struct {
     volatile uint32_t tx_head, tx_tail;     /* head: main loop, tail: USB interrupt */
     volatile uint32_t clk_posted;           /* timing clocks: posted by the clock interrupt, */
     uint32_t clk_sent;                      /* sent by the USB interrupt (or the main loop holding it off) */
+    uint16_t out_len, in_max;               /* bytes per OUT and IN transfer, by the connection's speed */
     uint8_t xfer[XFER_IN];
 } um;
 
@@ -34,7 +36,7 @@ void usb_midi_init(void)
 static void arm_rx(void)
 {
     if (um.up && !um.rx_armed && RX_RING - (um.rx_head - um.rx_tail) >= RX_ROOM &&
-        usb_dcd_xfer(USB_EP_MIDI_OUT, 0, USB_XFER_MAX) == 0)
+        usb_dcd_xfer(USB_EP_MIDI_OUT, 0, um.out_len) == 0)
         um.rx_armed = 1;
 }
 
@@ -45,12 +47,12 @@ static void kick_tx(void)
         return;
     uint32_t n = 0, tail = um.tx_tail;
     static const uint8_t clock_event[4] = { 0x0f, 0xf8, 0, 0 };
-    for (uint32_t k = 0; k < clocks && n + 4 <= XFER_IN; k++) {
+    for (uint32_t k = 0; k < clocks && n + 4 <= um.in_max; k++) {
         memcpy(um.xfer + n, clock_event, 4);
         n += 4;
     }
     uint32_t clocks_in = n / 4;
-    while (tail != um.tx_head && n + 4 <= XFER_IN) {
+    while (tail != um.tx_head && n + 4 <= um.in_max) {
         memcpy(um.xfer + n, &um.tx[tail & (TX_RING - 1)], 4);
         tail++;
         n += 4;
@@ -83,8 +85,13 @@ void usb_midi_clock(void)
 
 void usb_midi_start(void)
 {
-    usb_dcd_ep_open(USB_EP_MIDI_OUT, USB_EP_BULK, 512, 1);
-    usb_dcd_ep_open(USB_EP_MIDI_IN, USB_EP_BULK, 512, 1);
+    int high = usb_dcd_high_speed();
+    uint16_t packet = high ? USB_MIDI_PACKET_HIGH : USB_MIDI_PACKET_FULL;
+    usb_dcd_ep_open(USB_EP_MIDI_OUT, USB_EP_BULK, packet, 1);
+    usb_dcd_ep_open(USB_EP_MIDI_IN, USB_EP_BULK, packet, 1);
+    /* one packet per OUT transfer at full speed: a host's message of exactly 64 bytes must not wait for more */
+    um.out_len = high ? USB_XFER_MAX : USB_MIDI_PACKET_FULL;
+    um.in_max = high ? XFER_IN : XFER_IN_FS;
     um.rx_armed = um.tx_busy = 0;
     um.up = 1;
     arm_rx();

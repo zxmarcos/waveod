@@ -138,7 +138,14 @@ else()
     target_include_directories(waveod-engine-tests PRIVATE ${APP_INCLUDES} tests)
     target_compile_options(waveod-engine-tests PRIVATE ${HOST_OPT} ${HOST_UB} ${COMMON_FLAGS} ${HOST_FLAGS})
 
+    # the USB stack against the scripted host, at both speeds (the unit tests fake usb_midi)
+    add_executable(waveod-usb-tests tests/test_usb_speed.c src/usb/usb_desc.c src/usb/usb_device.c src/usb/usb_midi.c
+                   src/host/host_usb.c)
+    target_include_directories(waveod-usb-tests PRIVATE ${APP_INCLUDES} tests)
+    target_compile_options(waveod-usb-tests PRIVATE ${HOST_OPT} ${HOST_UB} ${COMMON_FLAGS} ${HOST_FLAGS})
+
     # cmake --build --preset host --target check   (the tests that need the original firmware: tools/wvbuild.py)
-    add_custom_target(check COMMAND waveod-tests COMMAND waveod-engine-tests WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    add_custom_target(check COMMAND waveod-tests COMMAND waveod-engine-tests COMMAND waveod-usb-tests
+                      WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
                       USES_TERMINAL VERBATIM)
 endif()

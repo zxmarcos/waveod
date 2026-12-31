@@ -51,6 +51,7 @@ int host_audio_out(const char *path);
 void host_audio_loop(int out_word, int aux, int extra);
 
 /* USB: the test plays the host (host_usb.c) */
+void host_usb_set_speed(int high_speed);                        /* before host_usb_reset(); 1 by default */
 void host_usb_reset(void);
 int host_usb_connected(void);
 uint8_t host_usb_address(void);

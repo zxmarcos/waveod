@@ -23,6 +23,7 @@ static struct {
 
 static const struct usb_dcd_events *events;
 static uint8_t connected, address;
+static uint8_t high = 1;                    /* host_usb_set_speed: what the scripted host is */
 
 static int idx(uint8_t ep) { return (ep & 0x0f) * 2 + (ep >> 7); }
 
@@ -33,7 +34,8 @@ void usb_dcd_init(const struct usb_dcd_events *ev)
 }
 
 void usb_dcd_connect(int on) { connected = (uint8_t)on; }
-int usb_dcd_high_speed(void) { return 1; }
+int usb_dcd_high_speed(void) { return high; }
+void host_usb_set_speed(int high_speed) { high = (uint8_t)high_speed; }
 void usb_dcd_set_address(uint8_t addr) { address = addr; }
 uint32_t usb_dcd_frame(void) { return 0; }
 void usb_dcd_lock(void) {}
@@ -42,7 +44,7 @@ void usb_dcd_unlock(void) {}
 void usb_dcd_counts(struct usb_dcd_counts *out)
 {
     memset(out, 0, sizeof *out);
-    out->high_speed = 1;
+    out->high_speed = high;
 }
 
 void usb_dcd_wake(void)

@@ -36,6 +36,21 @@ static struct {
     uint8_t buf[USB_XFER_MAX];
 } dev;
 
+_Static_assert(USB_DESC_CONFIG_6X4_LEN <= USB_XFER_MAX, "the configuration does not fit the control buffer");
+
+/* A full-speed host takes bulk packets of 64 bytes at most: the same configuration with the MIDI endpoints' packet
+   size changed (docs/usb_full_speed.md) */
+static const uint8_t *full_speed_6x4(void)
+{
+    memcpy(dev.buf, usb_desc_config_6x4, USB_DESC_CONFIG_6X4_LEN);
+    for (int i = 0; i + 1 < USB_DESC_CONFIG_6X4_LEN && dev.buf[i]; i += dev.buf[i])
+        if (dev.buf[i + 1] == 5 && (dev.buf[i + 3] & 3) == 2) {     /* a bulk endpoint */
+            dev.buf[i + 4] = USB_MIDI_PACKET_FULL;
+            dev.buf[i + 5] = 0;
+        }
+    return dev.buf;
+}
+
 static const uint8_t *config_desc(int *len)
 {
     if (dev.mode == USB_MODE_2X2) {
@@ -43,7 +58,7 @@ static const uint8_t *config_desc(int *len)
         return usb_desc_config_2x2;
     }
     *len = USB_DESC_CONFIG_6X4_LEN;
-    return usb_desc_config_6x4;
+    return usb_dcd_high_speed() ? usb_desc_config_6x4 : full_speed_6x4();
 }
 
 static void stall(void)
