@@ -94,6 +94,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   arquivo, e a pedaleira não era mais encontrada depois de reiniciar no modo de atualização. A atualização rápida leva
   segundos.
 
+- waveod Studio: quando se perde a resposta da pedaleira com a lista de efeitos de uma categoria (em geral `Drive`, a
+  primeira a ser lida), a lista é lida de novo enquanto está aberta. Ela ficava em `Lendo o catálogo do pedal…` até
+  você selecionar um bloco daquela categoria ou reiniciar o Studio.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

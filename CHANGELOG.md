@@ -112,6 +112,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - waveod Studio on macOS: writing the firmware to the pedal works. Through the bootloader it stopped at the first part
   of the file, and the pedal was not found again after restarting into update mode. The fast update takes seconds.
 
+- waveod Studio: when the pedal misses the answer to a category's list of effects (usually `Drive`, the first one read),
+  the list is read again while it is open. It stayed at `Reading the pedal's catalog…` until you selected a block of
+  that category or restarted the Studio.
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,

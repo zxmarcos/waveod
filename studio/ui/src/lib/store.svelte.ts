@@ -259,7 +259,7 @@ class Studio {
     try {
       const items = await this.run(() => this.backend!.catalog(menu));
       this.catalogs = { ...this.catalogs, [menu]: items };
-    } catch { /* shown as still reading; the next selection tries again */ }
+    } catch { /* shown as still reading; poll() tries again while the list is on show */ }
   }
 
   /** menus whose items changed on the pedal (an IR or a capture written or renamed, the module library replaced;
@@ -305,7 +305,10 @@ class Studio {
   private poll() {
     setTimeout(async () => {
       if (this.pending === 0 && !document.hidden && this.online && !this.connecting) {
-        try { await this.refresh(false); } catch { /* shown when an edit fails */ }
+        try {
+          await this.refresh(false);
+          await this.ensureCatalog(this.browseMenu);    // the list on show, when its read failed before
+        } catch { /* shown when an edit fails */ }
       }
       this.poll();
     }, POLL_MS);
