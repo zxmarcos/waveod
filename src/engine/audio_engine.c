@@ -38,6 +38,7 @@
 #define SPILL_QUIET_MS  2500                /* silence this long ends a tail (longer than the delays' repeats) */
 #define SPILL_FLOOR     1e-5f               /* -100 dB of full scale */
 #define SPILL_CPU_MS    1.05f               /* a slower block cuts the tails (the overload guard counts 1.25) */
+#define SPILL_SPARE_MS  0.10f               /* less than that for a tail the next preset can take over whole */
 #define SPILL_DRY_RUNS  3                   /* blocks of silence that measure a preset; the first one, with cold caches, does
                                                not count */
 enum { SPILL_FIT_TAIL = 1, SPILL_FIT_CUT };
@@ -95,6 +96,7 @@ static struct {
     struct chain *volatile spill_req;       /* main loop -> interrupt: take this tail */
     volatile uint8_t spill_stop;            /* main loop -> interrupt: cut every tail */
     volatile uint8_t spill_on;              /* interrupt: tails running */
+    volatile uint8_t spill_wild;            /* the last tail ran away: its modules are not to be used again */
     volatile uint8_t spill_fit;             /* main loop -> interrupt: SPILL_FIT_x, room for the next preset */
     volatile uint32_t irq_cycles;           /* the cycles the blocks have taken, all together (engine_spill_fit) */
     uint32_t spill_max;                     /* blocks a tail may ring (0 = no spillover) */
@@ -356,18 +358,40 @@ SDRAM_FUNC static float dry_run_ms(struct chain *c)
     return (float)most * eng.cycles_to_ms;
 }
 
-SDRAM_FUNC void engine_spill_fit(struct chain *next)
+/* the tail that rings, not one that is ending; 0 = none */
+static struct spill *ringing(void)
 {
-    struct spill *s = 0;
     for (int i = 0; i < SPILL_TAILS; i++)
         if (eng.spill[i].chain && !eng.spill[i].step)
-            s = &eng.spill[i];
+            return &eng.spill[i];
+    return 0;
+}
+
+/* no tail runs (cut for the time a block took already while the next preset loaded, too) and the last one was sound */
+static int left_whole(void)
+{
+    return !eng.spill_on && !eng.spill_wild;
+}
+
+SDRAM_FUNC int engine_spill_end(void)
+{
+    if (ringing())
+        eng.spill_fit = SPILL_FIT_CUT;
+    uint32_t t0 = time_ms();
+    while (eng.spill_on && time_ms() - t0 < SUSPEND_WAIT_MS) {}
+    return left_whole();
+}
+
+SDRAM_FUNC int engine_spill_fit(struct chain *next, int shared)
+{
+    float limit = shared ? SPILL_CPU_MS - SPILL_SPARE_MS : SPILL_CPU_MS;
+    struct spill *s = ringing();
     if (!s)
-        return;
+        return engine_spill_end();
     float cost = dry_run_ms(next);
     struct chain *c = s->chain;
     if (!c || s->step > 0.0f)               /* over meanwhile, or ending by itself */
-        return;
+        return engine_spill_end();
     uint32_t now = 0, kept = 0;             /* the old chain's slots: those running, those its tail keeps */
     for (int i = 0; i < PRESET_SLOTS; i++) {
         uint32_t t = c->slot[i].cyc_last;
@@ -375,12 +399,14 @@ SDRAM_FUNC void engine_spill_fit(struct chain *next)
         kept += s->skip >> i & 1u ? 0 : t;
     }
     float block = eng.stats.block_ms, rest = block - (float)now * eng.cycles_to_ms;
-    if (block + cost <= SPILL_CPU_MS)
-        return;
-    int tail = rest + (float)kept * eng.cycles_to_ms + cost <= SPILL_CPU_MS;
-    eng.spill_fit = tail ? SPILL_FIT_TAIL : SPILL_FIT_CUT;
+    if (block + cost <= limit)
+        return 0;
+    if (rest + (float)kept * eng.cycles_to_ms + cost > limit)
+        return engine_spill_end();
+    eng.spill_fit = SPILL_FIT_TAIL;
     uint32_t t0 = time_ms();
-    while (s->chain && (!tail || *(volatile uint16_t *)&c->skip != s->skip) && time_ms() - t0 < SUSPEND_WAIT_MS) {}
+    while (s->chain && *(volatile uint16_t *)&c->skip != s->skip && time_ms() - t0 < SUSPEND_WAIT_MS) {}
+    return 0;
 }
 
 int engine_spilling(void)
@@ -624,6 +650,7 @@ static void spill_take(void)
         f->gain = 1.0f;
         f->step = 0.0f;
         f->chain = req;
+        eng.spill_wild = 0;
         eng.want_run = 0;
         eng.running = 0;
         eng.stats.spills++;
@@ -704,6 +731,7 @@ static int spill_run(int frames)
         chain_process(c, io, aux, eng.spill_extra, frames, eng.no_cab);
         if (wild(io, 2 * frames)) {                 /* what ran away takes its tail with it */
             eng.stats.runaways++;
+            eng.spill_wild = 1;
             s->chain = 0;
             continue;
         }

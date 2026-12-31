@@ -4,6 +4,12 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- Fix: changing between two presets with the same delays and reverbs could cut the ringing sound, while it went on
+  between presets with different, lighter ones. Two presets built on the same heavy delay and reverb did not fit side by
+  side in the processor or in the memory. Now the new preset goes on with the delays and reverbs that were ringing, at
+  its own settings, whenever both do not fit. One that is not in the new preset, or is off there, can still be cut. See
+  [Spillover](docs/spillover.md#the-same-delays-and-reverbs-in-both-presets).
+
 - An effect module can have up to 32 parameters (it was 15). waveod Studio shows, edits and measures them all, and they
   work with scenes, pedals, MIDI, modulators and favorites like the others. The presets you have open and sound as they
   did, and the modules you have run as they are.

@@ -268,7 +268,7 @@ set(WAVEOD_TESTED_SOURCES
 set(WAVEOD_ENGINE_TESTED_SOURCES
     engine/audio_engine.c engine/capture_monitor.c blocks/clone/clone.c blocks/clone/clone_fast.c model/io_volume.c model/settings.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
     fw/globals_default.c engine/looper.c engine/latency.c engine/scope.c engine/level_taps.c engine/drums.c engine/modulators.c engine/overload.c
-    ui/i18n.c ui/i18n_msgs.c engine/chain_tail.c
+    ui/i18n.c ui/i18n_msgs.c engine/chain_tail.c engine/pools.c
 )
 
 # the unit tests (paths relative to tests/)

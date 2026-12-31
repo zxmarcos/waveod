@@ -188,7 +188,7 @@ static void start_built(void)
 }
 
 /* Rebuild the running chain from r->preset; returns the number of slots that failed. */
-static int rebuild(struct rig *r)
+__attribute__((minsize)) static int rebuild(struct rig *r)
 {
     route_fit(&r->preset);
     engine_suspend();
@@ -201,20 +201,24 @@ static int rebuild(struct rig *r)
 }
 
 /* Another preset: with the spillover the old chain's tails ring out in the interrupt (engine_spill) while the
-   new one loads into the other side of the pools; without it, or when it does not fit beside them, as rebuild. */
-static int rebuild_spill(struct rig *r)
+   new one loads into the other side of the pools; without it as rebuild. When they do not fit beside it, in memory or in
+   a block's time, the new preset goes on with the delays and reverbs it has in common with the old one, still ringing;
+   the others are cut. */
+__attribute__((minsize)) static int rebuild_spill(struct rig *r)
 {
     route_fit(&r->preset);
     struct chain *tail = &r->tail[r->chain.side];
     if (!chain_tail(&r->chain, tail) || !engine_spill(tail))
         return rebuild(r);
     r->failed = chain_build_side(&r->chain, &r->cat, &r->preset, rig_tempo(r), !tail->side);
-    if (chain_out_of_memory(&r->chain)) {
-        engine_suspend();                   /* cuts the tail: the whole pools for the new preset */
+    int full = chain_out_of_memory(&r->chain);
+    /* what does not fit beside the new preset goes before it plays */
+    int over = full ? engine_spill_end() : engine_spill_fit(&r->chain, chain_shares_tail(&r->chain, tail));
+    if (full)
+        engine_suspend();                   /* no tail from here on */
+    if ((!over || !chain_build_over(&r->chain, &r->cat, &r->preset, rig_tempo(r), tail, &r->failed)) && full)
         r->failed = chain_build(&r->chain, &r->cat, &r->preset, rig_tempo(r));
-    }
     set_route(r);
-    engine_spill_fit(&r->chain);            /* what does not fit beside the new preset goes before it plays */
     engine_set_preset_level(r->preset.volume, r->preset.pan);
     modulation_update(r, 0);
     start_built();

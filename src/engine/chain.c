@@ -133,20 +133,37 @@ void chain_set_tempo(struct chain *c, uint16_t bpm)
     c->beat_ms = 60000u / (bpm >= 40 && bpm <= 300 ? bpm : 120u);
 }
 
-static int build(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm);
+static int build(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm,
+                 const struct chain *old);
 
 int chain_build(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm)
 {
     pools_reset();
     c->side = 0;
-    return build(c, cat, p, bpm);
+    return build(c, cat, p, bpm, 0);
 }
 
 int chain_build_side(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm, int side)
 {
     pools_use(side);
     c->side = (uint8_t)(side != 0);
-    return build(c, cat, p, bpm);
+    return build(c, cat, p, bpm, 0);
+}
+
+SDRAM_FUNC __attribute__((minsize)) int chain_build_over(struct chain *c, const struct catalog *cat, const struct preset *p,
+                                                         uint16_t bpm, const struct chain *old, int *failed)
+{
+    int8_t from[PRESET_SLOTS];
+    uint32_t keep[POOL_COUNT] = { 0 };
+    if (!chain_same_ambience(c, old, from))
+        return 0;
+    for (int i = 0; i < PRESET_SLOTS; i++)
+        if (from[i] >= 0)
+            chain_slot_extent(&old->slot[from[i]], old->side, keep);
+    pools_keep(old->side, keep);
+    c->side = old->side;
+    *failed = build(c, cat, p, bpm, old);
+    return !chain_out_of_memory(c);
 }
 
 int chain_out_of_memory(const struct chain *c)
@@ -157,8 +174,12 @@ int chain_out_of_memory(const struct chain *c)
     return 0;
 }
 
-static int build(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm)
+/* with `old`, the delays and reverbs it has in common with `p` are taken from it instead of loaded */
+__attribute__((minsize)) static int build(struct chain *c, const struct catalog *cat, const struct preset *p,
+                                          uint16_t bpm, const struct chain *old)
 {
+    int8_t from[PRESET_SLOTS];
+    int failed = 0, clone = 0;
     c->skip = c->watch = c->flash_data = 0;
     for (int i = 0; i < CHAIN_RAMPS; i++)
         c->ramp[i].left = 0;
@@ -168,7 +189,6 @@ static int build(struct chain *c, const struct catalog *cat, const struct preset
     c->prog[0].sends = c->prog[1].sends = 0;
     c->count = p->count;
     memcpy(c->order, p->order, sizeof c->order);
-    int failed = 0;
     for (int i = 0; i < PRESET_SLOTS; i++) {
         struct chain_slot *s = &c->slot[i];
         const struct preset_slot *ps = &p->slot[i];
@@ -183,11 +203,26 @@ static int build(struct chain *c, const struct catalog *cat, const struct preset
         s->status = MODULE_OK;
         s->cyc_blocks = s->cyc_last = s->cyc_max = 0;
         s->cyc_sum = 0;
-        if (s->menu < 0)
-            continue;
-        load_slot(c, i, cat);
-        failed += s->status != MODULE_OK && s->status != MODULE_MISSING;
+        clone |= s->menu == MENU_CLONE && !pool_shared(POOL_CODE);
     }
+    if (old)
+        chain_same_ambience(c, old, from);
+    /* The delays and reverbs that are on first: at the end of their side, they are all that stays of it when the next preset
+       takes them over. Not with a Clone alone in the pools, which wants the code pool before them (engine/nam_block.c,
+       clone_fast.c). */
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < PRESET_SLOTS; i++) {
+            struct chain_slot *s = &c->slot[i];
+            int first = clone || ((s->menu == MENU_DLY || s->menu == MENU_RVB) && s->enabled);
+            if (s->menu < 0 || first != !pass)
+                continue;
+            if (old && from[i] >= 0) {
+                chain_slot_take(s, &old->slot[from[i]]);
+                continue;
+            }
+            load_slot(c, i, cat);
+            failed += s->status != MODULE_OK && s->status != MODULE_MISSING;
+        }
     return failed;
 }
 

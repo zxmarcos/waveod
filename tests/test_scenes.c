@@ -58,7 +58,14 @@ int chain_build_side(struct chain *c, const struct catalog *cat, const struct pr
 }
 int chain_out_of_memory(const struct chain *c) { (void)c; return 0; }
 int engine_spill(struct chain *tail) { (void)tail; return 0; }
-void engine_spill_fit(struct chain *next) { (void)next; }
+int engine_spill_fit(struct chain *next, int shared) { (void)next; (void)shared; return 0; }
+int engine_spill_end(void) { return 0; }
+int chain_build_over(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm,
+                     const struct chain *old, int *failed)
+{
+    (void)c, (void)cat, (void)p, (void)bpm, (void)old, (void)failed;
+    return 0;
+}
 void engine_suspend(void) {}
 void engine_resume(void) {}
 static int overloaded;                      /* the guard switched the chain off, the main loop not told yet */

@@ -81,9 +81,14 @@ int engine_spill(struct chain *tail);
  * Before engine_resume, with the next preset loaded in `next`: room for it beside the tail. `next` is measured on a few
  * blocks of silence while the old preset still plays; what does not fit in a block goes first, with nothing overlapping:
  * the slots before the old delays and reverbs fade out (6 ms) and stop, or, when not even the tail fits, the tail does.
- * Nothing to do without a tail. Takes some milliseconds (the dry run, then the fade).
+ * `shared` = `next` can take the whole tail over (chain_shares_tail): both play only with some time to spare, as a block
+ * that comes out slower than measured cuts the tail while they do, and then it is lost.
+ * Takes some milliseconds (the dry run, then the fade). Returns 1 when no tail rings any more: it had to go, here or
+ * already while `next` loaded, and its modules are free, with what still rang in them (chain_build_over); 0 also after
+ * one that ran away.
  */
-void engine_spill_fit(struct chain *next);
+int engine_spill_fit(struct chain *next, int shared);
+int engine_spill_end(void);                     /* the tail fades out now (6 ms), waited for; returns as engine_spill_fit */
 int engine_spilling(void);                      /* a tail is ringing */
 
 /* MASTER and the jacks' own volumes (model/io_volume.h): master 0..1, already shaped (squared by the engine); the

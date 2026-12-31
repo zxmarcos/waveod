@@ -3,10 +3,12 @@
  * shared stereo buffer, exactly like the original audio loop (FUN_00031e18).
  *
  * Loading follows the original re-init (FUN_000204F4 mode 3): the pools are emptied, the modules are loaded
- * in slot order (not chain order) and each Init receives the slot knobs and its context word.
+ * in slot order (not chain order; waveod: the delays and reverbs that are on first, chain.c build) and each Init
+ * receives the slot knobs and its context word.
  */
 #pragma once
 
+#include "engine/pools.h"
 #include "engine/module_loader.h"
 #include "fw/catalog.h"
 #include "fw/preset_format.h"
@@ -99,6 +101,26 @@ int chain_build(struct chain *c, const struct catalog *cat, const struct preset 
    MODULE_NO_MEMORY in some slot when the preset did not fit beside it (chain_out_of_memory). */
 int chain_build_side(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm, int side);
 int chain_out_of_memory(const struct chain *c);
+
+/*
+ * The delays and reverbs two presets have in common, for when the tail of the first does not fit beside the second:
+ * the second goes on with the first's, as they are (loaded, with what still rings in them), at its own knobs.
+ * No chain may be running (the tail faded out: engine_spill_end).
+ *
+ * chain_same_ambience: per slot of `c`, the slot of `old` with the same effect, both on; -1 = none.
+ * chain_shares_tail: 1 = every delay and reverb of `old` that is on goes on in `c`.
+ * chain_build_over: loads `p`, which is in `c` already, anew with them instead of copies of its own, into the same
+ * side of the pools and over all the other memory; *failed as chain_build returns. 0 when they have none in common
+ * (`c` is as it was) or it does not fit, which only happens when it did not beside `old` either (`c` is then to be
+ * built again).
+ */
+int chain_same_ambience(const struct chain *c, const struct chain *old, int8_t from[PRESET_SLOTS]);
+int chain_shares_tail(const struct chain *c, const struct chain *old);
+void chain_slot_take(struct chain_slot *s, const struct chain_slot *o);     /* one slot of them */
+void chain_slot_extent(const struct chain_slot *s, int side, uint32_t most[POOL_COUNT]);     /* how far the slot fills that
+                                       side of each pool, if more than `most` (a delay or reverb: its init allocates nothing) */
+int chain_build_over(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm,
+                     const struct chain *old, int *failed);
 
 /*
  * A spillover of `c` (the running chain) into `tail`: a copy that runs the same loaded modules, so it must take

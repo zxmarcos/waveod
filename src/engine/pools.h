@@ -48,6 +48,10 @@ void pools_reset(void);
 /* Side `side` (0 / 1) emptied, the other kept; allocations go to `side`. */
 void pools_use(int side);
 
+/* Both sides emptied but for the outer `bytes` of each pool's side `side`, where the delays and reverbs are that the next
+   preset takes over (chain_build_over); allocations go on from there. */
+void pools_keep(int side, const uint32_t bytes[POOL_COUNT]);
+
 /* Reserve `size` bytes (8-byte aligned start) in the side in use; returns the device address or 0 when the
    pool is full (up to the other side). */
 uint32_t pool_alloc(enum pool_id id, uint32_t size);
@@ -65,5 +69,5 @@ int pools_percent(void);
 /* What pool_alloc can still give: the bytes between the two sides. */
 uint32_t pool_room(enum pool_id id);
 
-/* Whether the side not in use holds something (the previous preset, ringing out). */
+/* Whether the side not in use holds something (the previous preset, ringing out), or the one in use what pools_keep left. */
 int pool_shared(enum pool_id id);

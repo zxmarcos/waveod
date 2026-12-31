@@ -4,6 +4,13 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Unreleased
 
+- Correção: trocar entre dois presets com os mesmos delays e reverbs podia cortar o som que ainda soava, enquanto entre
+  presets com ambiências diferentes e mais leves ele continuava. Dois presets com o mesmo delay e o mesmo reverb
+  pesados não cabiam lado a lado no processador ou na memória. Agora o preset novo continua com os delays e reverbs que
+  estavam soando, com os ajustes dele, sempre que os dois não cabem. Um que não está no preset novo, ou está desligado
+  nele, ainda pode ser cortado. Veja [Spillover](docs/spillover.md#the-same-delays-and-reverbs-in-both-presets) (em
+  inglês).
+
 - Um módulo de efeito pode ter até 32 parâmetros (eram 15). O waveod Studio mostra, edita e mede todos, e eles
   funcionam com cenas, pedais, MIDI, moduladores e favoritos como os outros. Os presets que você já tem abrem e soam
   como antes, e os módulos que você já tem funcionam como estão.

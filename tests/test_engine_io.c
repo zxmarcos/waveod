@@ -589,7 +589,11 @@ struct change {
     int whole;                              /* ...and the old preset ran whole beside the new one */
     unsigned cuts;
     float worst;                            /* ms, the slowest block from the change on */
+    int left;                               /* no tail rings beside it: its delay may be taken over (chain_build_over) */
 };
+
+static int shared;                          /* the new preset can take the delay over (chain_shares_tail) */
+static float loading_ms;                    /* the old preset's blocks take this much more while the new one loads */
 
 /* A preset change with the delay ringing over (as model/rig.c rebuild_spill): the old preset takes old_ms before its
    delay, the new one new_ms, each delay `delay` ms; a dry run sees `seen` of the new one's time. */
@@ -597,7 +601,7 @@ static struct change change_preset(float old_ms, float new_ms, float delay, floa
 {
     static struct chain tail;
     struct engine_stats st;
-    struct change r = { -1, 0, 0, 0, 0.0f };
+    struct change r = { -1, 0, 0, 0, 0.0f, 0 };
     amp_ms[0] = amp_ms[1] = old_ms;
     tail_ms = delay;
     preset();
@@ -609,12 +613,14 @@ static struct change change_preset(float old_ms, float new_ms, float delay, floa
     engine_stats(&st);
     CHECK(!st.overloads, "the old preset overloads by itself");
     CHECK(chain_tail(&chain, &tail) && engine_spill(&tail), "no spillover");
+    amp_ms[1] += loading_ms;
     for (int b = 0; b < 5; b++)             /* the new preset loads */
         one_block();
+    amp_ms[1] = old_ms;
     preset();
     amp_ms[0] = new_ms;
     dry_seen = seen;
-    engine_spill_fit(&chain);
+    r.left = engine_spill_fit(&chain, shared);
     engine_resume();
     for (int b = 0; b < 400 && r.overload < 0; b++) {
         r.whole |= b < 4 && engine_spilling() && !(tail.skip & 1u);
@@ -639,6 +645,7 @@ static struct change change_preset(float old_ms, float new_ms, float delay, floa
 static void test_spill_fit(void)
 {
     struct change c = change_preset(0.145f, 0.145f, 0.29f, 1.0f);   /* 30 % each: all of it fits */
+    CHECK(!c.left, "30 %%: nothing to take over");
     CHECK(c.whole && c.tail && !c.cuts && c.overload < 0, "30 %%: whole %d, tail %d, %u cut", c.whole, c.tail, c.cuts);
 
     c = change_preset(0.29f, 0.29f, 0.29f, 1.0f);       /* 40 % each, half of it the delay: the tail fits */
@@ -648,6 +655,27 @@ static void test_spill_fit(void)
     c = change_preset(0.435f, 0.435f, 0.435f, 1.0f);    /* 60 % each, half of it the delay: not even the tail */
     CHECK(!c.whole && !c.tail && c.cuts == 1 && c.overload < 0, "60 %%: whole %d, tail %d, %u cut", c.whole, c.tail, c.cuts);
     CHECK(c.worst < 0.9f, "60 %%: a block of %.2f ms", c.worst);
+    CHECK(c.left, "60 %%: the delay is left to be taken over");
+
+    c = change_preset(0.36f, 0.36f, 0.29f, 1.0f);       /* 0.94 ms with the tail alone: fits, shared or not */
+    CHECK(!c.left && c.tail && !c.cuts, "0.94 ms: left %d, tail %d, %u cut", c.left, c.tail, c.cuts);
+    shared = 1;
+    c = change_preset(0.36f, 0.36f, 0.29f, 1.0f);
+    CHECK(!c.left && c.tail && !c.cuts, "0.94 ms, shared: left %d, tail %d, %u cut", c.left, c.tail, c.cuts);
+    c = change_preset(0.42f, 0.42f, 0.29f, 1.0f);       /* 1.00 ms: too close when the new preset can go on with it */
+    CHECK(c.left && !c.tail && c.cuts == 1, "1.00 ms, shared: left %d, tail %d, %u cut", c.left, c.tail, c.cuts);
+    shared = 0;
+    c = change_preset(0.42f, 0.42f, 0.29f, 1.0f);
+    CHECK(!c.left && c.tail && !c.cuts, "1.00 ms: left %d, tail %d, %u cut", c.left, c.tail, c.cuts);
+
+    loading_ms = 0.8f;                                  /* cut in the interrupt, before the new one is measured */
+    c = change_preset(0.29f, 0.29f, 0.29f, 1.0f);
+    loading_ms = 0.0f;
+    CHECK(c.left && !c.tail && c.cuts == 1, "slow while loading: left %d, tail %d, %u cut", c.left, c.tail, c.cuts);
+    gone[1] = NAN;                                      /* a tail that ran away is not taken over */
+    c = change_preset(0.145f, 0.145f, 0.29f, 1.0f);
+    gone[1] = 0.0f;
+    CHECK(!c.left && !c.tail, "ran away: left %d, tail %d", c.left, c.tail);
 
     c = change_preset(0.44f, 0.44f, 0.1f, 0.9f);        /* a little over what the dry run told: the old amp goes, not the tail */
     CHECK(c.whole && c.worst > 1.05f, "37 %%: whole %d, a block of %.2f ms", c.whole, c.worst);

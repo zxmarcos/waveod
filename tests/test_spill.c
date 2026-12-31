@@ -49,7 +49,18 @@ static void test_sides(void)
           pools_percent());
     pool_alloc(POOL_STATE, p->size / 2);
     CHECK(pool_used(POOL_STATE) == p->size / 2 && pools_percent() == 50, "side 1: %d %%", pools_percent());
+    /* what the next preset takes over stays, the rest of both sides goes */
+    const uint32_t keep[POOL_COUNT] = { [POOL_STATE] = 64 };
+    for (int side = 0; side < 2; side++) {
+        pools_keep(side, keep);
+        CHECK(p->used == (side ? 0u : 64u) && p->top == (side ? 64u : 0u) && !pools[POOL_BUFFER].used, "side %d: %u, %u", side,
+              p->used, p->top);
+        CHECK(pool_shared(POOL_CODE), "side %d is not the preset's alone", side);
+        CHECK(pool_alloc(POOL_STATE, 8) == p->addr + (side ? p->size - 72 : 64), "side %d: the next one after it", side);
+        CHECK(pool_used(POOL_STATE) == 72, "side %d: used with it: %u", side, pool_used(POOL_STATE));
+    }
     pools_reset();
+    CHECK(!pool_shared(POOL_CODE) && !pool_used(POOL_STATE), "nothing kept after pools_reset");
 }
 
 /* a chain of `n` slots in path order with menus `menus` (on unless negative: -menu - 1 = off) */
@@ -155,6 +166,45 @@ static void test_mask(void)
           "a moving knob ends at its target in the tail only");
 }
 
+/* the next preset goes on with the delays and reverbs it has in common with the last (chain_build_over) */
+static void test_take_over(void)
+{
+    static struct chain a, b;
+    int8_t from[PRESET_SLOTS];
+    static const struct wvfx_desc desc = { .state_size = 100 };
+    const int one[] = { MENU_AMP, MENU_DLY, MENU_DLY, MENU_RVB }, two[] = { MENU_DLY, MENU_AMP, MENU_RVB, MENU_DLY };
+    chain_of(&a, one, 4, ROUTE_SERIAL, 0);
+    chain_of(&b, two, 4, ROUTE_SERIAL, 0);
+    pools_reset();
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        a.slot[i].block = &desc;
+        a.slot[i].state = pool_ptr(pools[POOL_STATE].addr + 1000u * (uint32_t)i, 100);
+        b.slot[i].knobs[0] = 7.0f;
+    }
+    CHECK(chain_same_ambience(&b, &a, from) == 3, "two delays and a reverb in common");
+    CHECK(chain_shares_tail(&b, &a), "the whole tail");
+    CHECK(from[b.order[0]] == a.order[1] && from[b.order[3]] == a.order[2] && from[b.order[2]] == a.order[3] &&
+          from[b.order[1]] < 0, "in path order, not the amp");
+
+    a.slot[a.order[2]].enabled = 0;                 /* bypassed in the old one, another effect, bypassed in the new one */
+    a.slot[a.order[3]].id = 5;
+    CHECK(!chain_shares_tail(&b, &a), "not the reverb");
+    CHECK(chain_same_ambience(&b, &a, from) == 1 && from[b.order[0]] == a.order[1], "only what rings, and the same");
+    b.slot[b.order[0]].enabled = 0;
+    CHECK(chain_same_ambience(&b, &a, from) == 1 && from[b.order[3]] == a.order[1], "not into a slot that is off");
+    b.slot[b.order[0]].enabled = 1;
+
+    struct chain_slot *s = &b.slot[b.order[0]], *o = &a.slot[a.order[1]];
+    chain_slot_take(s, o);
+    CHECK(s->state == o->state && s->block == &desc && s->knobs[0] == 7.0f, "its memory, the new preset's knobs");
+    uint32_t most[POOL_COUNT] = { 0 }, at = 1000u * (uint32_t)a.order[1];
+    chain_slot_extent(o, 0, most);
+    CHECK(most[POOL_STATE] == at + 100u && !most[POOL_CODE], "side 0 filled up to its end: %u", most[POOL_STATE]);
+    chain_slot_extent(o, 1, most);
+    CHECK(most[POOL_STATE] == pools[POOL_STATE].size - at, "side 1 down to its start: %u", most[POOL_STATE]);
+    pools_reset();
+}
+
 /* pool use of a preset: all of it, or its delays and reverbs */
 static void use_of(const struct catalog *cat, const struct preset *p, uint32_t used[POOL_COUNT])
 {
@@ -248,5 +298,6 @@ void test_spill(void)
 {
     test_sides();
     test_mask();
+    test_take_over();
     test_factory_pairs();
 }

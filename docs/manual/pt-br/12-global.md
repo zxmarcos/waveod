@@ -148,7 +148,7 @@ Os pedais de expressão, o que está ligado no jack EXP 2, e o que fazem os foot
 | Ajuste | O que faz |
 |---|---|
 | `Global tempo` | `Off` (como vem de fábrica), ou de 40 a 300 BPM. Enquanto está ligado, todos os presets usam este andamento em vez do próprio. |
-| `Trails` | `Off`, `Up to 2 s`, `Up to 5 s`, `Up to 10 s` (como vem de fábrica) ou `Up to 20 s`: quando você troca de preset, os delays e os reverbs do preset que você deixou continuam soando por no máximo esse tempo. Vale a partir da próxima troca de preset. Veja [Spillover](../../spillover.md). |
+| `Trails` | `Off`, `Up to 2 s`, `Up to 5 s`, `Up to 10 s` (como vem de fábrica) ou `Up to 20 s`: quando você troca de preset, os delays e os reverbs do preset que você deixou continuam soando por no máximo esse tempo. Quando os dois presets são pesados demais para tocar juntos, só continuam os delays e reverbs que estão nos dois. Vale a partir da próxima troca de preset. Veja [Spillover](../../spillover.md). |
 | `Knobs in scenes` | `Auto` (como vem de fábrica): um knob que você gira enquanto uma cena está em uso ganha um valor próprio em cada cena. `Manual`: só os knobs ajustados para ter um valor por cena fazem isso. Veja [Knobs nas cenas](06-scenes.md#knobs-nas-cenas). |
 | `Cab / IR engine` | `waveod` (como vem de fábrica) ou `Original`: o motor de som dos blocos Cab e IR. O preset é recarregado quando você muda esse ajuste. Veja [o bloco Cab](../../cab.md). |
 | `Bank change` | `Wait` (como vem de fábrica): **BANK −** e **BANK +** abrem a seleção de banco, e o preset que está tocando continua até você escolher um com **A**–**D**. `Instant`: eles carregam na hora o preset com a mesma letra no banco anterior ou no próximo. Veja [A seleção de banco](02-playing-live.md#a-seleção-de-banco). |

@@ -26,10 +26,11 @@ depend on are reproduced exactly:
   implementation on all 179 stock modules (`tools/check_loader.py`). The same loader takes the modules of waveod's
   own library, recognised by a `WVFX` header ([blocks.md](blocks.md)).
 - **Pools** (`engine/pools.c`): at the stock addresses (ITCM 0x58000, SDRAM 0x81301000 / 0x81321000,
-  OCRAM 0x20204000) with the same sizes, except the state pool: 272 KB instead of 192 (see below), emptied and refilled in slot order when the chain is rebuilt; a
+  OCRAM 0x20204000) with the same sizes, except the state pool: 272 KB instead of 192 (see below), emptied and refilled when the chain is rebuilt (in slot order, the delays and reverbs that are on first unless a Clone loads alone); a
   module that does not fit reports `MODULE_NO_MEMORY` like the stock "System overload" (flag 2). waveod's
   addition: each pool also fills from its end, so a preset change loads into one side while the previous preset's
-  tails ring out from the other ([spillover.md](spillover.md)). waveod's own blocks take their memory from the
+  tails ring out from the other ([spillover.md](spillover.md)); `pools_keep` keeps the memory of the delays and reverbs
+  the new preset takes over. waveod's own blocks take their memory from the
   same pools ([blocks.md](blocks.md)).
 - **Calling convention** (`engine/module_call.h`): `Init(knobs, &ctx)` with ctx = 60000 / BPM, or the flash
   address of the IR / capture for Cab, User IR and Clone; `Process(io, 64, knobs, aux, &enabled, &beat, extra)`.
