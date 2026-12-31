@@ -159,8 +159,10 @@
                     onpointermove={(e) => segTip(e, 'fw', `${t('perf.firmware')} · ${kc(use.firmware)} · ${pct(use.firmware / use.budget)}`)}></span>
             </div>
             {#if use.worst > 0}<i class="worst" style:left="{Math.min(100, (100 * use.worst) / use.budget)}%" title={t('perf.worst')}></i>{/if}
+            <i class="limit" style:left="{(100 * use.limit) / use.budget}%" title={t('perf.limit', { n: pct(use.limit / use.budget, 0) })}></i>
             {#if tip}<span class="tip" style:left="{tip.x}px">{tip.text}</span>{/if}
           </div>
+          <p class="cut" style:width="{(100 * use.limit) / use.budget}%">{t('perf.limit', { n: pct(use.limit / use.budget, 0) })}</p>
           <div class="scale" aria-hidden="true"><span>0</span><span>25%</span><span>50%</span><span>75%</span><span>{t('perf.cycles', { n: kc(use.budget) })}</span></div>
 
           <div class="tcard">
@@ -399,6 +401,8 @@
   .part.fw { background: var(--quiet); }
   .part.hot { box-shadow: inset 0 0 0 2px var(--primary); }
   .worst { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--primary); border-radius: 1px; }
+  .limit { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--error); border-radius: 1px; }
+  .cut { margin: 6px 0 0; text-align: right; font-size: 12px; color: var(--error); }
   .tip {
     position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
     padding: 5px 10px; border-radius: 10px; background: var(--raised); font: 600 13px var(--f-display);

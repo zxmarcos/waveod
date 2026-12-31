@@ -1221,14 +1221,14 @@ int top_bar_dsp_percent(float block_ms)
     return p > 100 ? 100 : p;
 }
 
-/* a bar's fill: `p` % of `full` px, amber from 75 %, red from 90 % (the design's) */
-static void bar_set(lv_obj_t *fill, int full, int p, uint32_t base)
+/* a bar's fill: `p` % of `full` px, amber from 75 %, red from `red` % */
+static void bar_set(lv_obj_t *fill, int full, int p, int red, uint32_t base)
 {
     p = p < 0 ? 0 : p > 100 ? 100 : p;
     int w = full * p / 100;
     if (lv_obj_get_width(fill) != w)
         lv_obj_set_width(fill, w);
-    theme_set_bg(fill, p >= 90 ? C_CLIP : p >= 75 ? C_ACCENT : base);
+    theme_set_bg(fill, p >= red ? C_CLIP : p >= 75 ? C_ACCENT : base);
 }
 
 void top_bar_meters(float in, float preset, float out, float block_ms, int mem_percent)
@@ -1260,6 +1260,6 @@ void top_bar_meters(float in, float preset, float out, float block_ms, int mem_p
     float pct = (float)top_bar_dsp_percent(block_ms);
     float fall = s.dsp * DSP_FALL;
     s.dsp = pct > fall ? pct : fall;
-    bar_set(s.dsp_fill, DSP_W, (int)(s.dsp + 0.5f), C_SECOND);
-    bar_set(s.mem_fill, MEM_W, mem_percent, C_MEM);
+    bar_set(s.dsp_fill, DSP_W, (int)(s.dsp + 0.5f), DSP_RED, C_SECOND);
+    bar_set(s.mem_fill, MEM_W, mem_percent, MEM_RED, C_MEM);
 }

@@ -222,6 +222,7 @@
   "studio.perf.firmware": "Firmware",
   "studio.perf.room": "Folga",
   "studio.perf.worst": "Pior bloco",
+  "studio.perf.limit": "Aqui o pedal desliga todos os blocos ({n})",
   "studio.perf.spark_aria": "Uso do bloco nas últimas leituras",
   "studio.perf.last_readings_one": "última {n} leitura",
   "studio.perf.last_readings_other": "últimas {n} leituras",

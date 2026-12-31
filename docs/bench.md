@@ -50,7 +50,8 @@ The **Performance** tab (studio/ui/src/components/PerfScreen.svelte, the calls i
 which tools/bench.py uses too) shows both:
 
 - the preset playing, read every second (each read resets the counts, so it covers the second before): one bar for
-  the block, each slot in its menu's colour, the firmware around them and the room left, the worst block marked;
+  the block, each slot in its menu's colour, the firmware around them and the room left, the worst block marked, and in
+  red the 86 % (1.25 ms) where the pedal turns every block off;
   the slots in chain order with mean / max / last; the firmware's sections on demand;
 - the bench of a model of the pedal, of a module `.elf` or of a block's `.c` (built by the SDK, `tools/wvfx.py
   build`, at every run; a source that does not build shows the compiler's words), cold cache and bypass as

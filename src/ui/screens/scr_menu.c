@@ -238,13 +238,13 @@ static void tick(struct ui_ctx *ui)
             lv_obj_set_width(s.fill[m], w);
         theme_set_bg(s.fill[m], s.level[m] >= 21.0f / 24 ? C_CLIP : s.level[m] >= 16.0f / 24 ? C_ACCENT : C_TUNED);
     }
-    /* the processor's load and the memory in %: amber from 75, red from 90 */
+    /* the processor's load and the memory in %: amber from 75, red from DSP_RED and MEM_RED */
     int p[2] = { top_bar_dsp_percent(ui->stats.worst_ms), pools_percent() };
     for (int i = 0; i < 2; i++) {
         char text[8];
         lv_snprintf(text, sizeof text, "%d%%", p[i]);
         theme_set_text(s.load[i], text);
-        theme_set_color(s.load[i], p[i] >= 90 ? C_CLIP : p[i] >= 75 ? C_ACCENT : C_PRIMARY);
+        theme_set_color(s.load[i], p[i] >= (i ? MEM_RED : DSP_RED) ? C_CLIP : p[i] >= 75 ? C_ACCENT : C_PRIMARY);
     }
     subs(ui);
 }

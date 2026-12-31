@@ -62,6 +62,11 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - USB: o som de um Samsung Galaxy Tab S9 FE não sai mais distorcido e desafinado, nem passa pelos efeitos em
   6-In 4-Out. Outros aparelhos que dividem quadros de áudio entre pacotes USB também devem se beneficiar.
 
+- A barra `DSP` fica vermelha em 80%, na pedaleira e no waveod Studio. Antes era em 90%, depois do ponto (perto de 86%)
+  em que a pedaleira desliga todos os blocos com `Too much for the processor`. Alguns efeitos pedem mais enquanto você
+  toca do que em silêncio, então olhe a barra tocando. A aba `Desempenho` do Studio marca esse ponto em vermelho na
+  barra dela.
+
 - A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
 
 - Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as

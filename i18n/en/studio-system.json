@@ -222,6 +222,7 @@
   "studio.perf.firmware": "Firmware",
   "studio.perf.room": "Headroom",
   "studio.perf.worst": "Worst block",
+  "studio.perf.limit": "The pedal turns every block off here ({n})",
   "studio.perf.spark_aria": "Block use over the last readings",
   "studio.perf.last_readings_one": "last {n} reading",
   "studio.perf.last_readings_other": "last {n} readings",

@@ -61,7 +61,7 @@
         </span></span>
       {/each}
       <span class="meter"><span class="lbl">DSP</span>
-        <span class="dsp"><span style:width="{dsp}%" class:amber={dsp >= 75 && dsp < 90} class:red={dsp >= 90}></span></span>
+        <span class="dsp"><span style:width="{dsp}%" class:amber={dsp >= 75 && dsp < 80} class:red={dsp >= 80}></span></span>
         <span class="pct">{meters.live ? `${dsp}%` : '–'}</span>
       </span>
       {#if mem !== null}

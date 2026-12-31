@@ -179,6 +179,10 @@ carga do processador (`DSP`, em %) e a memória dos efeitos que o preset usa (`M
 memória que os blocos dividem; perto de 100 % um bloco mais pesado pode não caber). A maioria dos cartões mostra,
 numa linha pequena, como está agora o que ele abre.
 
+O `DSP` fica âmbar em 75% e vermelho em 80%. Perto de 86% a pedaleira desliga todos os blocos (`Too much for the
+processor`, veja [Mensagens](#mensagens)). Alguns efeitos pedem mais enquanto você toca do que em silêncio,
+principalmente o `Rodent Dist`, então olhe o `DSP` tocando.
+
 | Cartão | Abre | Capítulo |
 |---|---|---|
 | `Chain` | A cadeia de efeitos do preset (o número de blocos dela) | [A cadeia](04-chain.md#a-tela-da-cadeia) |

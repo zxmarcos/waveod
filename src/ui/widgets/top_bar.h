@@ -95,3 +95,7 @@ void top_bar_meters(float in, float preset, float out, float block_ms, int mem_p
 /* The meters' scale (0..1 for -48..0 dBFS) and the DSP load in %, for the MENU screen. */
 float top_bar_meter_pos(float peak);
 int top_bar_dsp_percent(float block_ms);
+/* Where the DSP load and the memory turn red, in %. The overload guard switches the chain off at 86 % (engine/overload.h:
+   1.25 of a block's 1.451 ms), and the load goes up with the sound: red comes before. */
+#define DSP_RED 80
+#define MEM_RED 90

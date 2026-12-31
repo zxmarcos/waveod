@@ -222,6 +222,7 @@
   "studio.perf.firmware": "Firmware",
   "studio.perf.room": "Reserve",
   "studio.perf.worst": "Schlechtester Block",
+  "studio.perf.limit": "Hier schaltet das Pedal alle Blöcke aus ({n})",
   "studio.perf.spark_aria": "Blockauslastung der letzten Messungen",
   "studio.perf.last_readings_one": "letzte {n} Messung",
   "studio.perf.last_readings_other": "letzte {n} Messungen",

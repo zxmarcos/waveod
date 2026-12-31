@@ -174,6 +174,10 @@ input, preset and output levels (`IN`, `PRESET`, `OUT`, see [The meters](#the-me
 in %) and the effects' memory the preset uses (`MEM`, in %: the fullest of the memory areas the blocks share; near
 100 % a heavier block may not fit). Most cards show in a small line how what they open is now.
 
+`DSP` turns amber at 75 % and red at 80 %. At about 86 % the pedal turns every block off (`Too much for the processor`,
+see [Messages](#messages)). Some effects need more while you play than in silence, `Rodent Dist` above all, so look at
+`DSP` while you play.
+
 | Card | Opens | Chapter |
 |---|---|---|
 | `Chain` | The effect chain of the preset (its number of blocks) | [The chain](04-chain.md#the-chain-screen) |

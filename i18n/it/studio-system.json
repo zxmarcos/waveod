@@ -222,6 +222,7 @@
   "studio.perf.firmware": "Firmware",
   "studio.perf.room": "Margine",
   "studio.perf.worst": "Blocco peggiore",
+  "studio.perf.limit": "Qui la pedaliera spegne tutti i blocchi ({n})",
   "studio.perf.spark_aria": "Uso del blocco nelle ultime letture",
   "studio.perf.last_readings_one": "{n} lettura più recente",
   "studio.perf.last_readings_other": "{n} letture più recenti",

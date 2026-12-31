@@ -1915,6 +1915,7 @@ export type MsgKey =
   | 'perf.firmware'
   | 'perf.room'
   | 'perf.worst'
+  | 'perf.limit'
   | 'perf.spark_aria'
   | 'perf.last_readings_one'
   | 'perf.last_readings_other'
@@ -3958,6 +3959,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.firmware": "Firmware",
     "perf.room": "Headroom",
     "perf.worst": "Worst block",
+    "perf.limit": "The pedal turns every block off here ({n})",
     "perf.spark_aria": "Block use over the last readings",
     "perf.last_readings_one": "last {n} reading",
     "perf.last_readings_other": "last {n} readings",
@@ -6000,6 +6002,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.firmware": "Firmware",
     "perf.room": "Folga",
     "perf.worst": "Pior bloco",
+    "perf.limit": "Aqui o pedal desliga todos os blocos ({n})",
     "perf.spark_aria": "Uso do bloco nas últimas leituras",
     "perf.last_readings_one": "última {n} leitura",
     "perf.last_readings_other": "últimas {n} leituras",
@@ -8042,6 +8045,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.firmware": "Firmware",
     "perf.room": "Margen",
     "perf.worst": "Peor bloque",
+    "perf.limit": "Aquí el pedal apaga todos los bloques ({n})",
     "perf.spark_aria": "Uso del bloque en las últimas lecturas",
     "perf.last_readings_one": "última {n} lectura",
     "perf.last_readings_other": "últimas {n} lecturas",
@@ -10084,6 +10088,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.firmware": "Firmware",
     "perf.room": "Reserve",
     "perf.worst": "Schlechtester Block",
+    "perf.limit": "Hier schaltet das Pedal alle Blöcke aus ({n})",
     "perf.spark_aria": "Blockauslastung der letzten Messungen",
     "perf.last_readings_one": "letzte {n} Messung",
     "perf.last_readings_other": "letzte {n} Messungen",
@@ -12126,6 +12131,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.firmware": "Firmware",
     "perf.room": "Margine",
     "perf.worst": "Blocco peggiore",
+    "perf.limit": "Qui la pedaliera spegne tutti i blocchi ({n})",
     "perf.spark_aria": "Uso del blocco nelle ultime letture",
     "perf.last_readings_one": "{n} lettura più recente",
     "perf.last_readings_other": "{n} letture più recenti",

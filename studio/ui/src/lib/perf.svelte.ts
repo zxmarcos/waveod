@@ -17,13 +17,17 @@ export interface Run {
   at: number;           // Date.now()
 }
 
+/** a block slower than this, three in a row, and the pedal turns every block off (src/engine/overload.h, in ms) */
+const OVERLOAD_MS = 1.25;
+
 /** what one profile reading says about the block: the slots, the firmware around them, the room left */
 export function blockUse(p: Profile) {
   const slots = p.slots.reduce((a, s) => a + s.mean, 0);
   const whole = p.sections.length ? p.sections.reduce((a, c) => a + c, 0) : slots;
   const between = p.sections.length > CHAIN_SECTION ? Math.max(0, p.sections[CHAIN_SECTION] - slots) : 0;
   const budget = p.budget || (600e6 * 64) / 44100;
-  return { slots, firmware: Math.max(0, whole - slots), between, whole, budget, worst: (p.worst_ms / 1.4512) * budget };
+  return { slots, firmware: Math.max(0, whole - slots), between, whole, budget, worst: (p.worst_ms / 1.4512) * budget,
+           limit: (OVERLOAD_MS / 1.4512) * budget };
 }
 
 /** the name of a section of the audio interrupt (types.ts BENCH_SECTIONS's order), in the language now */

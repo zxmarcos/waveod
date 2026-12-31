@@ -81,6 +81,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - USB: the sound of a Samsung Galaxy Tab S9 FE no longer comes out distorted and out of tune, nor goes through the
   effects in 6-In 4-Out. Other devices that split audio frames between USB packets should gain from it too.
 
+- The `DSP` bar turns red at 80 %, on the pedal and in waveod Studio. It did at 90 %, after the point (about 86 %) where
+  the pedal turns every block off with `Too much for the processor`. Some effects need more while you play than in
+  silence, so look at it while you play. The Studio's `Performance` tab marks that point in red on its bar.
+
 - The menu screen shows the firmware's version at the right end of its top bar (`Firmware: v0.6.0`).
 
 - Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through
