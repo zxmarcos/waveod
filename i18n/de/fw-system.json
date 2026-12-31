@@ -94,6 +94,8 @@
   "fw.ui.global_save_failed": "Globale Steuerung: Speicherfehler",
   "fw.ui.overload_head": "Zu viel für den Prozessor",
   "fw.ui.overload_body": "Alle Blöcke wurden ausgeschaltet, damit der Klang nicht abreißt. Schalte Blöcke wieder ein oder wähle leichtere Effekte.",
+  "fw.ui.overload_boost": "Oder oben den Blitz antippen: Der Prozessor läuft schneller.",
+  "fw.ui.overload_boost_off": "Oder einen schnelleren Prozessor erlauben: Einstellungen » Presets » CPU-Boost pro Preset.",
   "fw.update.title": "FIRMWARE-UPDATE",
   "fw.update.receiving": "EMPFANGEN",
   "fw.update.writing": "SCHREIBEN",

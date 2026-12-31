@@ -1,11 +1,15 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
+  import type { IconName } from '../lib/menus';
+
   /*
     A whole number in the preset bar (the preset's BPM and volume): drag up or down, scroll, the arrow keys (Shift:
     ten at a time), or a double click (Enter) to type it. The thin bar under the value is where it sits in its range,
     as the pedal's parameter cells show it. `dim`: shown but not what plays now (the preset's BPM under the global
-    tempo), with `tag` next to the label.
+    tempo), with `tag` next to the icon. The icon is the pedal's top bar's; `label` names it for a screen reader.
   */
-  let { label, value, min, max, title, tag = '', dim = false, disabled = false, onchange }: {
+  let { icon, label, value, min, max, title, tag = '', dim = false, disabled = false, onchange }: {
+    icon: IconName;
     label: string;
     value: number | null;
     min: number;
@@ -83,7 +87,7 @@
 </script>
 
 <div class="field" class:held class:dim class:disabled {title}>
-  <span class="label">{label}{#if tag}<i>{tag}</i>{/if}</span>
+  <span class="label"><Icon name={icon} size={16} stroke={2} />{#if tag}<i>{tag}</i>{/if}</span>
   {#if typing}
     <input class="value" inputmode="numeric" bind:value={typed} use:take onkeydown={typeKey} onblur={commit}
            aria-label={label} />

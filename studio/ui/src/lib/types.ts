@@ -63,6 +63,9 @@ export interface Rig {
   tempo: number;       // the tempo the effects follow: the global one while that is on
   bpm?: number;        // the preset's own BPM, 40..300 (newer pedals; older ones: tempo)
   global_tempo?: number;  // the global tempo, 0 = off (newer pedals)
+  boost?: boolean;     // protocol 34: the preset asks for the faster clock
+  boost_allowed?: boolean;   // the pedal's setting for it is on: the button is shown, as on the pedal
+  clock?: number;      // protocol 34: the clock now, 0 = 600 MHz
   route: Route;
   lanes?: Lanes;       // protocol 18
   name: string;
@@ -474,6 +477,8 @@ export const EDIT = {
   // protocol 24: the active scene's value of a scene parameter (b = its k), or the block's switch (b = -1), in
   // every scene
   SCENE_FILL: 23,
+  // protocol 34: the preset's clock boost on (a = 1) / off
+  BOOST: 24,
 } as const;
 
 // ---------------------------------------------------------------- the control tables (waveod_studio/controls.py)

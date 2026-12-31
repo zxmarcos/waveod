@@ -72,7 +72,7 @@ enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
+    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOST, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
     R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_TUNER_STRUM, R_AUTO_CAB, R_VOLUMES, R_BOOT_ANIM, R_STOMP_VIEW, R_COUNT
 };
 
@@ -117,6 +117,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_LATENCY] = MSG_SETTINGS_CARD_LATENCY,
     [R_CPU_TEMP] = MSG_SETTINGS_CPU_TEMP,
     [R_CPU_CLOCK] = MSG_SETTINGS_CPU_CLOCK,
+    [R_BOOST] = MSG_SETTINGS_BOOST,
     [R_BOOT_LOCK] = MSG_SETTINGS_BOOT_LOCK,
     [R_DIAG] = MSG_SETTINGS_DIAG,
     [R_SAFETY_TEST] = MSG_SETTINGS_SAFETY_TEST,
@@ -155,7 +156,7 @@ static const struct group_def {
     [G_PEDALS] = { MSG_SETTINGS_CARD_PEDALS, &icon_g_exp, { R_EXP1_CAL, R_EXP2_CAL, R_EXP2_JACK, R_EXT1, R_EXT2,
         R_CONTROLS, -1 } },
     [G_PRESETS] = { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE,
-        R_BANK_SELECT, R_AUTO_CAB, -1 } },
+        R_BANK_SELECT, R_AUTO_CAB, R_BOOST, -1 } },
     [G_DISPLAY] = { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_THEME,
         R_SCENE_VIEW, R_STOMP_VIEW, R_CURSOR, R_BOOT_ANIM } },
     [G_ABOUT] = { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_VERSION, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_DIAG,
@@ -403,13 +404,23 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_CPU_CLOCK: {                     /* at once (settings_apply); a crash with it on turns it off */
         int to = clamp(st->cpu_clock + d, 0, SETTINGS_CPU_CHOICES - 1);
         if (!st->cpu_clock && to) {         /* the overclock going on: a warning, then TURBO typed (scr_name.c) */
-            ui_name_turbo(to);
+            ui_name_turbo(to, 0);
             break;
         }
         st->cpu_clock = (uint8_t)to;
         settings_apply(st);
         break;
     }
+    case R_BOOST:                           /* going on: the risk told, then TURBO typed, as the overclock */
+        if (!d)
+            break;
+        if (!st->boost) {
+            ui_name_turbo(SETTINGS_BOOST_CPU, 1);
+            break;
+        }
+        st->boost = 0;
+        settings_apply(st);
+        break;
     case R_SPILL:                           /* from the next preset change */
         st->spill = (uint8_t)clamp(st->spill + d, 0, SETTINGS_SPILL_CHOICES - 1);
         settings_apply(st);
@@ -669,6 +680,12 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
         else
             lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF));
         return st->cpu_clock / (float)(SETTINGS_CPU_CHOICES - 1);
+    case R_BOOST:
+        if (st->boost)
+            lv_snprintf(out, size, "%d MHz", settings_cpu_mhz[SETTINGS_BOOST_CPU]);
+        else
+            lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF));
+        return st->boost;
     case R_CLOCKS: {                        /* the core, the SDRAM and the flash controllers, in MHz */
         struct clock_tree t;
         plat_clock_tree(0, &t);
@@ -689,7 +706,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
             lv_snprintf(max + 4, sizeof max - 4, T(MSG_SETTINGS_TEMP_MAX), (m->temp_max + 5) / 10);
         }
         lv_snprintf(out, size, "%s%s \xC2\xB7 %d MHz", now, max,
-                    settings_cpu_mhz[st->cpu_clock < SETTINGS_CPU_CHOICES ? st->cpu_clock : 0]);
+                    settings_cpu_mhz[settings_clock()]);
         return -1;
     }
     default:            out[0] = 0; return -1;

@@ -36,6 +36,8 @@ struct settings {
     uint8_t language;                       /* the screens' language: ui/i18n.h enum i18n_lang (0 = English) */
     uint8_t ctl_list;                       /* CONTROLES opens as the list of keys (else the cards) */
     uint8_t cpu_clock;                      /* index of settings_cpu_mhz: 0 = 600 MHz, else an overclock */
+    uint8_t boost;                          /* the presets marked for it (struct preset boost) play at SETTINGS_BOOST_CPU
+                                               while cpu_clock is 0 */
     uint8_t scene_view;                     /* the scenes tab: 0 the cards, 1 the chain over the scene keys, 2 the same with
                                                BANK - / + over C / D (SETTINGS_SCENE_VIEWS) */
     uint8_t theme;                          /* the screens' colours: ui/theme.h enum theme_id (0 = Dark) */
@@ -62,6 +64,7 @@ struct settings {
 extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off), 2, 5, 10, 20 s */
 
 #define SETTINGS_CPU_CHOICES 5
+#define SETTINGS_BOOST_CPU 1                 /* the boost's clock: this index of settings_cpu_mhz (696 MHz) */
 #define SETTINGS_SCENE_VIEWS 3
 #define SETTINGS_STOMP_VIEWS 3
 #define SETTINGS_THEMES 4
@@ -78,6 +81,13 @@ void settings_apply(const struct settings *s);
 /* The CPU overclock (cpu_clock) is left at 600 MHz by settings_apply until this, once the watchdogs are armed
    (a hang with it on then resets the pedal, which starts again at 600 MHz: app/recovery.c). */
 void settings_start_clock(const struct settings *s);
+
+/* The preset about to play wants the boost (on) or not. When that moves the clock, the chain is suspended first, so
+   that the change (the audio interrupt waits for it) falls into silence: 1 = suspended, the caller resumes it. */
+int settings_preset_boost(int on);
+
+/* The clock the core runs at now, index of settings_cpu_mhz (0 = 600 MHz). */
+int settings_clock(void);
 
 /* counts settings_apply calls (the UI redraws, and sets what it owns, when it moves) */
 uint32_t settings_generation(void);

@@ -41,14 +41,15 @@ int recovery_avoid(void)
 void recovery_clock(struct settings *s)
 {
     struct crash_info c;
-    if (!s->cpu_clock || s->cpu_clock >= SETTINGS_CPU_CHOICES)
+    int chosen = s->cpu_clock ? s->cpu_clock : s->boost ? SETTINGS_BOOST_CPU : 0;
+    if (!chosen || chosen >= SETTINGS_CPU_CHOICES)
         return;
     /* EXIT held at power-up, a crash with the overclock on, or the chip's watchdog or its temperature panic reset
        the pedal (no record: maybe with it on) */
     if (manual || (safety_last_crash(&c) &&
                    (c.clock || c.cause == CRASH_HW_WATCHDOG || c.cause == CRASH_TEMPERATURE))) {
-        clock_off = s->cpu_clock;
-        s->cpu_clock = 0;
+        clock_off = chosen;
+        s->cpu_clock = s->boost = 0;
         settings_touch();               /* stored after the start-up */
     }
 }
@@ -157,15 +158,15 @@ void recovery_thermal(struct settings *s)
         return;
     if (!armed && t < ARM_TENTHS)
         armed = plat_temp_panic(PANIC_TENTHS);
-    if (t < HOT_TENTHS || !s->cpu_clock || s->cpu_clock >= SETTINGS_CPU_CHOICES) {
+    if (t < HOT_TENTHS || !settings_clock()) {
         hot = 0;
         return;
     }
     if (++hot < HOT_SAMPLES)
         return;
     hot = 0;
-    int was = s->cpu_clock;
-    s->cpu_clock = 0;
+    int was = settings_clock();
+    s->cpu_clock = s->boost = 0;
     settings_apply(s);                      /* 600 MHz at once */
     settings_touch();                       /* and stored: back on only when chosen again */
     char text[300], deg[16];

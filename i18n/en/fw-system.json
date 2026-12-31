@@ -94,6 +94,8 @@
   "fw.ui.global_save_failed": "Global controls: save failed",
   "fw.ui.overload_head": "Too much for the processor",
   "fw.ui.overload_body": "Every block was turned off so the sound does not break up. Turn blocks back on, or choose lighter effects.",
+  "fw.ui.overload_boost": "Or tap the bolt at the top: the processor runs faster.",
+  "fw.ui.overload_boost_off": "Or allow a faster processor: Settings » Presets » CPU boost per preset.",
   "fw.update.title": "FIRMWARE UPDATE",
   "fw.update.receiving": "RECEIVING",
   "fw.update.writing": "WRITING",

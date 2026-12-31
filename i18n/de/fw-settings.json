@@ -50,6 +50,7 @@
   "fw.settings.eq_curve": "EQ-Kurve",
   "fw.settings.cpu_temp": "Prozessor",
   "fw.settings.cpu_clock": "Schnellerer Prozessor",
+  "fw.settings.boost": "CPU-Boost pro Preset",
   "fw.settings.boot_lock": "Startschutz",
   "fw.settings.diag": "Diagnose",
   "fw.settings.safety_test": "Absturztest",

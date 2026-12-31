@@ -43,8 +43,8 @@ Nas telas iniciais, na cadeia e no afinador, a barra superior mostra, da esquerd
 3. **O preset**: o número e o nome dele.
    - Toque nele para ver a lista de presets ([Tocando ao vivo](02-playing-live.md#a-lista-de-presets)).
    - Deslize-o para a esquerda para ir ao próximo preset, para a direita para ir ao anterior.
-4. **Andamento e volume**: o andamento do preset em `BPM` e o volume dele (`Vol`). Toque neles para mudá-los: a tela
-   da cadeia abre com `Tempo and volume of this preset` abaixo dos blocos e os dois valores nos cartões dos knobs.
+4. **Andamento e volume**: o andamento do preset em BPM, depois de uma nota musical, e o volume dele, depois de um
+   alto-falante (`BPM` e `Vol` nas imagens mais antigas deste manual). Toque neles para mudá-los: a tela da cadeia abre com `Tempo and volume of this preset` abaixo dos blocos e os dois valores nos cartões dos knobs.
    Eles ficam âmbar enquanto ela os mostra; toque neles de novo para voltar ao bloco.
 5. **A cena** (`C1` a `C4`): sempre na cadeia; nas outras telas, só enquanto as cenas estão em uso (nunca na tela
    inicial do modo Cenas, que já mostra as cenas). Toque nela para abrir o menu de cenas; deslize-a para o
@@ -106,7 +106,8 @@ modo dos footswitches, a cena que está sendo editada.
 Uma mensagem maior, numa caixa no meio da tela, fica até você tocar na tela ou apertar qualquer botão ou pisar em
 qualquer footswitch (isso não faz mais nada). A que você precisa conhecer é `Too much for the processor`: os
 efeitos precisaram de mais processamento do que a pedaleira tem, então todos os blocos foram desligados. Ligue de novo
-alguns blocos, ou use efeitos mais leves.
+alguns blocos, ou use efeitos mais leves. A 600 MHz a mensagem também sugere o
+[boost de CPU](12-global.md#boost-de-cpu-só-em-alguns-presets) do preset.
 
 ### Painéis
 

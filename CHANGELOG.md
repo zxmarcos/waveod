@@ -92,6 +92,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - waveod Studio: a firmware write started while the Studio was still looking for the pedal waits for that search to
   free the MIDI port, instead of failing because the port is in use.
 
+- CPU boost per preset: the processor at 696 MHz only on the presets you mark, for the ones that are too much for it at
+  600 MHz. It is off as the pedal comes: turn it on in Settings › `Presets` (it runs the chip past its rating, and says
+  so), then tap the bolt beside the save button, or use waveod Studio. The button shows the temperature while it
+  runs. See [CPU boost for some presets only](docs/manual/12-global.md#cpu-boost-for-some-presets-only).
+
+- The top bar shows a note and a speaker before the tempo and the volume, in place of `BPM` and `Vol`: more of the
+  preset's name fits. waveod Studio's preset bar shows the same icons.
+
 - USB: the pedal connects to computers where it was not recognised (Linux: `Cannot enable. Maybe the USB cable is
   bad?`), although the original firmware and the update mode worked on the same port. The start-up now turns the USB
   charger detector off and calibrates the transmitter, as the original does.

@@ -73,6 +73,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - waveod Studio: uma gravação de firmware iniciada enquanto o Studio ainda procurava a pedaleira espera essa busca
   liberar a porta MIDI, em vez de falhar porque a porta está em uso.
 
+- Boost de CPU por preset: o processador a 696 MHz só nos presets que você marcar, para os que são pesados demais a
+  600 MHz. Vem desligado: ligue em Settings › `Presets` (o chip roda acima da especificação, e a tela avisa) e depois
+  toque no raio ao lado do botão de salvar, ou use o waveod Studio. O botão mostra a temperatura enquanto ele está
+  ativo. Veja [Boost de CPU só em alguns presets](docs/manual/pt-br/12-global.md#boost-de-cpu-só-em-alguns-presets).
+
+- A barra superior mostra uma nota e um alto-falante antes do andamento e do volume, no lugar de `BPM` e `Vol`: cabe
+  mais do nome do preset. A barra de preset do waveod Studio mostra os mesmos ícones.
+
 - USB: a pedaleira conecta em computadores que não a reconheciam (Linux: `Cannot enable. Maybe the USB cable is
   bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora
   desliga o detector de carregador USB e calibra o transmissor, como o original faz.

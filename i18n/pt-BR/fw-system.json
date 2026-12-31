@@ -94,6 +94,8 @@
   "fw.ui.global_save_failed": "Controles globais: falha ao gravar",
   "fw.ui.overload_head": "Demais para o processador",
   "fw.ui.overload_body": "Todos os blocos foram desligados para o som não falhar. Ligue os blocos de novo ou escolha efeitos mais leves.",
+  "fw.ui.overload_boost": "Ou toque no raio no topo: o processador acelera.",
+  "fw.ui.overload_boost_off": "Ou libere um processador mais rápido: Ajustes » Presets » Boost de CPU por preset.",
   "fw.update.title": "ATUALIZAÇÃO DO FIRMWARE",
   "fw.update.receiving": "RECEBENDO",
   "fw.update.writing": "GRAVANDO",

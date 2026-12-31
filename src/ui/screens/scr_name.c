@@ -75,7 +75,11 @@ static int turbo_done(struct ui_ctx *ui)
             return 0;
         }
     }
-    ui->settings->cpu_clock = (uint8_t)ui->name_turbo;
+    if (ui->name_boost) {
+        ui->settings->boost = 1;
+        ui_toast(T(MSG_PRESET_BOOST_NEXT));  /* where a preset is marked for it */
+    } else
+        ui->settings->cpu_clock = (uint8_t)ui->name_turbo;
     settings_apply(ui->settings);           /* at once; a crash with it on turns it off (app/recovery.c) */
     settings_touch();
     return 1;
@@ -274,8 +278,9 @@ static void enter(struct ui_ctx *ui)
         s.max = (int)sizeof TURBO_WORD - 1;
         s.lower = 0;
         s.selected = 14;                    /* T, for MENU turns */
-        lv_snprintf(text, sizeof text, T(MSG_TURBO_WARNING), settings_cpu_mhz[ui->name_turbo]);
-        ui_alert(T(MSG_TURBO_TITLE), text);
+        lv_snprintf(text, sizeof text, T(ui->name_boost ? MSG_TURBO_BOOST_WARNING : MSG_TURBO_WARNING),
+                    settings_cpu_mhz[ui->name_turbo]);
+        ui_alert(T(ui->name_boost ? MSG_TURBO_BOOST_TITLE : MSG_TURBO_TITLE), text);
         return;
     }
     ui->name_turbo = 0;

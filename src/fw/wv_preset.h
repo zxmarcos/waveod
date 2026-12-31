@@ -1,7 +1,7 @@
 /*
  * waveod's own preset format (stored by fw/wv_store.c), not the original's 0x48C-byte record:
  *
- *   "WP" u8 version u8 flags, then chunks {u8 tag, u16 length (little endian), bytes}
+ *   "WP" u8 version u8 flags (bit 0 = the clock boost), then chunks {u8 tag, u16 length (little endian), bytes}
  *
  *   1 NAME   the name (up to 17 bytes)           2 STYLE  the style (up to 10 bytes)
  *   3 MAIN   u8 volume, i8 pan, u16 BPM, u8 FX loop, u8 EXP 1 group, u8 count, i8 order[12]

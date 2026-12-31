@@ -329,6 +329,8 @@
   "studio.bar.bpm_title": "O tempo do preset. Arraste para cima ou para baixo, use a roda ou clique duas vezes para digitar",
   "studio.bar.bpm_global": "Os efeitos seguem o tempo global ({n} BPM, aba Ajustes). Este é o BPM do próprio preset, usado quando o tempo global está desligado",
   "studio.bar.volume_title": "Volume do preset (50 = ganho unitário). Arraste para cima ou para baixo, use a roda ou clique duas vezes para digitar",
+  "studio.bar.boost": "Boost de CPU",
+  "studio.bar.boost_title": "Boost de CPU: este preset toca com o processador a 696 MHz em vez de 600. O chip esquenta mais",
   "studio.bar.global": "GLOBAL",
   "studio.browser.hint_replace": "Clique num modelo para trocar {name}",
   "studio.browser.hint_cell": "Clique num modelo para pô-lo no lugar escolhido",

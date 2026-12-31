@@ -94,6 +94,8 @@
   "fw.ui.global_save_failed": "Controlli globali: non salvati",
   "fw.ui.overload_head": "Troppo per il processore",
   "fw.ui.overload_body": "Tutti i blocchi sono stati spenti perché il suono non si interrompa. Riaccendi i blocchi o scegli effetti più leggeri.",
+  "fw.ui.overload_boost": "Oppure tocca il fulmine in alto: il processore accelera.",
+  "fw.ui.overload_boost_off": "Oppure consenti un processore più veloce: Impostazioni » Preset » Boost CPU per preset.",
   "fw.update.title": "AGGIORNAMENTO FIRMWARE",
   "fw.update.receiving": "RICEZIONE",
   "fw.update.writing": "SCRITTURA",

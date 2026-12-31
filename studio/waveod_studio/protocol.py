@@ -34,7 +34,8 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
  EDIT_NAME,                                                                                # protocol 12
  EDIT_INSERT,                                                                              # protocol 16
  EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE,                                          # protocol 18: lanes
- EDIT_SCENE_FILL) = range(24)                                                              # protocol 24
+ EDIT_SCENE_FILL,                                                                          # protocol 24
+ EDIT_BOOST) = range(25)                                                                   # protocol 34
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
@@ -72,6 +73,7 @@ SETTING_IDS = dict(
     vol_out_l=99, vol_out_r=100, vol_send=101,                      # 96 and 98 unused (the input's and AUX IN's are
                                                                     # input_level and aux)
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50,                  # read only: degrees C, None = unknown
+    boost=52,                                                       # protocol 34: 1 = the presets marked for it play at 696 MHz
     stomp_view=51)                                                  # the stomp tab: 0 cards, 1 + badges, 2 chain
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
@@ -734,6 +736,9 @@ class Pedal:
                     slot, knob = r.u8(), r.u8()
                     params.append(dict(slot=slot, knob=knob, values=[r.f32() for _ in range(4)]))
                 out['scenes'] = dict(on=on, params=params)
+            elif tag == 4:                  # protocol 34: the preset's clock boost, the pedal's setting for it, the clock now (cpu_clock's index)
+                v = r.u8()
+                out['boost'], out['boost_allowed'], out['clock'] = bool(v & 1), bool(v & 2), r.u8()
             else:
                 break
         return out

@@ -10,6 +10,8 @@ extern const lv_image_dsc_t *const icons_15[ICON_COUNT];      /* 15 x 15 */
 extern const lv_image_dsc_t *const icons_20[ICON_COUNT];      /* 20 x 20 */
 
 extern const lv_image_dsc_t icon_power;            /* 14 x 14 */
+extern const lv_image_dsc_t icon_bolt;             /* 14 x 14 */
+extern const lv_image_dsc_t icon_note;             /* 14 x 14 */
 extern const lv_image_dsc_t icon_trash;            /* 15 x 15 */
 extern const lv_image_dsc_t icon_next_12;          /* 12 x 12 */
 extern const lv_image_dsc_t icon_up_12;            /* 12 x 12 */

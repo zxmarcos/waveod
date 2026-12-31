@@ -439,6 +439,11 @@ class Studio {
    *  sent coalesced */
   setVolume(v: number) { this.setLevel(EDIT.VOLUME, Math.min(100, Math.max(0, Math.round(v)))); }
   setBpm(v: number) { this.setLevel(EDIT.BPM, Math.min(300, Math.max(40, Math.round(v)))); }
+  /** protocol 34: the preset's clock boost */
+  async setBoost(on: boolean) {
+    await this.edit(EDIT.BOOST, on ? 1 : 0);
+    await this.refresh(true);
+  }
   /** the preset's own BPM (older pedals send only the tempo the effects follow) */
   get presetBpm() { return this.rig ? this.rig.bpm ?? this.rig.tempo : 0; }
 

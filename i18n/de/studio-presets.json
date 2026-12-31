@@ -329,6 +329,8 @@
   "studio.bar.bpm_title": "Das Tempo des Presets. Nach oben oder unten ziehen, scrollen oder doppelklicken zum Eintippen",
   "studio.bar.bpm_global": "Die Effekte folgen dem globalen Tempo ({n} BPM, Tab Einstellungen). Dies ist das eigene BPM des Presets, gültig wenn das globale Tempo aus ist",
   "studio.bar.volume_title": "Preset-Lautstärke (50 = Einheitsverstärkung). Nach oben oder unten ziehen, scrollen oder doppelklicken zum Eintippen",
+  "studio.bar.boost": "CPU-Boost",
+  "studio.bar.boost_title": "CPU-Boost: Dieses Preset spielt mit 696 statt 600 MHz Prozessortakt. Der Chip wird wärmer",
   "studio.bar.global": "GLOBAL",
   "studio.browser.hint_replace": "Klicken Sie auf ein Modell, um {name} zu ersetzen",
   "studio.browser.hint_cell": "Klicken Sie auf ein Modell, um es auf den gewählten Platz zu setzen",

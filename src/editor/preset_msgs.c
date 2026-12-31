@@ -155,7 +155,7 @@ static int16_t resolve_index(int menu, uint32_t id)
 
 static void import_preset(const struct msg *m, uint32_t index)
 {
-    static uint8_t rec[PRESET_RECORD_SIZE] SDRAM_BSS;
+    static uint8_t rec[PRESET_RECORD_SIZE];
     memcpy(rec, preset_template, sizeof rec);
     rec[8] = (uint8_t)index;
     rec[9] = (uint8_t)(index >> 8);
@@ -247,7 +247,7 @@ static void sub_info(const struct msg *m, uint32_t sub)
         on(&o, rec + 0x481, 10);
         reply(m->cmd, buf, o.n);
     } else if ((b == 1 || b == 4) && m->flag == FLAG_DATA) {   /* rename / restyle a stored preset */
-        static uint8_t rec[PRESET_RECORD_SIZE] SDRAM_BSS;
+        static uint8_t rec[PRESET_RECORD_SIZE];
         if (index >= PRESET_COUNT)
             return;
         presets_read(&srv.rig->src, (int)index, rec);

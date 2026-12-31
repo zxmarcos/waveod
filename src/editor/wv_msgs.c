@@ -165,7 +165,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 33                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 34                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -195,7 +195,9 @@
                                                per block (modules of ABI 2, sdk/wvfx.h; the bench's long form,
                                                describe and block in parts), 32: what a block shows of itself
                                                as it runs (0x1F00002F, wv_status_msgs.c), 33: nothing new to send:
-                                               an effect's module may carry its editor (sdk/wvui_image.h) */
+                                               an effect's module may carry its editor (sdk/wvui_image.h),
+                                               34: the presets' clock boost (setting 52, EDIT_BOOST, the
+                                               rig's tag 4) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN, WV_CLONE_LONG };

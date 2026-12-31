@@ -153,6 +153,7 @@ The expression pedals, what is plugged into the EXP 2 jack, and what external fo
 | `Cab / IR engine` | `waveod` (as the pedal comes) or `Original`: the sound engine of the Cab and IR blocks. The preset reloads when you change it. See [the Cab block](../cab.md). |
 | `Bank change` | `Wait` (as the pedal comes): **BANK −** and **BANK +** open the bank selection, and the preset playing goes on until you choose one with **A**–**D**. `Instant`: they load the preset with the same letter in the previous or next bank at once. See [The bank selection](02-playing-live.md#the-bank-selection). |
 | `Auto cab` | `On` (as the pedal comes) or `Off`. With `On`, choosing an amp also puts the cabinet that goes with it in the `Cabinet` blocks after it. See [The cabinet follows the amp](04-chain.md#the-cabinet-follows-the-amp). |
+| `CPU boost per preset` | `Off` (as the pedal comes) or `696 MHz`: the faster clock only on the presets you mark for it. See [CPU boost for some presets only](#cpu-boost-for-some-presets-only). |
 
 ### `Display`
 
@@ -203,6 +204,27 @@ hotter and may not last as long. 792 and 816 MHz are experimental. So the first 
    the processor at 600 MHz.
 
 Moving between the faster clocks, or back to `Off`, asks nothing.
+
+#### CPU boost for some presets only
+
+`CPU boost per preset` runs the processor at 696 MHz only while a preset marked for it plays. The others stay at
+600 MHz. It has nothing to do with volume: it gives the effects more room.
+
+1. Turn on `CPU boost per preset` in Settings › `Presets`. A message explains the risk; type `TURBO`, as above.
+2. A button with a bolt is now beside the save button, in the top bar. In the heavy preset, tap it: it turns amber and
+   shows the processor's temperature.
+3. Press **SAVE**.
+
+The boost belongs to the preset, so it stays on in every scene and in the stomp mode.
+
+waveod Studio has the same button in its preset bar, also only while `CPU boost per preset` is on.
+
+The clock changes as the preset loads, with the sound held for a moment. The preset before it does not ring on
+(`Spillover`) through that change, and the looper, the drums or USB sound can click. Tapping the button while you play
+changes the clock at once, so the sound can cut briefly.
+
+With `Faster processor` on, every preset already plays at that clock and the button changes nothing. The boost follows
+the same protections below, and they turn `CPU boost per preset` off; your presets stay marked.
 
 The pedal goes back to 600 MHz by itself, and tells you why in a message in a box:
 
