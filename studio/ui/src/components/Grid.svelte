@@ -1,11 +1,15 @@
 <script lang="ts">
   // The chain as the pedal lays it out: rows of 6 cells (src/model/route.h), 2 of them, or 3 with the third row
-  // on. Series runs row 1 then row 2; parallel splits row 1 at `split` into lane A (up to `merge`) and lane B (the
+  // on. It shows the blocks and one empty place per path (lib/route.ts viewOf): in series the blocks stand close
+  // together and row 2 only shows once row 1 is full; one row, and two where the window has the height, have taller
+  // tiles that say more; with paths of their own
+  // the other empty places show while something is dragged. Series runs row 1 then row 2; parallel splits row 1 at `split` into lane A (up to `merge`) and lane B (the
   // whole row 2); dual L/R sends lane A to the left output and row 2 to the right one. With lanes (protocol 18)
   // each row may also have a source and a destination of its own: the marks at the rows' ends (lib/wires.ts
   // lanePaths) say what they are and take a click to change them.
   import Icon from './Icon.svelte';
   import BlockMenu from './BlockMenu.svelte';
+  import { gearOf } from '../lib/gear';
   import { menuInfo } from '../lib/menus';
   import { lanePaths, type EndMark, type JointName } from '../lib/wires';
   import { studio } from '../lib/store.svelte';
@@ -15,22 +19,30 @@
   import { DST, RIN, ROUT, SRC, laneCells, laneOf, plainEnds, routeInsert, type RouteShape, type RowEnd } from '../lib/route';
 
   // a cell is PITCH wide; the block in it a BW x BH tile, its menu, icon and name inside (no label under it)
-  const PITCH = 152, X0 = 80, BW = 128, BH = 80;
-  const XEND = X0 + 6 * PITCH;
+  const PITCH6 = 152, X0 = 80;
+  const XEND = X0 + 6 * PITCH6;
   const IN_X = 36, OUT_X = XEND + 44, PILL_W = 48, PILL_H = 28, RING = 8;
   const W = OUT_X + PILL_W / 2 + 20;            // room for a wire turning round the outputs (lib/wires.ts)
   const ROUTING = 56;                           // the routing row above the stage, and the gap under it
   const MODES: MsgKey[] = ['preset.route_series', 'preset.route_parallel', 'preset.route_dual'];
 
+  let room = $state({ w: 0, h: 0 });            // what the stage has on the screen
   const rig = $derived(studio.rig);
   const diff = $derived(sceneDiff(rig));          // what changes from scene to scene (protocol 24)
   const lanes = $derived(rig?.lanes ?? null);
   const stored = $derived<RouteShape>(studio.shape ?? { mode: 0, split: 1, merge: 4 });
   const rows = $derived(lanes?.rows === 3 ? 3 : 2);
   // three rows stand closer, so that the stage keeps its size on the screen
-  const YS = $derived(rows === 3 ? [72, 210, 348] : [72, 224]);
-  const BUSES = $derived(rows === 3 ? [141, 279] : [148]);
-  const H = $derived(rows === 3 ? 416 : 292);
+  const view = $derived(studio.view);
+  const one = $derived(view.rows === 1);          // its places share the width of six
+  const PITCH = $derived(one ? Math.min(2 * PITCH6, (6 * PITCH6) / view.place.size) : PITCH6);
+  // two rows: tall tiles as long as they do not make the stage smaller by more than a tenth
+  const TALL2 = 348;
+  const tall = $derived(one || (view.rows === 2 && (room.h - ROUTING) / TALL2 >= 0.9 * Math.min((room.w - 24) / W, 1.3)));
+  const BW = $derived(PITCH - 24), BH = $derived(one ? 124 : tall ? 108 : 80);
+  const YS = $derived(one ? [94, 224] : rows === 3 ? [72, 210, 348] : tall ? [86, 266] : [72, 224]);
+  const BUSES = $derived(rows === 3 ? [141, 279] : [tall ? 176 : 148]);
+  const H = $derived([188, tall ? TALL2 : 292, 416][view.rows - 1]);
 
   // ---------------------------------------------------------------- the joints dragged along the rows
   // The mode's split moves between the columns 0 .. merge - 1 (parallel) or 0 .. 5 (dual L/R), its merge between
@@ -139,9 +151,16 @@
   let gap = $state<{ row: number; g: number; lane: number; at: number } | null>(null);
   const plan = $derived(gap && dragSlot >= 0 && rig ? routeInsert(stored, rig.blocks, dragSlot, gap.lane, gap.at) : null);
   const preview = $derived(plan?.kind === 'ok' ? plan.cells : null);
+  /** a tall tile, under the block's name: the real gear of an amp or a cab, else the group the browser has it in,
+   *  unless that only says the name again */
+  const infoOf = (b: Block) => gearOf(b.id) || [b.type, menuInfo(b.menu).name].find((s) => s.length > 1 && s !== b.name) || '';
   const cellOf = (b: Block) => preview?.get(b.slot) ?? b.cell;
 
   function gapTarget(row: number, g: number, left: boolean) {
+    if (view.packed) {                              // closed up: after the block before the gap, whatever lies between
+      const k = Math.min(row * 6 + g, view.place.size - view.add.length);
+      return { lane: 0, at: k ? [...view.place.keys()][k - 1] + 1 : 0 };
+    }
     const cl = g > 0 ? row * 6 + g - 1 : -1, cr = g < 6 ? row * 6 + g : -1;
     const ll = cl >= 0 ? laneOf(stored, cl) : -1, lr = cr >= 0 ? laneOf(stored, cr) : -1;
     if (cl >= 0 && (cr < 0 || ll === lr || left)) return { lane: ll, at: laneCells(stored, ll).indexOf(cl) + 1 };
@@ -185,15 +204,19 @@
   });
 
   const byCell = $derived(new Map((rig?.blocks ?? []).filter((b) => b.cell >= 0).map((b) => [cellOf(b), b])));
-  const row2Used = $derived([...byCell.keys()].some((c) => c >= 6));
 
-  const cx = (cell: number) => X0 + (cell % 6) * PITCH + PITCH / 2;
-  const cy = (cell: number) => YS[Math.floor(cell / 6)] ?? YS[0];
+  // where a cell is drawn: its place in what a drop into the gap would leave, else in what there is
+  const shown = $derived(preview && view.packed
+    ? new Map([...preview.values()].sort((a, b) => a - b).map((c, k) => [c, k])) : view.place);
+  const placeAt = (cell: number) => shown.get(cell) ?? (view.packed ? view.place.size - 1 : cell);
+  const cx = (cell: number) => X0 + (placeAt(cell) % 6) * PITCH + PITCH / 2;
+  const cy = (cell: number) => YS[Math.floor(placeAt(cell) / 6)] ?? YS[0];
+  const gaps = $derived([...Array(view.rows).keys()].flatMap((row) => [0, 1, 2, 3, 4, 5, 6]
+    .filter((g) => !view.packed || row * 6 + g < view.place.size).map((g) => ({ row, g }))));
 
-  // series with nothing in row 2: one row straight to the output
-  const fold = $derived(rows === 2 && ends[1].src === SRC.PREV && !row2Used);
-  const wires = $derived(lanePaths({ x0: X0, pitch: PITCH, ys: YS, bus: BUSES, inX: IN_X, outX: OUT_X, pill: PILL_W / 2,
-                                     ring: RING, r: 14, pad: 6 }, ends, fold));
+  // one row: straight to the output
+  const wires = $derived(lanePaths({ x0: X0, pitch: PITCH6, ys: YS, bus: BUSES, inX: IN_X, outX: OUT_X, pill: PILL_W / 2,
+                                     ring: RING, r: 14, pad: 6 }, ends, one));
   const SRC_TEXT: Record<number, string> = { [SRC.IN]: 'IN', [SRC.RTN]: 'RTN', [SRC.AUX]: 'AUX' };
   const markText = (m: EndMark) =>
     !m.pill ? '' : !m.out ? SRC_TEXT[m.kind] ?? '' : m.kind === DST.SND ? 'SND' : m.pan === 0 ? 'L' : m.pan === 100 ? 'R' : 'OUT';
@@ -202,7 +225,6 @@
   // ---------------------------------------------------------------- fit the stage to the space it has
   let box = $state<HTMLDivElement>();
   let stage = $state<HTMLDivElement>();
-  let room = $state({ w: 0, h: 0 });
   const scale = $derived(room.w ? Math.max(0.55, Math.min((room.w - 24) / W, (room.h - ROUTING) / H, 1.3)) : 1);
   $effect(() => {
     if (!box) return;
@@ -238,6 +260,7 @@
     const model = e.dataTransfer?.getData('application/x-waveod-model');
     const fav = e.dataTransfer?.getData('application/x-waveod-favorite');
     const here = byCell.get(cell);
+    if (slot && !here && view.packed) return void studio.insert(Number(slot), 0, gapTarget(0, 12, true).at);
     if (fav) void studio.applyFavorite(Number(fav), here?.slot, here ? undefined : cell);
     else if (slot) void studio.move(Number(slot), cell);
     else if (model) {
@@ -246,9 +269,14 @@
       else void studio.choose(menu, index, cell);
     }
   }
-  const cells = $derived([...Array(rows * 6).keys()]);
+  // a block, a model or a favorite on its way: every empty place shows
+  let carrying = $state(false);
+  const carried = ['slot', 'model', 'favorite'].map((k) => `application/x-waveod-${k}`);
+  const cells = $derived(view.packed || !carrying ? view.add : [...Array(view.rows * 6).keys()]);
 </script>
 
+<svelte:window ondragstart={(e) => (carrying = carried.some((k) => e.dataTransfer?.types.includes(k)))}
+               ondragend={() => (carrying = false)} ondrop={() => (carrying = false)} />
 <div class="fit" bind:this={box}>
 <!-- the routing above the stage: how rows 1 and 2 are linked, and the third row -->
 <div class="routing" style:width="{Math.round(W * scale)}px">
@@ -274,25 +302,25 @@
     </svg>
 
     <!-- what each row starts from and ends in: a pill = an input or an output, a ring = a link to another row -->
-    {#each wires.marks as m (`${m.row}/${m.out}`)}
+    {#each wires.marks.filter((m) => !m.loose) as m (`${m.row}/${m.out}`)}
       {@const w = m.pill ? PILL_W : RING * 2}
       {@const h = m.pill ? PILL_H : RING * 2}
       {#if studio.canLanes}
-        <button class={m.pill ? 'pill' : 'ring'} class:loose={m.loose}
+        <button class={m.pill ? 'pill' : 'ring'}
                 class:selected={selEnd?.row === m.row && selEnd.out === m.out}
                 style:left="{m.x - w / 2}px" style:top="{m.y - h / 2}px"
                 aria-label={markLabel(m)} title={markLabel(m)}
                 onclick={() => studio.select({ kind: 'end', row: m.row, out: m.out })}>{markText(m)}</button>
-      {:else if !m.loose}
+      {:else}
         <div class={m.pill ? 'pill' : 'ring'} style:left="{m.x - w / 2}px" style:top="{m.y - h / 2}px">{markText(m)}</div>
       {/if}
     {/each}
 
     {#each cells as cell (cell)}
       {#if !byCell.has(cell)}
-        <button class="empty" class:selected={selCell === cell} class:over={over === cell}
-                style:left="{cx(cell) - BW / 2}px" style:top="{cy(cell) - BH / 2}px"
-                aria-label={t('grid.empty_aria', { row: Math.floor(cell / 6) + 1, col: (cell % 6) + 1 })}
+        <button class="empty" class:add={view.add.includes(cell)} class:selected={selCell === cell} class:over={over === cell}
+                style:left="{cx(cell) - BW / 2}px" style:top="{cy(cell) - BH / 2}px" style:width="{BW}px" style:height="{BH}px"
+                aria-label={t('grid.empty_aria', { row: Math.floor(placeAt(cell) / 6) + 1, col: (placeAt(cell) % 6) + 1 })}
                 onclick={() => studio.select({ kind: 'cell', cell })}
                 oncontextmenu={(e) => openMenu(e, -1, cell)}
                 ondragover={(e) => dragOver(e, cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, cell)}>
@@ -305,7 +333,7 @@
       {@const m = menuInfo(b.menu)}
       <div class="spot" class:off={!b.on} class:ghost={preview && b.slot === dragSlot} style:--c={m.color}
            style:--dark={m.dark}
-           style:left="{cx(cellOf(b)) - BW / 2}px" style:top="{cy(cellOf(b)) - BH / 2}px">
+           style:left="{cx(cellOf(b)) - BW / 2}px" style:top="{cy(cellOf(b)) - BH / 2}px" style:width="{BW}px" style:height="{BH}px">
         <!-- the tile: on = its menu's tint with the bright tag; off = the sunk grey; chosen = a ring in the menu colour -->
         <button class="block" class:off={!b.on} class:selected={selSlot === b.slot} class:over={over === b.cell}
                 class:missing={b.kind === 'missing'}
@@ -316,7 +344,8 @@
                 ondblclick={() => studio.toggle(b.slot)}
                 aria-label="{m.name}: {b.name}{b.on ? '' : t('grid.off_suffix')}" aria-pressed={selSlot === b.slot}>
           <span class="head"><Icon name={m.icon} size={18} stroke={1.9} /><span class="tag">{m.tag}</span></span>
-          <span class="label" title={b.name}>{b.name}</span>
+          <span class="label" class:said={tall} class:two={one} title={b.name}>{b.name}</span>
+          {#if tall && infoOf(b)}<span class="info" title={infoOf(b)}>{infoOf(b)}</span>{/if}
         </button>
         {#if diff.slots.has(b.slot) && rig?.scenes}
           <!-- it changes from scene to scene: on or off in C1..C4 (the playing one ringed) -->
@@ -348,20 +377,19 @@
     {/each}
 
     {#if dragSlot >= 0}
+      {@const gy = (row: number) => YS[row] - BH / 2}
       <!-- the gaps a dragged block can be inserted into, over the blocks' edges -->
-      {#each [...Array(rows).keys()] as row (row)}
-        {#each [0, 1, 2, 3, 4, 5, 6] as g (g)}
-          <div class="gap" style:left="{X0 + g * PITCH - GAP_W / 2}px" style:top="{cy(row * 6) - BH / 2 - 8}px"
+      {#each gaps as { row, g } (row * 7 + g)}
+          <div class="gap" style:left="{X0 + g * PITCH - GAP_W / 2}px" style:top="{gy(row) - 8}px"
                style:width="{GAP_W}px" style:height="{BH + 16}px" role="presentation"
                ondragover={(e) => gapOver(e, row, g)} ondragleave={() => (gap = null)} ondrop={gapDrop}></div>
-        {/each}
       {/each}
       {#if gap && gapText}
         <span class="gap-bar" class:full={plan?.kind === 'full'}
-              style:left="{X0 + gap.g * PITCH - 2}px" style:top="{cy(gap.row * 6) - BH / 2}px"
+              style:left="{X0 + gap.g * PITCH - 2}px" style:top="{gy(gap.row)}px"
               style:height="{BH}px"></span>
         <span class="gap-text" class:full={plan?.kind === 'full'}
-              style:left="{X0 + gap.g * PITCH}px" style:top="{cy(gap.row * 6) - BH / 2 - 34}px">{gapText}</span>
+              style:left="{X0 + gap.g * PITCH}px" style:top="{gy(gap.row) - 34}px">{gapText}</span>
       {/if}
     {/if}
 
@@ -478,7 +506,6 @@
     border: 2px solid var(--edge);
     transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), border-color 0.15s;
   }
-  .ring.loose { border-style: dashed; }
   button.ring::before { content: ''; position: absolute; inset: -10px; }     /* easier to hit */
   button.pill:hover { background: var(--raised); color: var(--primary); }
   button.ring:hover { border-color: var(--mid); }
@@ -486,9 +513,7 @@
   button.ring.selected { border-color: var(--accent); background: var(--accent); }
   .spot, .empty {
     position: absolute;
-    width: 128px;
-    height: 80px;
-    transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out);
+    transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), width 0.4s var(--ease-out), height 0.4s var(--ease-out);
   }
   /* a block that changes between scenes: four small bars in its top right corner, lit where it is on */
   .scn { position: absolute; top: 13px; right: 12px; display: flex; gap: 3px; z-index: 1; pointer-events: none; }
@@ -538,9 +563,9 @@
   .empty > * { grid-area: 1 / 1; }
   .mark { width: 7px; height: 7px; border-radius: 50%; background: var(--edge); transition: opacity 0.15s; }
   .plus { display: grid; opacity: 0; transition: opacity 0.15s; }
-  .empty:hover, .empty.selected, .empty.over { border-color: var(--edge); background: var(--bg); }
-  .empty:hover .plus, .empty.selected .plus, .empty.over .plus { opacity: 1; }
-  .empty:hover .mark, .empty.selected .mark, .empty.over .mark { opacity: 0; }
+  .empty:hover, .empty.add, .empty.selected, .empty.over { border-color: var(--edge); background: var(--bg); }
+  .empty:hover .plus, .empty.add .plus, .empty.selected .plus, .empty.over .plus { opacity: 1; }
+  .empty:hover .mark, .empty.add .mark, .empty.selected .mark, .empty.over .mark { opacity: 0; }
   .empty.selected { border-color: var(--accent); color: var(--accent); }
   .empty.over { border-color: var(--primary); color: var(--primary); }
 
@@ -574,6 +599,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  /* a tall tile: the name (one row: all of it), and the real gear of an amp or a cab (else the effect's type) under it */
+  .label.said { margin: 10px 0 auto; }
+  .label.two { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .info { font-size: 13px; line-height: 16px; color: var(--second); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .block.off .info { color: inherit; }
 
   .joint {
     position: absolute;

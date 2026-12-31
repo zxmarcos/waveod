@@ -9,6 +9,7 @@
   import T3kSheet from './T3kSheet.svelte';
   import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { irs } from '../lib/irs.svelte';
+  import { studio } from '../lib/store.svelte';
   import { t3k } from '../lib/t3k.svelte';
   import type { IrFile } from '../lib/types';
   import { curvePath, response, topOf } from '../lib/irmath';
@@ -125,6 +126,9 @@
             <button onclick={() => t3k.begin('ir', (f) => irs.offer(f as IrFile))}>
               <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
+            {#if s.used && studio.canDeleteSlots}
+              <button class="del" onclick={() => irs.remove()}><Icon name="trash" size={16} stroke={2} /> {t('store.erase_go')}</button>
+            {/if}
           </div>
         </section>
       {/if}
@@ -262,6 +266,8 @@
   .acts .warn { background: var(--accent-bg); color: var(--accent); }
   .acts .warn :global(svg) { color: var(--accent); }
   .acts .warn:hover { background: var(--accent-low); }
+  .acts .del, .acts .del :global(svg) { color: var(--error); }
+  .acts .del { margin-left: auto; }
 
   .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {

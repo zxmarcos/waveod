@@ -13,10 +13,16 @@ Aperte o **knob MENU** numa tela inicial, aperte **EFX** (a partir da maioria da
 da tela do menu. A barra superior é a das telas iniciais ([A barra superior](01-getting-around.md#a-barra-superior)); o
 botão da cena está sempre lá. **EXIT** vai para a tela inicial.
 
-A cadeia tem 12 posições, em duas linhas de seis. O sinal entra em `IN`, percorre a linha de cima da esquerda para a
-direita, dá a volta para a linha de baixo, percorre essa linha e sai em `OUT`. Cada bloco mostra a categoria do efeito
-abreviada (`DRV` para um drive, `AMP` para um amplificador, e assim por diante) acima do nome do efeito: colorida quando o
-bloco está ligado, cinza quando está desligado. Uma posição vazia mostra `+`.
+A cadeia leva até 12 blocos. O sinal entra em `IN`, passa por eles da esquerda para a direita e sai em `OUT`. Cada
+bloco mostra a categoria do efeito abreviada (`DRV` para um drive, `AMP` para um amplificador, e assim por diante) acima
+do nome do efeito: colorida quando o bloco está ligado, cinza quando está desligado. Depois do último bloco, um `+`
+adiciona o próximo.
+
+Até cinco blocos ficam numa linha só, grandes. Embaixo do nome, um amplificador ou gabinete diz em que equipamento real
+se baseia, e qualquer outro bloco mostra o primeiro valor. A partir de seis blocos são duas linhas de seis posições: o
+sinal dá a volta do fim da linha de cima para o começo da linha de baixo.
+
+![Uma cadeia de quatro blocos, numa linha](../images/04_one_row.png)
 
 Um anel marca o que está selecionado e anda com o **knob MENU**: em volta de um bloco, ele ganha a cor do bloco
 (cinza quando o bloco está desligado); em volta de uma posição vazia, de `IN`, de um ◆ ou do fim de uma linha, ele é
@@ -37,7 +43,7 @@ Os cartões dos knobs mostram três valores do bloco, que os **knobs 1, 2, 3** g
 abreviada do bloco no canto; um valor que é diferente em cada cena mostra `Scene` ali no lugar dela
 ([Knobs nas cenas](06-scenes.md#knobs-nas-cenas)).
 
-Quando uma posição vazia está selecionada, a barra diz `Empty slot` e, por exemplo,
+Quando um `+` está selecionado, a barra diz `Empty slot` e, por exemplo,
 `Slot 12 · tap it or push MENU to add an effect`, e os cartões dos knobs ficam vazios. A barra mostra outras coisas
 quando você seleciona `IN`, um ◆ ou o fim de uma linha ([Duas pistas](#duas-pistas-e-esquerda-e-direita),
 [Linhas com entrada e saída próprias](#linhas-com-entrada-e-saída-próprias)), o andamento e o volume
@@ -70,13 +76,13 @@ quando você seleciona `IN`, um ◆ ou o fim de uma linha ([Duas pistas](#duas-p
 
 ### Como adicionar um bloco
 
-1. Toque numa posição vazia (`+`) onde você quer o bloco. Ou gire o **knob MENU** até ela e aperte, ou aperte
+1. Toque no `+` depois do último bloco. Ou gire o **knob MENU** até ele e aperte, ou aperte
    **CTRL**.
 2. A lista de modelos abre (`Add an effect`). Toque numa categoria, depois num efeito: você já ouve o efeito. Toque em
    outro para ouvir esse no lugar.
 3. Aperte **EXIT**. Você volta à cadeia, e o bloco novo fica lá, selecionado.
 
-Para pôr um bloco novo entre dois outros, adicione-o numa posição vazia e depois arraste-o para o vão.
+Para pôr um bloco novo entre dois outros, adicione-o e depois arraste-o para o vão.
 
 ### Como mover um bloco
 
@@ -87,7 +93,7 @@ cadeia diz o que vai acontecer quando você soltar: o nome do bloco, depois o qu
 
 | Onde você solta | O que acontece | A barra diz, por exemplo |
 |---|---|---|
-| Numa posição vazia | O bloco vai para lá. | `goes to slot 12` |
+| No `+` | O bloco vai para o fim da cadeia. Com duas pistas, ou linhas com entrada e saída próprias, todas as posições vazias aparecem enquanto você leva um bloco, e ele vai para a que você escolher. | `goes after Volume` (com duas pistas: `goes to Path B · 6`) |
 | Em outro bloco | Os dois trocam de lugar. | `swaps places with AC-Boost` |
 | No vão entre duas posições | O bloco entra no meio, e os blocos depois do vão andam uma posição. A cadeia mostra o resultado enquanto o seu dedo está ali. | `goes between Gate 1 and AC-Boost` (nas pontas de uma pista: `goes before Room`, `goes after Volume`) |
 | Em `Drop here to remove`, à direita da barra abaixo da cadeia | O bloco é removido. `Drop here to remove` fica vermelho. | `is removed when you let go` |
@@ -104,7 +110,7 @@ Se essa pista não tem mais nenhuma posição vazia, aparece uma linha vermelha 
 
 1. Segure o bloco e arraste-o para baixo, até `Drop here to remove`, à direita da barra abaixo da cadeia. Ele fica
    vermelho.
-2. Solte. Aparece `Block removed` e a posição fica vazia.
+2. Solte. Aparece `Block removed` e os blocos seguintes se juntam.
 
 Ou gire o **knob MENU** até o bloco e segure o knob apertado até aparecer `Block removed`.
 
@@ -121,6 +127,9 @@ sinal passar pelas linhas 1 e 2, e `Third row` ([A terceira linha](#a-terceira-l
   alimentam as duas pistas, e os blocos depois do merge (`Post`) tocam as duas misturadas.
 - `Left and right`: o sinal se divide no ◆ e nunca volta a se juntar. A pista A (o resto da linha de cima) vai para a
   saída esquerda (`OUT L`), a linha de baixo para a direita (`OUT R`).
+
+Com `Two paths` e `Left and right` as duas linhas aparecem, por menos blocos que haja, pode haver posições vazias entre
+os blocos, e cada parte da cadeia com espaço tem o seu `+`.
 
 ![Esquerda e direita: OUT L e OUT R nas pontas das linhas](../images/04_dual.png)
 
@@ -186,7 +195,9 @@ Algumas coisas para que isso serve:
 
 - **Um amplificador entre as duas metades da cadeia (quatro cabos).** Selecione o pequeno anel no começo da linha 2 e toque
   em `FX return`. A linha 1 agora tem um fim próprio (`OUT`): selecione esse fim e toque em `FX send`. A guitarra
-  passa pela linha 1 até o jack de envio, e o que volta pelo jack de retorno passa pela linha 2 até as saídas.
+  passa pela linha 1 até o jack de envio, e o que volta pelo jack de retorno passa pela linha 2 até as saídas. Uma
+  cadeia de até cinco blocos ainda não tem a linha 2: toque em `IN`, depois em `Two paths`, e toque também em `Output`
+  para o fim da linha 2.
 - **Um segundo instrumento ou um playback com efeitos próprios.** Dê a uma linha o começo `Aux in`. Enquanto uma
   linha toca o AUX IN, esse jack deixa de ser misturado direto nas saídas, e o `Level` da própria linha define o
   volume dele: Settings › `Audio` › `Aux in level` ([`Audio`](12-global.md#audio))
@@ -335,12 +346,29 @@ ela diz `Tap a model to add it`, e os cartões dos knobs percorrem as listas no 
 `Model`). Escolher outro efeito troca o efeito do bloco e os ajustes dele; tocar no que já está carregado não muda
 nada. **EXIT** fica com o último que você carregou.
 
+Nos amplificadores e gabinetes da própria pedaleira, essa linha diz no lugar disso em que equipamento real eles se
+baseiam, por exemplo `Based on: Marshall JCM800` para o `Brit 800`. Ela acompanha o anel branco: girar o
+**knob MENU** lê a lista sem carregar nada. O waveod Studio mostra o mesmo embaixo de cada nome, e a busca dele acha
+um amplificador por esse nome (`jcm800`).
+
 ![A lista de modelos aberta para o amplificador do preset 01A](../images/04_replace.png)
 
 Uma ★ no fim da linha de um efeito quer dizer que ele tem um favorito padrão: escolher o efeito começa dos ajustes
 desse favorito ([Favoritos](#favoritos)). Na categoria `Clone`, as capturas da própria pedaleira ficam em `Captures`
 e as capturas NAM em NAM, com a taxa delas (`44.1k` ou `48k`) no fim da linha (veja [NAM](../../nam.md)). A pedaleira também faz
 capturas dos seus próprios amplificadores e pedais: veja [Captura](13-capture.md).
+
+### Como renomear ou apagar uma captura NAM ou um IR
+
+1. Na lista de modelos, abra a categoria `Clone` (capturas e NAM) ou `IR` (os seus IRs).
+2. Segure o que você quer, ou ponha o anel branco nele e segure o **knob MENU**. `Rename` e `Delete` aparecem no lugar
+   dos cartões dos knobs.
+3. Toque em `Rename` para abrir o teclado de nomes, ou em `Delete`, que vira `Delete?`: toque de novo para apagar.
+   **EXIT** fecha as ações sem mudar nada.
+
+O slot fica vazio, livre para outra captura ou outro IR. Os presets que o usam continuam como estão, mas esse bloco
+fica mudo, e com ele o som que passa por ali, até o slot ser gravado de novo ou o bloco ser desligado ou trocado. Não
+há como desfazer: guarde o arquivo. Um slot vazio não tem ações.
 
 | Controle | O que faz |
 |---|---|

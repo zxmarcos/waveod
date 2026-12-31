@@ -21,6 +21,9 @@ The ports of the stock effects (`src/blocks/amps`, `drives`, `mods`, `delays`, `
 `src/fw/preset_default.c`, `src/board/qme200/board_v122.h`, the USB descriptors) are waveod's C written from the
 stock firmware's machine code, so that both play and store the same; see `docs/stock_port.md`.
 
+The gear named in the model list (`studio/ui/src/lib/gear.json`) is what Sonicake's manuals say its models are based
+on. The names are trademarks of their owners, used only to identify the sound; waveod has no link with them.
+
 ## In waveod Studio's download
 
 `tools/package_studio.py` puts these in the app (`waveod-studio-vX.Y.Z-windows.zip`, `-macos.zip` and the Linux packages), each under its

@@ -1,6 +1,7 @@
 #include "ui/widgets/tile.h"
 #include "ui/images/icons.h"
 #include "ui/theme.h"
+#include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
 #define TRACK_H  2
@@ -8,6 +9,7 @@
 #define PAD_X    6                  /* the tag and the name from the edges */
 #define PAD_Y    5
 #define TAG_LH   14
+#define LINE     16                 /* a line of the name in the high form */
 #define DASH     3
 #define DASH_GAP 3
 #define C_DASH   TILE_DASH
@@ -119,7 +121,7 @@ void tile_named_place(struct tile_named *n, int x, int y, int w, int h)
 {
     lv_obj_set_pos(n->t.box, x, y);
     lv_obj_set_size(n->t.box, w, h);
-    int tall = h >= TILE_NAMED_H;
+    int tall = h >= TILE_WIDE_H ? 2 : h >= TILE_NAMED_H;
     if (tall != n->tall) {                  /* the form: only when it changes (an alignment always redraws) */
         n->tall = (int8_t)tall;
         if (tall)
@@ -127,7 +129,9 @@ void tile_named_place(struct tile_named *n, int x, int y, int w, int h)
         else
             lv_obj_center(n->t.text);
     }
+    lv_obj_set_pos(n->name, PAD_X - RING, PAD_Y - RING + (tall == 2 ? 18 : TAG_LH));
     lv_obj_set_size(n->name, w - PAD_X - RING - 1, TAG_LH);    /* the name may run up to the ring */
+    n->name_set = 0;                        /* another width: cut anew */
 }
 
 static void ring_set(struct tile_named *n, uint32_t ring)
@@ -147,12 +151,28 @@ static void dash_set(struct tile_named *n, uint32_t dash)
     lv_obj_invalidate(n->t.box);
 }
 
+/* a name on two lines: too long for one, and no word of it would be broken */
+__attribute__((noinline, minsize)) static int name_lines(const char *name, int w)
+{
+    if (lv_text_get_width(name, (uint32_t)strlen(name), &font_label_14, 0) <= w)
+        return 1;
+    for (const char *c = name; *c;) {
+        uint32_t len = 0;
+        while (c[len] && c[len] != ' ')
+            len++;
+        if (lv_text_get_width(c, len, &font_label_14, 0) > w)
+            return 1;
+        c += len + (c[len] == ' ');
+    }
+    return 2;
+}
+
 static void fill(struct tile_named *n, const char *tag, const char *name, uint32_t bg, uint32_t tag_color,
                  uint32_t name_color)
 {
     show(n->plus, 0);
     show(n->t.text, 1);
-    show(n->name, n->tall == 1);
+    show(n->name, n->tall > 0);
     theme_set_bg(n->t.box, bg);
     theme_set_text(n->t.text, tag);
     theme_set_color(n->t.text, tag_color);
@@ -161,6 +181,8 @@ static void fill(struct tile_named *n, const char *tag, const char *name, uint32
         h = (h ^ (uint8_t)*c) * 16777619u;
     if (h != n->name_set) {
         n->name_set = h;
+        n->lines = (int8_t)(n->tall == 2 ? name_lines(name, lv_obj_get_style_width(n->name, 0)) : 1);
+        lv_obj_set_height(n->name, n->lines == 2 ? 2 * LINE : n->tall == 2 ? LINE : TAG_LH);
         lv_label_set_text(n->name, name);
     }
     theme_set_color(n->name, name_color);

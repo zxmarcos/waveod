@@ -206,7 +206,7 @@ int editor_update_step(void)
 {
     if (!ss.on)
         return 0;
-    static uint8_t buf[1024] SDRAM_BSS;
+    static uint8_t buf[1024];
     /* the turn of the main loop the begin came in went on after it, and a setting stored there starts the audio
        again when its flash write is over (engine_flash_end): suspended it stays, whatever asked for it back */
     engine_suspend();

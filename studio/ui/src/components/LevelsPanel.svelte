@@ -207,14 +207,14 @@
   /* the panel under the chain, the size of the knobs' panel it stands in for (ParamPanel.svelte) */
   .panel {
     flex: none;
-    height: 284px;
+    height: 266px;
     margin: 0 20px 12px;
-    padding: 16px 20px 18px;
+    padding: 12px 20px 14px;
     border-radius: var(--r-lg);
     background: var(--sunk);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
     /* orange adds, blue takes away: a pair that stays apart without red and green (the pedal's, a step darker
        where the validator asked: dataviz, lightness band) */
     --adds: #e67f33;

@@ -1,6 +1,8 @@
 # 04-chain: the chain of factory preset 01A, carrying a block (into a gap, over the bin), two paths, left and right,
 # rows with their own ends, the third row, tempo and volume, the model list (adding, replacing), favorites
 wait:3000 press:MENU wait:400 shot:04_chain
+# a chain in one row: the gate, the amp, the cab and the volume left
+wait:3000 press:MENU wait:400 turn:MENU:1 hold:MENU wait:250 hold:MENU wait:250 hold:MENU wait:250 turn:MENU:2 hold:MENU wait:250 hold:MENU wait:250 hold:MENU wait:250 hold:MENU wait:250 turn:MENU:-2 wait:2000 shot:04_one_row
 # carry the drive into the gap between the gate and the boost
 wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,80 wait:100 move:108,68 wait:300 shot:04_insert up
 # carry the drive down onto the bin at the right of the bar under the blocks

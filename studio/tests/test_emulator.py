@@ -359,8 +359,39 @@ def main():
     preset_meter(p, w)
     levels(p, w)
     block_status(p, w)
+    slots(p)
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def slots(p):
+    """Clone and user IR slots renamed and (protocol 35) emptied; waveod's slots past the original's too"""
+    from waveod_studio import irs as IRS
+    data = bytes(i * 7 & 0xff for i in range(0x1000))
+    keep = p.clones()
+    for n in (6, 15, 28):
+        p.write_clone(n, 'To delete', data)
+        p.rename_clone(n, 'Renamed')
+        p.port.wait(0.2)
+        c = p.clones()[n]
+        check(c['kind'] != PR.CLONE_EMPTY and c['name'] == 'Renamed', 'Clone slot %d renamed' % (n + 1))
+        p.delete_clone(n)
+        c = p.clones()[n]
+        check(c['kind'] == PR.CLONE_EMPTY and not c['named'] and c['name'] == 'Clone %d' % (n + 1),
+              'Clone slot %d deleted' % (n + 1))
+    check(p.clones() == keep, 'the other Clone slots as they were')
+    p.write_ir(4, 'IR to delete', data)
+    p.write_ir(5, 'IR to keep', data[::-1])
+    p.rename_ir(4, 'Renamed')
+    p.port.wait(0.2)
+    check(p.ir_names()[4] == 'Renamed', 'IR 5 renamed')
+    p.delete_ir(4)
+    got = p.user_irs()
+    check(got[4] is None and p.ir_names()[4] == 'User IR 5', 'IR 5 deleted')
+    check(got[5]['name'] == 'IR to keep' and got[5]['data'][:IRS.DATA_SIZE] == data[::-1], 'IR 6 kept')
+    p.delete_ir(4)
+    check(p.user_irs()[4] is None, 'an empty slot deleted again: nothing')
+    p.delete_ir(5)
 
 
 def preset_meter(p, w):

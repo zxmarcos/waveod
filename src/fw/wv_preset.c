@@ -7,6 +7,7 @@
 #define VERSION 1
 
 enum { T_NAME = 1, T_STYLE, T_MAIN, T_SLOT, T_QK, T_EXP, T_CTRL, T_FS, T_ROUTE, T_SCENES, T_CONTROLS, T_MODS };
+#define FLAG_BOOST 1                        /* the header's flags: struct preset boost */
 #define MOD_BYTES 32                        /* a modulator in T_MODS */
 #define ROUTE_LANES_V 1                     /* T_ROUTE's lanes: this byte, then the rows' ends and the third row's joints */
 #define ROUTE_LANES_BYTES (1 + ROUTE_ROWS * 4 + ROUTE_ROWS * 5 + JOINT_PARAMS)
@@ -175,7 +176,7 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     put8(&w, 'W');
     put8(&w, 'P');
     put8(&w, VERSION);
-    put8(&w, 0);
+    put8(&w, p->boost ? FLAG_BOOST : 0);
     text_chunk(&w, T_NAME, p->name, PRESET_NAME_LEN);
     text_chunk(&w, T_STYLE, p->style, 10);
 
@@ -567,6 +568,7 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
     preset_clear(out, "");
     if (!header_ok(in, len))
         return -1;
+    out->boost = in[3] & FLAG_BOOST;
     struct chunk c = { 0 };
     int scenes = 0, controls = 0;
     while (next_chunk(in, len, &c)) {

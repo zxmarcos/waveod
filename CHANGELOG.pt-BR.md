@@ -15,6 +15,11 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   outros. Ele aparece na lista com o motivo, pode ser removido e fica como está quando outros módulos são instalados ou
   removidos.
 
+- As capturas NAM e os IRs podem ser renomeados e apagados (#71). Na pedaleira, segure um deles na lista de modelos
+  (`Clone` ou `IR`), ou segure o **knob MENU** sobre ele, para ver `Rename` e `Delete`. No waveod Studio, a tela NAM tem
+  Renomear e Apagar, e a tela IRs tem Apagar. O slot fica livre para outro; nos presets que o usam, esse bloco fica
+  mudo até ele ser gravado de novo. Apagar pelo Studio precisa deste firmware.
+
 - Os ajustes têm um layout novo: os grupos numa coluna à esquerda e os ajustes do grupo selecionado numa lista ao lado,
   um por linha, com o nome e o valor inteiros, no lugar dos cartões grandes em duas páginas com três ajustes de cada
   vez. Não é preciso apertar nada para ver o resto: o **knob MENU** percorre todos os ajustes e passa para o grupo
@@ -31,6 +36,17 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 - Correção: atribuir um CC MIDI a partir de um bloco, com um botão que manda 0 ao ser solto, criava a ação e a removia
   em seguida.
+
+- A lista de modelos diz em que equipamento real se baseia cada amplificador e gabinete da própria pedaleira, como
+  `Based on: Marshall JCM800` para o `Brit 800` (#34). Na pedaleira isso fica na linha acima dos cartões dos knobs e
+  acompanha o anel branco; no waveod Studio, embaixo de cada nome, e a busca acha um amplificador por ele.
+
+- A cadeia mostra os blocos e um `+` depois deles, em vez das 12 posições. Até cinco blocos ficam numa linha só, em
+  tamanho maior, que também diz o equipamento real de um amplificador ou gabinete, ou o primeiro valor do bloco; a
+  segunda linha aparece quando é necessária. Com duas pistas, esquerda e direita, ou linhas com entrada e saída
+  próprias, cada pista tem o seu `+`, e as outras posições vazias aparecem enquanto você leva um bloco. Os presets, a
+  ordem e o roteamento continuam como estão. O mesmo vale no waveod Studio, que diz o equipamento real também com
+  duas linhas, e nas telas iniciais da pedaleira que mostram a cadeia.
 
 - Tela inicial do modo Cenas, visualização `Chain + bank`: um footswitch com segunda função a mostra (**F2**, o
   nome e a cor dela) enquanto está nela, e o cartão diz o que segurar o footswitch faz.
@@ -72,6 +88,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 - waveod Studio: uma gravação de firmware iniciada enquanto o Studio ainda procurava a pedaleira espera essa busca
   liberar a porta MIDI, em vez de falhar porque a porta está em uso.
+
+- Boost de CPU por preset: o processador a 696 MHz só nos presets que você marcar, para os que são pesados demais a
+  600 MHz. Vem desligado: ligue em Settings › `Presets` (o chip roda acima da especificação, e a tela avisa) e depois
+  toque no raio ao lado do botão de salvar, ou use o waveod Studio. O botão mostra a temperatura enquanto ele está
+  ativo. Veja [Boost de CPU só em alguns presets](docs/manual/pt-br/12-global.md#boost-de-cpu-só-em-alguns-presets).
+
+- A barra superior mostra uma nota e um alto-falante antes do andamento e do volume, no lugar de `BPM` e `Vol`: cabe
+  mais do nome do preset. A barra de preset do waveod Studio mostra os mesmos ícones.
 
 - USB: a pedaleira conecta em computadores que não a reconheciam (Linux: `Cannot enable. Maybe the USB cable is
   bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora

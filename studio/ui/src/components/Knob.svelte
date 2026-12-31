@@ -259,12 +259,13 @@
     flex: 1 1 0;
     min-width: 106px;
     max-width: 190px;
-    padding: 12px 12px 12px;
+    padding: 8px 12px 6px;
     border-radius: 12px;
     background: var(--surface);
   }
   .name {
     max-width: 100%;
+    flex: none;
     font: 500 14px/22px var(--f-display);
     color: var(--second);
     overflow: hidden;
@@ -334,6 +335,7 @@
   .turn.eased { transition: transform 0.1s linear; }
   @media (prefers-reduced-motion: reduce) { .turn.eased { transition: none; } }
   .text {
+    flex: none;
     max-width: 100%;
     font: 600 20px/26px var(--f-display);
     color: var(--primary);

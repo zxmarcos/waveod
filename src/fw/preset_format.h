@@ -363,6 +363,7 @@ struct preset {
     struct preset_scenes scenes;
     struct preset_controls controls;
     struct preset_mods mods;            /* waveod's modulators (chunk 12) */
+    uint8_t boost;                      /* the faster clock while it plays, with settings.boost on (model/settings.h) */
     uint8_t raw[PRESET_RECORD_SIZE];    /* the stored record, for the fields not decoded */
 };
 

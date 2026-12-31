@@ -13,10 +13,15 @@ Push the **MENU knob** on a home screen, press **EFX** (from most screens), or t
 screen. The top bar is the one of the home screens ([The top bar](01-getting-around.md#the-top-bar)); the scene
 button is always there. **EXIT** goes to the home screen.
 
-The chain has 12 places in two rows of six. The signal enters at `IN`, runs along the top row from left to right,
-goes round to the bottom row, runs along it and leaves at `OUT`. Each block shows its kind of effect in short (`DRV`
-for a drive, `AMP` for an amp, and so on) over the effect's name: in colour when it is on, grey when it is off. An
-empty place shows `+`.
+The chain holds up to 12 blocks. The signal enters at `IN`, runs through them from left to right and leaves at `OUT`.
+Each block shows its kind of effect in short (`DRV` for a drive, `AMP` for an amp, and so on) over the effect's name:
+in colour when it is on, grey when it is off. After the last block a `+` adds the next one.
+
+Up to five blocks stand in one row, large. Under the name an amp or a cabinet says the real gear it is based on, and
+any other block its first value. From six blocks on there are two rows of six places: the signal goes round from the end
+of the top row to the start of the bottom one.
+
+![A chain of four blocks, in one row](images/04_one_row.png)
 
 A ring marks what is selected, and moves with the **MENU knob**: round a block it takes the block's colour (grey
 when the block is off); round an empty place, `IN`, a ◆ or the end of a row it is white. The bar under the blocks
@@ -36,7 +41,7 @@ The knob cards show three of the block's values, which **Knobs 1, 2, 3** turn. T
 kind in its corner; a value that is different in each scene shows `Scene` there instead
 ([Knobs in scenes](06-scenes.md#knobs-in-scenes)).
 
-When an empty place is selected, the bar says `Empty slot` and, for example,
+When a `+` is selected, the bar says `Empty slot` and, for example,
 `Slot 12 · tap it or push MENU to add an effect`, and the knob cards are empty. The bar shows other things when you
 select `IN`, a ◆ or the end of a row ([Two paths](#two-paths-and-left-and-right),
 [Rows with their own input and output](#rows-with-their-own-input-and-output)), the tempo and volume
@@ -68,12 +73,12 @@ select `IN`, a ◆ or the end of a row ([Two paths](#two-paths-and-left-and-righ
 
 ### How to add a block
 
-1. Tap an empty place (`+`) where you want the block. Or turn the **MENU knob** to it and push, or press **CTRL**.
+1. Tap the `+` after the last block. Or turn the **MENU knob** to it and push, or press **CTRL**.
 2. The model list opens (`Add an effect`). Tap a category, then an effect: you hear it at once. Tap another one to
    hear that one instead.
 3. Press **EXIT**. You are back on the chain, and the new block stays, selected.
 
-To put a new block between two others, add it in an empty place, then drag it into the gap.
+To put a new block between two others, add it, then drag it into the gap.
 
 ### How to move a block
 
@@ -84,7 +89,7 @@ what will happen when you let go: the block's name, then what happens to it.
 
 | Where you let go | What happens | The bar says, for example |
 |---|---|---|
-| On an empty place | The block moves there. | `goes to slot 12` |
+| On the `+` | The block goes to the end of the chain. With two paths, or rows of their own, every empty place shows while you carry a block, and it moves to the one you choose. | `goes after Volume` (with two paths: `goes to Path B · 6`) |
 | On another block | The two swap places. | `swaps places with AC-Boost` |
 | In the gap between two places | The block goes in between, and the blocks after the gap move along by one. The chain shows the result while your finger is there. | `goes between Gate 1 and AC-Boost` (at the ends of a path: `goes before Room`, `goes after Volume`) |
 | On `Drop here to remove`, at the right of the bar under the chain | The block is removed. `Drop here to remove` turns red. | `is removed when you let go` |
@@ -100,7 +105,7 @@ path. If that path has no empty place left, a red line shows in the gap and the 
 ![Carrying the drive onto Drop here to remove: it is removed when you let go](images/04_remove.png)
 
 1. Hold the block and drag it down onto `Drop here to remove`, at the right of the bar under the chain. It turns red.
-2. Let go. `Block removed` appears and the place is empty.
+2. Let go. `Block removed` appears and the blocks after it close up.
 
 Or turn the **MENU knob** to the block and hold the knob down until `Block removed` appears.
 
@@ -117,6 +122,9 @@ and `Third row` ([The third row](#the-third-row)).
   (`Pre`) feed both paths, and the blocks after the merge (`Post`) play the two mixed.
 - `Left and right`: the signal splits at the ◆ and never comes back together. Path A (the rest of the top row) goes
   to the left output (`OUT L`), the bottom row to the right one (`OUT R`).
+
+With `Two paths` and `Left and right` both rows show, however few blocks there are, the blocks can have empty places
+between them, and each part of the chain with room has a `+` of its own.
 
 ![Left and right: OUT L and OUT R at the ends of the rows](images/04_dual.png)
 
@@ -180,7 +188,8 @@ Some things this is for:
 
 - **An amp between two halves of the chain (four cables).** Select the small ring at the start of row 2 and tap
   `FX return`. Row 1 now has an end of its own (`OUT`): select it and tap `FX send`. The guitar goes through row 1 to
-  the send jack, and what comes back at the return jack goes through row 2 to the outputs.
+  the send jack, and what comes back at the return jack goes through row 2 to the outputs. A chain of five blocks or
+  fewer has no row 2 yet: tap `IN`, then `Two paths`, and tap `Output` for the end of row 2 as well.
 - **A second instrument or a backing track with its own effects.** Give a row the start `Aux in`. While a row plays
   the AUX IN, that jack is no longer mixed straight into the outputs, and the row's own `Level` sets its volume:
   Settings › `Audio` › `Aux in level` ([`Audio`](12-global.md#audio)) is the volume of
@@ -325,12 +334,28 @@ show on the knob cards, and the line above them says
 effect replaces the block's effect and its settings; tapping the one already loaded changes nothing. **EXIT** keeps
 the last one you loaded.
 
+On the pedal's own amps and cabinets that line says the real gear they are based on instead, for example
+`Based on: Marshall JCM800` for `Brit 800`. It follows the white ring, so turning the **MENU knob** reads the list
+without loading anything. waveod Studio shows the same under each name, and its search finds an amp by it (`jcm800`).
+
 ![The model list opened for the amp of preset 01A](images/04_replace.png)
 
 A ★ at the end of an effect's row means it has a default favorite: choosing it starts from that favorite's settings
 ([Favorites](#favorites)). In the `Clone` category, the pedal's own captures are under `Captures` and NAM captures
 under NAM, with their rate (`44.1k` or `48k`) at the end of the row (see [NAM](../nam.md)). The pedal makes captures of your own amps and
 pedals too: see [Capture](13-capture.md).
+
+### How to rename or delete a NAM capture or an IR
+
+1. In the model list, open the `Clone` category (captures and NAM) or `IR` (your own IRs).
+2. Hold the one you want, or put the white ring on it and hold the **MENU knob**. `Rename` and `Delete` take the place
+   of the knob cards.
+3. Tap `Rename` for the name keyboard, or `Delete`, which turns into `Delete?`: tap it again to delete. **EXIT** closes
+   them without changing anything.
+
+The slot is empty from then on, for another capture or IR. The presets that use it stay as they are, but that block is
+silent, and with it the sound that goes through it, until the slot is written again or the block is turned off or
+changed. There is no undo: keep the file. An empty slot has no actions.
 
 | Control | What it does |
 |---|---|

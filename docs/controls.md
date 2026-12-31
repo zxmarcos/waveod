@@ -596,8 +596,11 @@ stomp). Scenes exist only in waveod's preset format: the stock editor and the
 stock firmware do not see them.
 
 ## 05 Chain (tab CHAIN)
-After the design's 4.3" usage-flow v2: the 12 places of the chain are always on screen, a grid of 2 rows × 6
-slots (empty ones show "+"), each block with its category's icon, the routing drawn as wires from IN to OUT.
+The chain's blocks and one "+" for the next, a grid of up to 2 rows × 6 slots, the routing drawn as wires from IN to
+OUT (`route_view`, src/model/route.h). In series only the order counts, so the blocks are drawn close together whatever
+cells they have, and row 2 shows once row 1 is full; one row has larger tiles with the real gear of an amp or a cab,
+or the block's first parameter. In parallel and dual, and with rows of their own, a block is drawn in its cell, every
+lane with room has a "+", and the other empty slots show while a block is carried. The cells stored do not change.
 Below the grid a bar with the selected block (ON / OFF, category and model with ›, its place, EDIT) or, for the
 routing, the three modes, or tempo and volume (BPM / VOL in the top bar: BPM, VOLUME and TAP TEMPO); at the
 bottom three parameters of the selection, with ‹ › for the other pages.
@@ -614,7 +617,7 @@ bottom three parameters of the selection, with ‹ › for the other pages.
   full, towards an end the other lane fades), LEVEL A, LEVEL B; merge = MIX A/B (0 = only A, 100 = only B),
   PAN A, PAN B (50 = centre).
 - **Add:** tap an empty slot (+): the models screen opens for it.
-- **Move:** hold a block 0.28 s, or drag it, onto an empty slot; onto the middle of a block the two swap places
+- **Move:** hold a block 0.28 s, or drag it, onto an empty slot (in series the "+": to the end); onto the middle of a block the two swap places
   ("SWAP PLACES WITH ..."); into the gap between two slots (or before the first / after the last of a row)
   it is inserted there ("SERIES · 3: BETWEEN ... AND ..."): it takes an empty slot beside the gap, else the blocks
   from the gap on move one slot on, up to the first empty slot of its lane (else the ones before the gap one

@@ -22,6 +22,8 @@ export const ICONS = {
   RTN: 'M21 12H7M11 8l-4 4 4 4M3 6v12',
   PLUS: 'M12 7v10M7 12h10',
   power: 'M12 4v8M7.5 7.5a6 6 0 1 0 9 0',
+  bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
+  note: 'M8 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M14 18V3',   // a quarter note: the tempo
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   prev: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',

@@ -166,6 +166,7 @@ set(WAVEOD_APP_SOURCES
     ui/leds.c
     ui/gesture.c
     ui/midi_control.c
+    ui/gear.c
     ui/i18n.c
     ui/i18n_msgs.c
     ui/theme.c
@@ -257,7 +258,7 @@ set(WAVEOD_TESTED_SOURCES
     engine/scope.c engine/level_taps.c model/levels.c model/levels_live.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
-    editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
+    editor/lzo.c fw/ir_fs.c midi/midi.c ui/gear.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
     capture/capture.c capture/fit.c capture/fit_dsp.c capture/fit_fft.c capture/fit_match.c capture/fit_math.c
     capture/fit_model.c capture/fit_ramp.c capture/fit_refine.c capture/fit_signal.c capture/fit_smooth.c
     capture/fit_spectrum.c

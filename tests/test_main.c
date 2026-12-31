@@ -57,6 +57,7 @@ int main(int argc, char **argv)
     test_setting_restore();
     test_looper();
     test_route_insert();
+    test_route_view();
     test_lanes();
     test_level_view();
     test_favorites();

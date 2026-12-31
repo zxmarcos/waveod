@@ -59,8 +59,10 @@ struct ui_ctx {
     int name_fav_slot;              /* name screen: save this block as a favorite, -1 = none */
     int name_fav;                   /* name screen: rename this favorite (model/favorites.h), -1 = none */
     int name_turbo;                 /* name screen: type TURBO to turn on this overclock (settings cpu_clock), 0 = none */
+    int name_boost;                 /* with name_turbo: it is for settings.boost instead */
     int name_eq;                    /* name screen: the global EQ profile it names (model/eq_profile.h), -1 = none */
-    int name_clone;                 /* name screen: the Clone slot it renames (0..19, the capture screen), -1 = none */
+    int name_clone;                 /* name screen: the Clone slot (or user IR, name_ir) it renames, -1 = none */
+    int name_ir;                    /* ... name_clone is a user IR's slot */
     int tempo_request;              /* BPM / VOL was tapped: the chain screen toggles tempo and volume */
     int edit_knob;                  /* edit screen: the last parameter of the active row turned (0..2) */
     int edit_scope;                 /* edit screen: the spectrum analyser on top, one row of parameters below */
@@ -123,7 +125,9 @@ void ui_name_key(int key, int alt);             /* the name screen for footswitc
                                                    function's) */
 void ui_name_eq(int profile);                   /* the name screen for a global EQ profile's name */
 void ui_name_clone(int slot);                   /* the name screen for a Clone slot's name (stored at once) */
-void ui_name_turbo(int choice);                 /* the name screen asks TURBO before overclock `choice` goes on */
+void ui_name_ir(int slot);                      /* the same for a user IR's */
+void ui_name_turbo(int choice, int boost);      /* the name screen asks TURBO before overclock `choice` goes on, as
+                                                   settings.cpu_clock or (boost) the presets' boost */
 void ui_name_favorite(int slot, int fav);       /* the name screen: save block `slot` as a favorite (fav -1), or
                                                    rename favorite `fav` (slot -1) */
 enum screen_id ui_mode_tab(void);               /* the tab of the footswitch mode (PRESET, STOMP or SCENE): home */

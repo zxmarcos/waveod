@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import { BROWSABLE, menuInfo } from '../lib/menus';
+  import { gearOf } from '../lib/gear';
   import { studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { CatalogItem, Favorite } from '../lib/types';
@@ -32,7 +33,7 @@
     const out: { title: string; menu: number; items: CatalogItem[] }[] = [];
     if (q) {
       for (const m of BROWSABLE) {
-        const found = items(m.menu).filter((i) => i.name.toLowerCase().includes(q));
+        const found = items(m.menu).filter((i) => i.name.toLowerCase().includes(q) || gearOf(i.id).toLowerCase().includes(q));
         if (found.length) out.push({ title: m.name, menu: m.menu, items: found });
       }
       return out;
@@ -176,11 +177,13 @@
           <ul>
             {#each g.items as item (item.index)}
               {@const here = target?.menu === g.menu && target?.id === item.id}
+              {@const gear = gearOf(item.id)}
               <li>
-                <button class="item" class:here style:--c={menuInfo(g.menu).color} draggable="true"
+                <button class="item" class:here class:two={gear} style:--c={menuInfo(g.menu).color} draggable="true"
+                        title={gear ? t('browser.gear', { gear }) : undefined}
                         ondragstart={(e) => drag(e, g.menu, item)}
                         onclick={() => studio.choose(g.menu, item.index)}>
-                  <span class="name">{item.name}</span>
+                  <span class="name">{item.name}{#if gear}<small>{gear}</small>{/if}</span>
                   {#if !special(g.menu) && !replaced(g.menu) && (item.kind === 'builtin' || item.kind === 'module')}
                     <span class="tag">waveod</span>
                   {/if}
@@ -327,6 +330,10 @@
     background: var(--c);
   }
   .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* an amp or a cab with the real gear it is based on under its name */
+  .item.two { height: 46px; }
+  .item.two.here::before { top: 12px; }
+  .name small { display: block; overflow: hidden; text-overflow: ellipsis; font: 500 12px/1.3 var(--f-display); color: var(--second); }
   .tag {
     flex: none;
     height: 20px;

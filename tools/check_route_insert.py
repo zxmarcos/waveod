@@ -1,5 +1,6 @@
-"""The Studio's routeInsert (studio/ui/src/lib/route.ts) against the pedal's route_insert (src/model/route.c) on
-random grids in the three modes: every result and every block's cell must agree.
+"""The Studio's routeInsert and viewOf (studio/ui/src/lib/route.ts) against the pedal's route_insert and route_view
+(src/model/route.c) on random grids in the three modes: every result, every block's cell, the rows and the places
+shown must agree.
 
     python tools/check_route_insert.py [--cases N] [--seed S]
 
@@ -22,7 +23,7 @@ SLOTS, CELLS = 12, 12
 NODE = r'''
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const { routeInsert, laneOf } = await import(pathToFileURL(process.argv[2]).href);
+const { routeInsert, laneOf, viewOf } = await import(pathToFileURL(process.argv[2]).href);
 const cases = JSON.parse(readFileSync(process.argv[3], 'utf8'));
 const out = cases.map(([mode, split, merge, slot, lane, at, cells]) => {
   const blocks = cells.map((cell, s) => ({ slot: s, cell })).filter((b) => b.cell >= 0);
@@ -32,7 +33,9 @@ const out = cases.map(([mode, split, merge, slot, lane, at, cells]) => {
   const n = routeInsert(named, blocks, slot, lane, at);
   const same = n.kind === r.kind && (r.kind !== 'ok' || blocks.every((b) => n.cells.get(b.slot) === r.cells.get(b.slot)));
   const kind = same ? { ok: 0, none: 1, full: 2 }[r.kind] : 9;
-  return [kind, cells.map((c, s) => (r.kind === 'ok' && c >= 0 ? r.cells.get(s) : c))];
+  const used = blocks.map((b) => b.cell), v = viewOf({ mode, split, merge }, new Set(used), 2, mode === 0);
+  return [kind, cells.map((c, s) => (r.kind === 'ok' && c >= 0 ? r.cells.get(s) : c)), v.rows,
+          cells.map((_, c) => v.place.get(c) ?? -1)];
 });
 writeFileSync(process.argv[4], JSON.stringify(out));
 '''
@@ -74,12 +77,13 @@ def main():
         ts = json.load(open(jout))
     bad, kinds = 0, [0, 0, 0]
     for i, case in enumerate(cases):
-        res, *cells = struct.unpack_from('<b12b', craw, 13 * i)
+        res, *rest = struct.unpack_from('<26b', craw, 26 * i)
+        cells, rows, shown = rest[:12], rest[12], rest[13:]
         kinds[res] += 1
-        if [res, list(cells)] != ts[i]:
+        if [res, cells, rows, shown] != ts[i]:
             bad += 1
             if bad <= 5:
-                print('differs:', case, 'C', res, list(cells), 'TS', ts[i])
+                print('differs:', case, 'C', res, cells, rows, shown, 'TS', ts[i])
     print('%d cases (ok %d, nothing %d, full %d): %d differ' % (len(cases), *kinds, bad))
     sys.exit(1 if bad else 0)
 

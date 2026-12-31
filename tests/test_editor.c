@@ -46,6 +46,42 @@ static void test_lzo(void)
     CHECK(lzo1x_decompress(z, 5, out, &got) != 0, "a cut stream is refused");
 }
 
+/* waveod's delete: the slot reads as empty, its block serves others, and writing the slot again (also after a
+   restart) never frees a block another slot has taken since: what clearing the marker alone would do */
+static void test_delete(uint8_t *ir, uint8_t *cap, struct ir_dir *d)
+{
+    uint8_t *flash = host_flash_image();
+    char name[18];
+    for (int clone = 0; clone < 2; clone++) {
+        enum irfs_kind kind = clone ? IRFS_CLONE : IRFS_USER;
+        uint8_t *data = clone ? cap : ir;
+        uint32_t size = clone ? IRFS_CLONE_DATA : IRFS_USER_DATA;
+        #define AT(n) (clone ? ir_clone_data(d, n) : ir_user_data(n))
+        irfs_write(kind, 5, "Five", data, size);
+        CHECK(irfs_delete(kind, 5) == 0 && AT(5) == 0 && ir_fs_name(clone, 5, name) != 0, "kind %d: slot 6 deleted", clone);
+        CHECK(irfs_delete(kind, 5) == 0 && irfs_rename(kind, 5, "x") != 0, "again is fine; an empty slot has no name");
+        CHECK(irfs_delete(kind, clone ? IR_CLONE_SLOTS : 60) != 0, "a slot that does not exist is refused");
+        irfs_mount();
+        for (int s = 6; s < 10; s++) {
+            data[1] = (uint8_t)s;
+            irfs_write(kind, s, "Other", data, size);
+        }
+        data[1] = 5;
+        CHECK(irfs_write(kind, 5, "Back", data, size) == 0, "written again");
+        data[1] = 4;
+        irfs_write(kind, 4, "Next", data, size);
+        int ok = 1;
+        for (int s = 4; s < 10; s++) {
+            data[1] = (uint8_t)s;
+            ok &= AT(s) && memcmp(flash + AT(s), data, size) == 0;
+        }
+        CHECK(ok, "kind %d: every slot holds its own data", clone);
+        for (int s = 4; s < 10; s++)
+            irfs_delete(kind, s);
+        #undef AT
+    }
+}
+
 static void test_fs(void)
 {
     uint8_t *flash = host_flash_image();
@@ -80,6 +116,7 @@ static void test_fs(void)
     memset(&d, 0, sizeof d);
     at = ir_clone_data(&d, 2);
     CHECK(at && memcmp(flash + at, cap, sizeof cap) == 0, "its data reads back");
+    test_delete(ir, cap, &d);           /* before the original's delete, which leaves an entry naming its block */
     CHECK(irfs_delete_clone(2) == 0 && ir_fs_name(1, 2, name) != 0, "a deleted capture is gone");
     CHECK(irfs_write(IRFS_USER, 60, "x", ir, 16) != 0, "a slot beyond the directory (50) is refused");
 
@@ -165,7 +202,7 @@ static void test_fs_ext(void)
     CHECK(ir_clone_data(&d, 29) == 0, "a write cut by a power failure leaves the slot empty");
     CHECK(irfs_write(IRFS_CLONE, 32, "Full", cap, sizeof cap) == 0 && ir_clone_data(&d, 32) &&
           memcmp(flash + ir_clone_data(&d, 32), cap, sizeof cap) == 0, "slot 33 takes 8 KB");
-    CHECK(irfs_delete_clone(32) == 0 && ir_clone_data(&d, 32) == 0 && ir_fs_name(1, 32, name) != 0,
+    CHECK(irfs_delete(IRFS_CLONE, 32) == 0 && ir_clone_data(&d, 32) == 0 && ir_fs_name(1, 32, name) != 0,
           "a deleted one is empty");
     CHECK(irfs_write(IRFS_CLONE, 24, "Big", cap, sizeof cap + 100) == 0 &&
           memcmp(flash + ir_clone_data(&d, 24), cap, sizeof cap) == 0, "more than 8 KB keeps the first 8 KB");

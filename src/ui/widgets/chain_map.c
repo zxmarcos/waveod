@@ -43,7 +43,7 @@ static void show(lv_obj_t *o, int on)
 
 static int cell_h(const struct chain_map *m)
 {
-    return m->rows == 3 ? geo(m)->ch3 : geo(m)->ch2;
+    return m->rows == 3 ? geo(m)->ch3 : m->rows == 1 && m->style == CHAIN_MAP_NAMED ? TILE_WIDE_H : geo(m)->ch2;
 }
 
 static int pitch(const struct chain_map *m)
@@ -53,7 +53,7 @@ static int pitch(const struct chain_map *m)
 
 static int row_y(const struct chain_map *m, int row)   /* the rows sit in the middle of the map */
 {
-    return (CHAIN_MAP_H - cell_h(m) - (m->rows - 1) * pitch(m)) / 2 + row * pitch(m);
+    return (CHAIN_MAP_H - cell_h(m) - (m->rows - 1) * pitch(m)) / 2 + (m->rows > 1 ? row * pitch(m) : 0);
 }
 
 static int wire_y(const struct chain_map *m, int row)
@@ -131,7 +131,7 @@ void chain_map_create(struct chain_map *m, lv_obj_t *parent, int y, int style)
 static int end_shown(const struct chain_map *m, int row, int out)
 {
     const struct route_ends *e = &m->e[row];
-    if (row >= m->rows)
+    if (row >= m->rows && !(m->rows == 1 && row == 1 && out))   /* one row: row 2's output at its end */
         return 0;
     if (!out)
         return e->src == REND_PREV || e->src == REND_SPLIT ? 2 : 1;
@@ -210,7 +210,7 @@ static void refresh_wires(struct chain_map *m, const struct preset_route *r)
 {
     const struct geo *k = geo(m);
     const struct route_ends *e = m->e;
-    int series = e[1].src == REND_PREV, x_in[ROUTE_ROWS], x_out[ROUTE_ROWS];
+    int series = m->rows > 1 && e[1].src == REND_PREV, x_in[ROUTE_ROWS], x_out[ROUTE_ROWS];
     int pts[CHAIN_MAP_PTS][2], n = 0;
 #define P(x, y) (pts[n][0] = (x), pts[n][1] = (y), n++)
     for (int row = 0; row < ROUTE_ROWS; row++) {
@@ -225,7 +225,7 @@ static void refresh_wires(struct chain_map *m, const struct preset_route *r)
         P(k->x_l, wire_y(m, 1));
         P(x_out[1], wire_y(m, 1));
     } else {
-        P(x_out[0], wire_y(m, 0));
+        P(x_out[m->rows == 1], wire_y(m, 0));
     }
     wire_set(m, 0, (const int (*)[2])pts, n);
     for (int row = 1; row < ROUTE_ROWS; row++) {
@@ -284,14 +284,18 @@ void chain_map_refresh(struct chain_map *m, struct ui_ctx *ui)
     struct route_ends *e = m->e;
     if (!route_ends(r, e))                  /* never: the rig keeps the routing playable */
         memset(e, 0, sizeof m->e);
-    int rows = route_rows(r);
-    if (rows != m->rows) {                  /* the cells' places and height */
-        m->rows = rows;
+    struct route_view v;
+    route_view(p, r, &v);
+    int laid = v.rows == 1 ? 8 + v.n : v.rows;
+    m->rows = v.rows;
+    if (laid != m->laid) {                  /* the cells' places and size */
+        m->laid = laid;
         const struct geo *k = geo(m);
+        int w = v.rows == 1 ? tile_wide_pitch(v.n, k->pitch) : k->pitch;
         for (int c = 0; c < ROUTE_CELLS; c++) {
             if (m->style == CHAIN_MAP_NAMED) {
-                tile_named_place(&m->cell[c].named, k->x0 + c % ROUTE_COLS * k->pitch, row_y(m, c / ROUTE_COLS),
-                                 k->bw, cell_h(m));
+                tile_named_place(&m->cell[c].named, k->x0 + c % ROUTE_COLS * w, row_y(m, c / ROUTE_COLS),
+                                 k->bw + w - k->pitch, cell_h(m));
             } else {
                 lv_obj_set_y(m->cell[c].small.box, row_y(m, c / ROUTE_COLS));
                 lv_obj_set_height(m->cell[c].small.box, cell_h(m));
@@ -320,7 +324,7 @@ void chain_map_refresh(struct chain_map *m, struct ui_ctx *ui)
 
     /* the blocks; the empty cells are not drawn (the wire runs through) */
     for (int c = 0; c < ROUTE_CELLS; c++) {
-        int slot = c < m->rows * ROUTE_COLS ? route_slot_at(p, c) : -1;
+        int slot = c < m->rows * ROUTE_COLS ? route_slot_at(p, v.cell[c]) : -1;
         show(cell_box(m, c), slot >= 0);
         if (slot >= 0)
             cell_set(m, ui, c, slot);

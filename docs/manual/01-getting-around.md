@@ -43,8 +43,8 @@ On the home screens, the chain and the tuner, the top bar holds from left to rig
 3. **The preset**: its number and name.
    - Tap it for the preset list ([Playing live](02-playing-live.md#the-preset-list)).
    - Swipe it to the left for the next preset, to the right for the previous one.
-4. **Tempo and volume**: the preset's tempo in `BPM` and its volume (`Vol`). Tap them to change them: the chain
-   screen opens with `Tempo and volume of this preset` under the blocks and the two values on the knob cards. They
+4. **Tempo and volume**: the preset's tempo in BPM, after a musical note, and its volume, after a speaker (`BPM` and
+   `Vol` in the older pictures of this manual). Tap them to change them: the chain screen opens with `Tempo and volume of this preset` under the blocks and the two values on the knob cards. They
    stay amber while it shows them; tap them again to go back to the block.
 5. **The scene** (`C1` to `C4`): always on the chain, on the other screens only while the scenes are in play (never on
    the Scenes home screen, which shows the scenes itself). Tap it for the scene menu; swipe it sideways for the next
@@ -104,6 +104,7 @@ It goes away by itself after a couple of seconds.
 A bigger message in a box in the middle of the screen stays until you tap the screen or press any button or
 footswitch (that press does nothing else). The one to know is `Too much for the processor`: the effects needed more
 processing than the pedal has, so every block was turned off. Turn some blocks back on, or use lighter effects.
+At 600 MHz the message also suggests the preset's [CPU boost](12-global.md#cpu-boost-for-some-presets-only).
 
 ### Sheets
 

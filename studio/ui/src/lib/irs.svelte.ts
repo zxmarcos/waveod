@@ -81,6 +81,24 @@ class Irs {
       studio.say(errorText(e), 'error');
     }
   }
+
+  /** the picked slot emptied, once the player said so */
+  async remove() {
+    const s = this.slot;
+    if (!s?.used) return;
+    const id = await studio.ask({
+      title: t('irs.delete_title', { n: s.slot + 1 }), text: t('irs.delete_text', { name: s.name }),
+      actions: [{ id: 'go', label: t('store.erase_go'), kind: 'danger' }, { id: 'cancel', label: t('common.cancel') }],
+    });
+    if (id !== 'go') return;
+    try {
+      this.slots = await studio.call((b) => b.deleteIr(s.slot));
+      studio.say(t('irs.deleted', { n: s.slot + 1, name: s.name }));
+      void studio.reloadCatalogs([MENU_IR]);
+    } catch (e) {
+      studio.say(errorText(e), 'error');
+    }
+  }
 }
 
 export const irs = new Irs();

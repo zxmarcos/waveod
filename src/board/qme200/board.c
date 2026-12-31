@@ -25,7 +25,7 @@ uint32_t plat_boot_core_hz(void)
     return boot_hz;
 }
 
-uint32_t plat_set_core_mhz(uint32_t mhz, void (*running)(uint32_t hz))
+__attribute__((noinline)) uint32_t plat_set_core_mhz(uint32_t mhz, void (*running)(uint32_t hz))
 {
     if (mhz > 600u)
         controls_ipg_hz(mhz * 250000u);         /* the knobs' ADC slower before its clock goes up */

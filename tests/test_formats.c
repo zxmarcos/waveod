@@ -5,6 +5,7 @@
 #include "fw/record_store.h"
 #include "model/param_format.h"
 #include "test.h"
+#include "ui/gear.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -66,6 +67,20 @@ void test_formats(void)
     CHECK(strcmp(label, "01A") == 0, "label %s", label);
     preset_label(239, label);
     CHECK(strcmp(label, "60D") == 0, "label %s", label);
+
+    /* the real gear (ui/gear.c): every amp of the library has one, and only the original's ids do */
+    struct catalog_item item;
+    int amps = catalog_count(&cat, MENU_AMP), known = 0, brit = 0;
+    for (int i = 0; i < amps; i++) {
+        if (catalog_item(&cat, MENU_AMP, i, &item) != 0 || (item.id >> 24) == 0x57)
+            continue;
+        known += gear_of(item.id) != 0;
+        if (strcmp(item.name, "Brit 800") == 0)
+            brit = gear_of(item.id) && strcmp(gear_of(item.id), "Marshall JCM800") == 0;
+    }
+    CHECK(known == 63 && brit, "gear of %d amps, Brit 800 %d", known, brit);
+    CHECK(catalog_item(&cat, MENU_CAB, 0, &item) == 0 && gear_of(item.id), "gear of %s", item.name);
+    CHECK(!gear_of(0) && !gear_of(0x57040035u) && !gear_of(0x03000035u), "gear of an id without one");
 
     check_format(0x00, 0, 1, 1, "On");
     check_format(0x15, 0, 100, 37, "37");

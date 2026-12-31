@@ -238,8 +238,49 @@ void test_route_insert(void)
           "dual: lane A full from PRE; inside it a block goes left, the ones after the gap move on");
 }
 
+/* the places the chain screens show of blocks in `cells`: `want` = the cell at each, -1 = none, up to 12 */
+static int view_is(const int8_t *cells, int n, int mode, int split, int merge, int rows, const int8_t *want, int nw)
+{
+    static struct preset p;
+    struct route_view v;
+    int shown = 0;
+    grid(&p, cells, n, mode, split, merge);
+    route_view(&p, &p.route, &v);
+    for (int c = 0; c < ROUTE_CELLS; c++)
+        shown += v.place[c] >= 0;
+    for (int i = 0; i < nw; i++)
+        if (v.place[want[i]] != (v.packed ? i : want[i]) || v.cell[v.place[want[i]]] != want[i])
+            return 0;
+    return v.rows == rows && shown == nw;
+}
+
+void test_route_view(void)
+{
+    static const int8_t run[ROUTE_CELLS] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+    CHECK(view_is(run, 0, ROUTE_SERIAL, 1, 4, 1, run, 1), "view: no block, one place to add one");
+    CHECK(view_is(run, 5, ROUTE_SERIAL, 1, 4, 1, run, 6), "view: five blocks and the place after them, one row");
+    CHECK(view_is(run, 6, ROUTE_SERIAL, 1, 4, 2, run, 7), "view: row 1 full, row 2 opens with its first place");
+    CHECK(view_is(run, 12, ROUTE_SERIAL, 1, 4, 2, run, 12), "view: every place taken, none to add");
+    static const int8_t far[] = { 0, 7, 9 }, far_v[] = { 0, 7, 9, 10 };
+    CHECK(view_is(far, 3, ROUTE_SERIAL, 1, 4, 1, far_v, 4), "view: series closes the gaps up, one row");
+    static const int8_t end[] = { 0, 3, 10, 11 }, end_v[] = { 0, 3, 10, 11, 9 };
+    CHECK(view_is(end, 4, ROUTE_SERIAL, 1, 4, 1, end_v, 5), "view: the last cell taken: the last gap adds");
+    static const int8_t par_v[] = { 0, 1, 2, 4, 6 }, dual_v[] = { 0, 2, 6 };
+    CHECK(view_is(run, 2, ROUTE_PARALLEL, 1, 4, 2, par_v, 5), "view: two paths, a place in each lane with room");
+    CHECK(view_is(run, 0, ROUTE_DUAL, 2, 4, 2, dual_v, 3), "view: left and right, a place before the split and per path");
+
+    static struct preset p;
+    struct route_view v;
+    grid(&p, run, 2, ROUTE_SERIAL, 1, 4);
+    CHECK(route_third(&p, 1), "view: the third row on");
+    route_view(&p, &p.route, &v);
+    CHECK(v.rows == 3 && !v.packed && v.place[0] == 0 && v.place[1] == 1 && v.place[12] == 12 && v.place[13] < 0,
+          "view: the third row shows with a place of its own");
+}
+
 /* --route-apply IN OUT (tools/check_route_insert.py): IN holds cases {u8 mode, split, merge, slot, lane, at,
-   i8 cell[12]} (-1 = no block in that slot); OUT gets {i8 result, i8 cell[12]} for each */
+   i8 cell[12]} (-1 = no block in that slot); OUT gets {i8 result, i8 cell[12],
+   i8 rows, i8 place[12] (route_view of the grid as it was)} for each */
 int route_apply(const char *in_path, const char *out_path)
 {
     FILE *in = fopen(in_path, "rb"), *out = fopen(out_path, "wb");
@@ -260,6 +301,10 @@ int route_apply(const char *in_path, const char *out_path)
         int8_t res = (int8_t)route_insert(&p, &r, c[3], c[4], c[5]);
         fwrite(&res, 1, 1, out);
         fwrite(r.cell, 1, PRESET_SLOTS, out);
+        struct route_view v;
+        route_view(&p, &p.route, &v);
+        fwrite(&v.rows, 1, 1, out);
+        fwrite(v.place, 1, 12, out);
     }
     fclose(in);
     fclose(out);

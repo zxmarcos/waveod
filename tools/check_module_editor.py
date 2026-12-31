@@ -46,7 +46,7 @@ PRESET = 21
 check = cb.check
 WV_LIBRARY = 0x2A0000                           # src/fw/flash_map.h
 PILL = (352, 94)                                # the screen's button on the edit screen
-PLACES = ((75, 68), (339, 116))                 # the two blocks on the chain
+PLACES = ((75, 68), (240, 92))                  # the two blocks on the chain
 BAR = (120, 150)                                # on the screen's own bar
 
 

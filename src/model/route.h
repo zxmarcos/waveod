@@ -39,6 +39,20 @@ int route_lanes_end(const struct preset_route *r);
 /* Slot in a cell, -1 = empty. */
 int route_slot_at(const struct preset *p, int cell);
 
+/* What the chain screens show: the blocks, and per lane one empty cell for the next block. The other empty cells stay
+   out of sight. In series only the order counts, so the blocks close up there: place k is the k-th block, the place
+   after the last block adds one, and row 2 shows once row 1 is full. Elsewhere a place is its cell, and a lane's
+   empty one is the one after its last block, else the start of its last gap. The preset's cells stay as they are. */
+struct route_view {
+    int8_t rows;                            /* rows drawn: 1 .. 3 */
+    int8_t packed;                          /* in series: the blocks closed up */
+    int8_t n;                               /* packed: the places shown */
+    int8_t cell[ROUTE_CELLS];               /* the cell at a place, -1 = none */
+    int8_t place[ROUTE_CELLS];              /* the place of a cell, -1 = not shown */
+};
+/* r: the preset's route or a changed copy of it. */
+void route_view(const struct preset *p, const struct preset_route *r, struct route_view *v);
+
 /* Blocks of each lane in chain order (for the audio engine). */
 void route_counts(const struct preset *p, uint8_t counts[ROUTE_LANES]);
 

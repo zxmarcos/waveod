@@ -83,6 +83,7 @@
 #define CMD_WV_FW_DATA      0x1F000031u
 #define CMD_WV_FW_COMMIT    0x1F000032u
 #define CMD_WV_FW_STATUS    0x1F000033u
+#define CMD_WV_SLOT_DELETE  0x1F000034u     /* protocol 35: a user IR or Clone slot emptied */
 /* the capture analysis on the pedal, a development check (wv_capture_msgs.c) */
 #define CMD_WV_CAPTURE_TEST 0x1F00002Cu
 #define CMD_WV_CAPTURE_REC  0x1F00002Du

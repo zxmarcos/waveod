@@ -6,7 +6,7 @@
  *           place when its position was never used ('_' then 'Z'), otherwise the directory sector is copied
  *           to a spare one with the new entry (header 0x5AFA) and the old sector marked 0x5AF8
  *   rename  FUN_000252D8 / FUN_00024D80: a copy of the directory sector with the new name
- *   delete  FUN_00024974 (Clone): the entry's marker cleared
+ *   delete  FUN_00024974 (Clone): the entry's marker cleared; waveod's own (irfs_delete) blanks the entry instead
  * The RAM state (free blocks, current sectors) is kept between calls like the original's: a deleted capture's
  * block only counts as free again after the next start.
  *
@@ -29,7 +29,13 @@ int irfs_write(enum irfs_kind kind, int slot, const char *name, const uint8_t *d
 
 int irfs_rename(enum irfs_kind kind, int slot, const char *name);
 
+/* the original's Clone delete (its editor's message) */
 int irfs_delete_clone(int slot);
+
+/* waveod's delete, both kinds: the slot is as one never written, its block free at once. An entry with only its marker
+   cleared still names its block, and writing that slot again frees the block even when another slot has taken it since
+   (FUN_00025D30): a blank entry names none, so neither firmware can. 0 = done, or the slot was empty already */
+int irfs_delete(enum irfs_kind kind, int slot);
 
 /* Counts the writes, renames and deletes: a slot rewritten in place (Clone 25..33) keeps its flash offset, so what
    was loaded from a slot is checked against this too. */

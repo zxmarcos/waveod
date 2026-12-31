@@ -38,6 +38,8 @@ CATEGORY_STROKE = 2.2
 # other icons: name, path, size, stroke
 SINGLE = [
     ('power', 'M12 4v8M7.5 7.5a6 6 0 1 0 9 0', 14, 2.6),
+    ('bolt', 'M13 3L5 14h6l-1 7 8-11h-6z', 14, 2.4),
+    ('note', 'M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M9 18V3', 14, 2.4),   # a quarter note: the tempo
     ('trash', 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6', 15, 2.2),
     ('next_12', 'M9 5l7 7-7 7', 12, 2.6),
     ('up_12', 'M5 15l7-7 7 7', 12, 2.6),

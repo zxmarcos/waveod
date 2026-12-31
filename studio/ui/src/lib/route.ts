@@ -60,6 +60,35 @@ export function path(r: RouteShape) {
 export const laneCells = (r: RouteShape, lane: number) =>
   (r.cells ? r.cells.map((_, c) => c) : path(r)).filter((c) => laneOf(r, c) === lane);
 
+/** What the grid shows (the pedal's route_view): the rows, the place of every cell shown and, in `add`, the empty ones
+ *  for the next block, one per lane. In series (`series`: row 2 goes on from row 1) only the order counts, so the
+ *  blocks close up: place k is the k-th block, the place after the last block adds one, and row 2 shows once row 1 is
+ *  full. Elsewhere a place is its cell. The preset's cells stay as they are. */
+export function viewOf(r: RouteShape, used: Set<number>, rows: number, series: boolean) {
+  const place = new Map<number, number>();
+  if (rows === 2 && series) {
+    const cells = [...used].filter((c) => c < CELLS).sort((a, b) => a - b), add: number[] = [];
+    if (cells.length < CELLS) {
+      let c = cells.length ? cells[cells.length - 1] + 1 : 0;
+      if (c === CELLS) do c--; while (used.has(c));
+      add.push(c);
+    }
+    [...cells, ...add].forEach((c, k) => place.set(c, k));
+    return { rows: place.size > COLS ? 2 : 1, packed: true, place, add };
+  }
+  const add = new Map<number, number>(), done = new Set<number>();
+  for (let c = rows * COLS - 1; c >= 0; c--) {
+    const lane = laneOf(r, c);
+    if (lane < 0) continue;
+    if (used.has(c)) {
+      place.set(c, c);
+      if (add.has(lane)) done.add(lane);
+    } else if (!done.has(lane)) add.set(lane, c);
+  }
+  for (const c of add.values()) place.set(c, c);
+  return { rows, packed: false, place, add: [...add.values()].sort((a, b) => a - b) };
+}
+
 export type Insert = { kind: 'ok'; cells: Map<number, number> } | { kind: 'none' } | { kind: 'full' };
 
 /** route_insert: `slot` into position `at` (0..n) of a lane's n cells. It leaves its cell, takes an empty cell

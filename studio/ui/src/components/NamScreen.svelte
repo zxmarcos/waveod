@@ -9,6 +9,7 @@
   import T3kSheet from './T3kSheet.svelte';
   import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { KIND, nam } from '../lib/nam.svelte';
+  import { studio } from '../lib/store.svelte';
   import { t3k } from '../lib/t3k.svelte';
   import { decimal, num, t } from '../lib/i18n.svelte';
   import type { NamFile } from '../lib/types';
@@ -27,6 +28,19 @@
   const db = (v?: number | null) => (v === undefined || v === null ? '–' : `${num(v, 1)} dB`);
   // the backend's kind text starts lower case (it is also a sentence part); a line of its own starts upper case
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  let draftName = $state('');
+  function startRename() {
+    if (!s) return;
+    draftName = s.name;
+    nam.renaming = true;
+  }
+  function renameKey(e: KeyboardEvent) {
+    if (e.key === 'Enter') void nam.rename(draftName);
+    else if (e.key === 'Escape') { e.stopPropagation(); nam.renaming = false; }
+  }
+  function f2(e: KeyboardEvent) {
+    if (e.key === 'F2' && !d && s && s.kind !== KIND.EMPTY) { e.preventDefault(); startRename(); }
+  }
   function take(node: HTMLInputElement) { node.focus(); node.select(); }
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape' && d && !d.busy) {
@@ -35,6 +49,8 @@
     }
   }
 </script>
+
+<svelte:window onkeydown={f2} />
 
 <div class="screen">
   <header class="tools">
@@ -52,7 +68,7 @@
       <div class="slots" role="listbox" aria-label={t('nam.slots_aria')}>
         {#each slots as x (x.slot)}
           <button role="option" aria-selected={x.slot === nam.picked} class="slot {tone(x.kind)}"
-                  class:picked={x.slot === nam.picked} onclick={() => (nam.picked = x.slot)}
+                  class:picked={x.slot === nam.picked} onclick={() => { nam.picked = x.slot; nam.renaming = false; }}
                   ondblclick={() => { nam.picked = x.slot; void nam.choose(); }}>
             <span class="num">{x.slot + 1}</span>
             <span class="nm">{x.kind === KIND.EMPTY ? t('nam.empty') : x.name}</span>
@@ -63,8 +79,19 @@
 
       {#if s}
         <section class="detail {tone(s.kind)}" aria-label={t('nam.slot', { n: s.slot + 1 })}>
-          <span class="label">{t('nam.slot', { n: s.slot + 1 })}</span>
-          <h2>{s.kind === KIND.EMPTY ? t('nam.empty_title') : s.name}</h2>
+          <div class="headrow">
+            <div class="who">
+              <span class="label">{t('nam.slot', { n: s.slot + 1 })}</span>
+              {#if nam.renaming}
+                <input class="rename" bind:value={draftName} maxlength="16" spellcheck="false" use:take onkeydown={renameKey}
+                       onblur={() => (nam.renaming = false)} aria-label={t('nam.name_aria')} />
+                <p class="hint">{t('irs.rename_hint')}</p>
+              {:else}
+                <h2>{s.kind === KIND.EMPTY ? t('nam.empty_title') : s.name}</h2>
+              {/if}
+            </div>
+            {#if s.kind !== KIND.EMPTY && !nam.renaming}<button class="pill" onclick={startRename} title="F2"><Icon name="pencil" size={15} stroke={2} /> {t('irs.rename')}</button>{/if}
+          </div>
           {#if s.kind !== KIND.EMPTY}<p class="kind"><Icon name="nam" size={17} stroke={2} /> {cap(s.kind_text)}</p>{/if}
           {#if s.sample_rate !== undefined}
             <dl class="facts">
@@ -88,6 +115,9 @@
             <button onclick={() => t3k.begin('nam', (f) => nam.offer(f as NamFile))}>
               <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
+            {#if s.kind !== KIND.EMPTY && studio.canDeleteSlots}
+              <button class="del" onclick={() => nam.remove()}><Icon name="trash" size={16} stroke={2} /> {t('store.erase_go')}</button>
+            {/if}
           </div>
         </section>
       {/if}
@@ -203,6 +233,14 @@
   .detail.empty { --c: var(--quiet); }
   .label { font: 700 15px var(--f-display); color: var(--accent); }
   h2 { margin: 2px 0 6px; font: 600 32px/36px var(--f-display); }
+  .headrow { display: flex; align-items: flex-start; gap: 12px; }
+  .who { flex: 1; min-width: 0; }
+  .detail .pill { height: 32px; padding: 0 14px; flex: none; }
+  .rename {
+    display: block; width: min(420px, 100%); height: 40px; margin: 4px 0 4px; padding: 0 12px; border-radius: 10px;
+    background: var(--deep); border: 0; box-shadow: inset 0 0 0 1.5px var(--accent); outline: none;
+    font: 600 24px var(--f-display); user-select: text;
+  }
   .detail.empty h2 { margin-bottom: 14px; color: var(--faint); }
   .kind { display: flex; align-items: center; gap: 7px; margin: 0 0 18px; font: 600 15px var(--f-display); color: var(--c); }
   .detail .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
@@ -224,6 +262,8 @@
   .detail .warn { background: var(--accent-bg); color: var(--accent); }
   .detail .warn :global(svg) { color: var(--accent); }
   .detail .warn:hover { background: var(--accent-low); }
+  .detail .del, .detail .del :global(svg) { color: var(--error); }
+  .detail .del { margin-left: auto; }
 
   .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {

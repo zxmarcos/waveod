@@ -11,6 +11,14 @@
 #include "lvgl.h"
 
 #define TILE_NAMED_H 34             /* a named tile this high shows the name under the tag */
+#define TILE_WIDE_H  80             /* this high: the name on two lines, and room for a line of the screen's own */
+#define TILE_INFO_Y  41             /* that line's top under a name on one line (16 px more under two) */
+
+/* A chain in one row of n places: from one tile to the next, in the width six take (pitch: theirs). */
+static inline int tile_wide_pitch(int n, int pitch)
+{
+    return n > 3 ? 6 * pitch / n : 2 * pitch;
+}
 
 struct tile {
     lv_obj_t *box, *text;
@@ -29,7 +37,8 @@ struct tile_named {
     lv_obj_t *name, *plus;
     uint32_t dash;                  /* the dashed frame's colour, 0 = none */
     uint32_t name_set;              /* a hash of the name last given (a cut one has the dots in the label's text) */
-    int8_t tall;                    /* the form laid out: 1 the tag over the name, 0 the tag alone, -1 none yet */
+    int8_t lines;                   /* the lines the name takes (2 in the high form when its words fit) */
+    int8_t tall;                    /* the form laid out: 2 the name on two lines, 1 on one, 0 the tag alone, -1 none yet */
 };
 
 void tile_named_create(struct tile_named *n, lv_obj_t *parent);

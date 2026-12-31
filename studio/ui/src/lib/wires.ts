@@ -24,7 +24,7 @@ export type JointName = 'split' | 'merge' | 'split3' | 'merge3';
 export interface EndMark { row: number; out: boolean; pill: boolean; kind: number; pan: number; x: number; y: number; loose: boolean }
 export interface JointMark { which: JointName; row: number; col: number; x: number; y: number }
 
-/** `fold`: series with nothing in row 2 is drawn as one row straight to the output (row 2's ring stays, loose) */
+/** `fold`: series that needs row 1 only is drawn as one row straight to the output (row 2's ring is `loose`: not drawn) */
 export function lanePaths(g: LaneGeometry, ends: RowEnd[], fold: boolean) {
   const { x0, pitch, ys, bus, inX, outX, pill, ring, r, pad } = g;
   const xend = x0 + 6 * pitch;

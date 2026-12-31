@@ -136,6 +136,7 @@
   "studio.py.ir_slot_bad": "slot de IR inválido: {n}",
   "studio.py.ir_size": "o IR tem {size} bytes (precisa ter {need})",
   "studio.py.ir_not_written": "o pedal não gravou o slot de IR {n}",
+  "studio.py.slot_not_deleted": "o pedal não apagou o slot {n}: {error}",
   "studio.py.drum_get_failed": "o pedal não devolveu o ritmo {n}",
   "studio.py.drum_put_failed": "ritmo {n} não gravado: {error}",
   "studio.py.fav_full": "O pedal já tem 128 favoritos: apague um antes",

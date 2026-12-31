@@ -927,6 +927,18 @@ export class DemoBackend implements Backend {
     return this.slotsOut();
   }
 
+  async renameClone(slot: number, name: string) {
+    await delay(100);
+    this.slots[slot].name = name.trim().slice(0, 16);
+    return this.slotsOut();
+  }
+
+  async deleteClone(slot: number) {
+    await delay(200);
+    this.slots[slot] = { slot, kind: 0, kind_text: '', named: false, name: `Clone ${slot + 1}` };
+    return this.slotsOut();
+  }
+
   // ---------------------------------------------------------------- the firmware
   private updating = false;
   private afterUpdate = 0;
@@ -1023,6 +1035,12 @@ export class DemoBackend implements Backend {
     await delay(100);
     this.irSlots[slot].name = name.trim().slice(0, 16);
     return this.irSlots.map((x) => x.name);
+  }
+
+  async deleteIr(slot: number) {
+    await delay(200);
+    this.irSlots[slot] = { slot, name: `User IR ${slot + 1}`, used: false, samples: null };
+    return clone(this.irSlots);
   }
 
   // ---------------------------------------------------------------- TONE3000 (simulated: a tone "picked" after a moment)

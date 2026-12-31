@@ -1,6 +1,6 @@
 """The CPU overclock (GLOBAL > SISTEMA > CLOCK DA CPU, protocol 9 cpu_clock) in the emulator.
 
-    python tools/check_overclock.py FIRMWARE.bin [--elf FW.elf]
+    python tools/check_overclock.py FIRMWARE.bin [--elf FW.elf] [--only clock|boost]
 
   - start-up at 600 MHz: PLL1 1200 MHz / 2, VDD_SOC 1.275 V, SysTick every 600 000 cycles, the knobs' ADC at IPG / 2;
   - cpu_clock 2 (720 MHz) through protocol 9: PLL1 720 MHz / 1, 1.35 V, SysTick 720 000, ADC at IPG / 4; the
@@ -11,6 +11,7 @@
   - the temperature: the hardware panic armed at 95 C; 86 C for 3 s turns the overclock off; a reset by the panic
     (SRC_SRSR bit 8) with 816 MHz chosen starts at 600 MHz, and a die still hot (88 C) arms the panic only once it
     reads under 80 C.
+  - the presets' boost: 696 MHz only while a marked preset plays with the setting on; off after heat or a crash.
 The emulator has no clock: the measured core stays 600 MHz there; what is checked is what the firmware writes.
 """
 import argparse
@@ -24,7 +25,8 @@ sys.path.insert(0, os.path.join(HERE, '..', 'studio'))
 import check_editor as ce
 import emu
 from waveod_studio.usb import htmidi
-from waveod_studio.protocol import Pedal
+from waveod_studio.protocol import EDIT_BOOST, EDIT_SAVE, Pedal
+from waveod_studio.wvpreset import Preset
 from waveod_studio.emulated import EmuTransport
 
 ce.htmidi = htmidi
@@ -73,6 +75,57 @@ def clocks(b):
                 trg=r.get(DCDC_REG3, 0) & 0x1f, systick=r.get(SYST_RVR, 0) + 1, adiv=1 << ((r.get(ADC1_CFG, 0) >> 5) & 3))
 
 
+def boost(fw, elf):
+    """the presets' boost (settings.boost, struct preset boost): 696 MHz while a preset marked for it plays"""
+    w = ce.Waveod(fw, elf)
+    b, p = w.b, pedal(w)
+    div = lambda: clocks(b)['div']              # noqa: E731  100 = 600 MHz, 58 = 696, 60 = 720
+    r = p.rig()
+    check(p.settings()['boost']['value'] == 0 and not r['boost'] and not r['boost_allowed'], 'boost: off, no preset marked')
+    p.load(5)
+    p.edit(EDIT_BOOST, 1)
+    r = p.rig()
+    check(r['boost'] and r['dirty'] and r['clock'] == 0 and div() == 100, 'a preset marked, the setting off: 600 MHz')
+    p.edit(EDIT_SAVE, 5)
+    data = p.get(5)[1]
+    check(data[3] == 1 and Preset.decode(data).encode() == data, 'stored in the preset, kept by the Studio\'s codec')
+    p.set_settings({'boost': 1})
+    r = p.rig()
+    check(div() == 58 and r['clock'] == 1 and r['boost_allowed'], 'the setting on: 696 MHz')
+    p.load(6)
+    r = p.rig()
+    check(div() == 100 and r['clock'] == 0, 'a preset without it: 600 MHz')
+    p.set_settings({'boost': 0})
+    off = p.rig()
+    check(off['gen'] != r['gen'] and not off['boost_allowed'], 'the setting alone moves the gen: the Studio sees it')
+    p.set_settings({'boost': 1})
+    p.load(5)
+    check(div() == 58, 'the marked one again: 696 MHz')
+    out = max(abs(v) for i in range(60) for v in b.audio_block(i)[1])
+    check(out > 0, 'the chain plays after the change')
+    p.edit(EDIT_BOOST, 0)
+    check(div() == 100, 'the mark off while it plays: 600 MHz')
+    p.edit(EDIT_BOOST, 1)
+    check(div() == 58, 'and on: 696 MHz')
+    p.set_settings({'cpu_clock': 2})
+    p.load(6)
+    check(div() == 60, 'the overclock chosen: 720 MHz on every preset')
+    p.set_settings({'cpu_clock': 0})
+    p.load(5)
+    b.cpu_temp = 86.0
+    b.run_ms(4500)
+    check(div() == 100 and p.settings()['boost']['value'] == 0, 'at 86 C: 600 MHz, the boost off')
+    b.cpu_temp = 45.0
+    b.run_ms(1500)
+    p.set_settings({'boost': 1})
+    b.run_ms(2600)
+    check(div() == 58, 'on again once cool')
+    w = reboot(w, fw, elf, 'RTWDOG')
+    p = pedal(w)
+    check(clocks(w.b)['div'] == 100 and p.settings()['boost']['value'] == 0, 'after the chip\'s watchdog: 600 MHz, off')
+    check(not w.b.faults, 'no emulator faults %s' % (w.b.faults or ''))
+
+
 def expect(b, mhz, what, measured=None):
     c = clocks(b)
     if measured:                                # at start-up SysTick follows the measured core (595 MHz here)
@@ -117,8 +170,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('fw')
     ap.add_argument('--elf')
+    ap.add_argument('--only', choices=('clock', 'boost'), help='half of the checks (both: two runs at once)')
     a = ap.parse_args()
     elf = a.elf or os.path.splitext(a.fw)[0] + '.elf'
+    if a.only != 'clock':
+        boost(a.fw, elf)
+    if a.only == 'boost':
+        print('%d failed' % failed)
+        sys.exit(1 if failed else 0)
     w = ce.Waveod(a.fw, elf)
     p = pedal(w)
     s = p.settings()

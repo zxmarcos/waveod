@@ -1,12 +1,12 @@
 /*
- * The chain as a map that only shows (it takes no touch), laid like the CHAIN tab's grid: its rows (2 or 3), the
+ * The chain as a map that only shows (it takes no touch), laid like the CHAIN tab's grid: its rows (1 to 3), the
  * split and merge diamonds, each row's ends (a pill for an end of its own: IN, RTN, AUX, OUT, SND; a ring on the
  * wire for an end the mode links), every block lit in its colour while it is on. The footswitch homes show it over
  * their keys (the SCENES tab's CHAIN views, the STOMP tab's CHAIN view).
  *
  *   CHAIN_MAP_SMALL  a block as its category's icon and tag (the SCENES tab's map)
  *   CHAIN_MAP_NAMED  a block as the CHAIN tab's tile: its tag over its effect's name (three rows: the tag alone);
- *                    the STOMP tab's
+ *                    the STOMP tab's; a chain in one row has the CHAIN tab's larger tiles
  */
 #pragma once
 
@@ -16,7 +16,7 @@
 
 struct ui_ctx;
 
-#define CHAIN_MAP_H 88                      /* three rows fill it, two sit in its middle */
+#define CHAIN_MAP_H 88                      /* three rows fill it, one or two sit in its middle */
 #define CHAIN_MAP_JOINTS 4                  /* the mode's split and merge, the third row's */
 #define CHAIN_MAP_PTS 10
 
@@ -28,7 +28,8 @@ struct chain_map_cell {                     /* CHAIN_MAP_SMALL's block */
 
 struct chain_map {
     int style;                              /* enum chain_map_style */
-    int rows;                               /* the rows the cells are laid for (0: not yet) */
+    int rows;                               /* the rows drawn */
+    int laid;                               /* what the cells are laid for (0: not yet) */
     struct route_ends e[ROUTE_ROWS];
     lv_obj_t *box;
     lv_obj_t *wire[ROUTE_ROWS];

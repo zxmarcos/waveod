@@ -34,7 +34,8 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
  EDIT_NAME,                                                                                # protocol 12
  EDIT_INSERT,                                                                              # protocol 16
  EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE,                                          # protocol 18: lanes
- EDIT_SCENE_FILL) = range(24)                                                              # protocol 24
+ EDIT_SCENE_FILL,                                                                          # protocol 24
+ EDIT_BOOST) = range(25)                                                                   # protocol 34
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
@@ -48,6 +49,7 @@ EQ_PROFILES = 0x1F00002B                                            # protocol 2
 LEVELS = 0x1F00002E                                                 # protocol 29: what each block does to the level
 STATUS = 0x1F00002F                                                 # protocol 32: what a block shows of itself as it runs
 STATUS_PROTOCOL = 32
+SLOT_DELETE = 0x1F000034                                            # protocol 35: a user IR or Clone slot emptied
 EQ_PROFILE_COUNT = 10
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
@@ -72,6 +74,7 @@ SETTING_IDS = dict(
     vol_out_l=99, vol_out_r=100, vol_send=101,                      # 96 and 98 unused (the input's and AUX IN's are
                                                                     # input_level and aux)
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50,                  # read only: degrees C, None = unknown
+    boost=52,                                                       # protocol 34: 1 = the presets marked for it play at 696 MHz
     stomp_view=51)                                                  # the stomp tab: 0 cards, 1 + badges, 2 chain
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
@@ -536,6 +539,29 @@ class Pedal:
         if got != slot or not ok:
             raise PedalError(tr('py.clone_not_written', n=slot + 1))
 
+    def rename_clone(self, slot, name):
+        """a slot under a new name (the pedal does not answer: the slots are read again to see it)"""
+        if not 0 <= slot < CLONE_SLOTS:
+            raise PedalError(tr('py.clone_slot_bad', n=slot))
+        self._rename(CLONE_RENAME, slot, name)
+
+    def delete_clone(self, slot):
+        """a slot emptied (protocol 35); the pedal rebuilds the chain"""
+        if not 0 <= slot < CLONE_SLOTS:
+            raise PedalError(tr('py.clone_slot_bad', n=slot))
+        self._delete(1, slot)
+
+    def _rename(self, cmd, slot, name):
+        nb = name.encode('latin-1', 'replace')[:irs.NAME_MAX]
+        for p in htmidi.packets(htmidi.message(cmd, struct.pack('<I', slot) + nb.ljust(20, b'\0')),
+                                htmidi.FLAG_DATA):
+            self.port.send(p)
+
+    def _delete(self, kind, slot):
+        _, err = struct.unpack_from('<Ii', self.request(SLOT_DELETE, struct.pack('<II', kind, slot), timeout=8.0))
+        if err:
+            raise PedalError(tr('py.slot_not_deleted', n=slot + 1, error=error_text(err)))
+
     # ------------------------------------------------------------------ user IRs (the original editor's group 4)
     def ir_names(self):
         """the names of the 20 user IR slots (the directory's "User IR n" for one never written)"""
@@ -566,10 +592,13 @@ class Pedal:
         """a slot under a new name (the pedal does not answer: the names are read again to see it)"""
         if not 0 <= slot < irs.SLOTS:
             raise PedalError(tr('py.ir_slot_bad', n=slot))
-        nb = name.encode('latin-1', 'replace')[:irs.NAME_MAX]
-        for p in htmidi.packets(htmidi.message(IR_RENAME, struct.pack('<I', slot) + nb.ljust(20, b'\0')),
-                                htmidi.FLAG_DATA):
-            self.port.send(p)
+        self._rename(IR_RENAME, slot, name)
+
+    def delete_ir(self, slot):
+        """a slot emptied (protocol 35); the pedal rebuilds the chain"""
+        if not 0 <= slot < irs.SLOTS:
+            raise PedalError(tr('py.ir_slot_bad', n=slot))
+        self._delete(0, slot)
 
     # ------------------------------------------------------------------ favorites (protocol 17)
     def favorites(self):
@@ -734,6 +763,9 @@ class Pedal:
                     slot, knob = r.u8(), r.u8()
                     params.append(dict(slot=slot, knob=knob, values=[r.f32() for _ in range(4)]))
                 out['scenes'] = dict(on=on, params=params)
+            elif tag == 4:                  # protocol 34: the preset's clock boost, the pedal's setting for it, the clock now (cpu_clock's index)
+                v = r.u8()
+                out['boost'], out['boost_allowed'], out['clock'] = bool(v & 1), bool(v & 2), r.u8()
             else:
                 break
         return out

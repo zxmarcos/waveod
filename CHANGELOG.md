@@ -35,6 +35,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   others. It is listed with the reason and can be removed, and stays as it is when other modules are installed or
   removed.
 
+- NAM captures and IRs can be renamed and deleted (#71). On the pedal, hold one in the model list (`Clone` or `IR`), or
+  hold the **MENU knob** on it, for `Rename` and `Delete`. In waveod Studio, the NAM screen has Rename and Delete, and the
+  IRs screen Delete. The slot is free for another; in the presets that use it, that block is silent until it is written again.
+  Deleting from the Studio needs this firmware.
+
 - Settings has a new layout: the groups in a column at the left and the selected one's settings in a list beside it,
   one per row with its name and value in full, in place of large group cards on two pages with three settings at a
   time. Nothing has to be pushed to see the rest: the **MENU knob** walks through every setting, on into the next
@@ -51,6 +56,16 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - Fix: assigning a MIDI CC from a block with a button that sends 0 when you let go of it made the action and removed it
   again at once.
+
+- The model list says what real gear each of the pedal's own amps and cabinets is based on, such as
+  `Based on: Marshall JCM800` for `Brit 800` (#34). On the pedal it is on the line above the knob cards and follows
+  the white ring; in waveod Studio it is under each name, and the search finds an amp by it.
+
+- The chain shows its blocks and one `+` after them instead of all 12 places. Up to five blocks stand in one row, with
+  larger tiles that also say the real gear of an amp or a cabinet, or the block's first value; the second row shows
+  when it is needed. With two paths, left and right, or rows of their own, each path has its own `+`, and the other
+  empty places show while you carry a block. Presets, their order and their routing stay as they are. The same in
+  waveod Studio, which says the real gear with two rows too, and on the pedal's home screens that show the chain.
 
 - Scenes home, `Chain + bank` view: a footswitch with a second function shows it (**F2**, its name and colour) while
   it plays it, and the card says what holding the footswitch does.
@@ -91,6 +106,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - waveod Studio: a firmware write started while the Studio was still looking for the pedal waits for that search to
   free the MIDI port, instead of failing because the port is in use.
+
+- CPU boost per preset: the processor at 696 MHz only on the presets you mark, for the ones that are too much for it at
+  600 MHz. It is off as the pedal comes: turn it on in Settings › `Presets` (it runs the chip past its rating, and says
+  so), then tap the bolt beside the save button, or use waveod Studio. The button shows the temperature while it
+  runs. See [CPU boost for some presets only](docs/manual/12-global.md#cpu-boost-for-some-presets-only).
+
+- The top bar shows a note and a speaker before the tempo and the volume, in place of `BPM` and `Vol`: more of the
+  preset's name fits. waveod Studio's preset bar shows the same icons.
 
 - USB: the pedal connects to computers where it was not recognised (Linux: `Cannot enable. Maybe the USB cable is
   bad?`), although the original firmware and the update mode worked on the same port. The start-up now turns the USB

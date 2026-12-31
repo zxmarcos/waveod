@@ -33,6 +33,7 @@ void test_setting_restore(void);
 void test_assign(void);
 void test_route(void);
 void test_route_insert(void);
+void test_route_view(void);
 void test_lanes(void);
 void test_level_view(void);
 void test_favorites(void);

@@ -189,13 +189,22 @@
     </button>
   {/if}
 
+  {#if rig?.boost_allowed}
+    <!-- the preset's CPU boost, only while the pedal's setting allows it, as on the pedal (its temperature: the status bar) -->
+    <button class="pill boost" class:on={rig.boost} aria-pressed={rig.boost} aria-label={t('bar.boost')}
+            onclick={() => void studio.setBoost(!rig.boost)}
+            title={t('bar.boost_title')}>
+      <Icon name="bolt" size={16} stroke={2} /> CPU
+    </button>
+  {/if}
+
   <div class="levels">
     <!-- the preset's own BPM; under the global tempo it is kept for when that is off (the pedal's BPM knob too) -->
-    <LevelField label="BPM" value={rig ? studio.presetBpm : null} min={40} max={300} disabled={!rig}
+    <LevelField icon="note" label="BPM" value={rig ? studio.presetBpm : null} min={40} max={300} disabled={!rig}
                 dim={!!rig?.global_tempo} tag={rig?.global_tempo ? t('bar.global') : ''}
                 title={rig?.global_tempo ? t('bar.bpm_global', { n: rig.global_tempo }) : t('bar.bpm_title')}
                 onchange={(v) => studio.setBpm(v)} />
-    <LevelField label="Vol" value={rig?.volume ?? null} min={0} max={100} disabled={!rig}
+    <LevelField icon="VOL" label="Vol" value={rig?.volume ?? null} min={0} max={100} disabled={!rig}
                 title={t('bar.volume_title')} onchange={(v) => studio.setVolume(v)} />
   </div>
   <button class="pill save" class:idle={!rig?.dirty} disabled={!rig} onclick={openSave} aria-haspopup="dialog" aria-expanded={saving}
@@ -317,6 +326,9 @@
   /* a view that is on: the button raised, as a segment's picked one */
   .pill.on { background: var(--picked); }
   .pill.on :global(svg) { color: var(--primary); }
+  /* the boost changes how the preset plays: the accent, as on the pedal (the grey above is a panel that is open) */
+  .boost.on, .boost.on:hover { background: var(--accent-bg); color: var(--accent); }
+  .boost.on :global(svg) { color: var(--accent); }
   .save { background: var(--accent); color: var(--on-fill); }
   .save :global(svg) { color: var(--on-fill); }
   .save:hover:not(:disabled) { background: var(--accent-hover); }

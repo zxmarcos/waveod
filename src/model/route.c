@@ -337,6 +337,57 @@ int route_slot_at(const struct preset *p, int cell)
     return -1;
 }
 
+void route_view(const struct preset *p, const struct preset_route *r, struct route_view *v)
+{
+    struct route_ends e[ROUTE_ROWS];
+    uint32_t used = 0;
+    memset(v, -1, sizeof *v);
+    v->rows = (int8_t)route_rows(r);
+    v->packed = v->rows == 2 && route_ends(r, e) && e[1].src == REND_PREV;
+    v->n = 0;
+    for (int s = 0; s < PRESET_SLOTS; s++)
+        if (r->cell[s] >= 0 && p->slot[s].menu >= 0)
+            used |= 1u << r->cell[s];
+    if (v->packed) {
+        int add = 0;
+        for (int c = 0; c < ROUTE_CELLS_V1; c++)
+            if (used & 1u << c) {
+                v->place[c] = v->n;
+                v->cell[v->n++] = (int8_t)c;
+                add = c + 1;
+            }
+        if (v->n < ROUTE_CELLS_V1) {
+            if (add == ROUTE_CELLS_V1)              /* the last cell is taken: the last gap */
+                do
+                    add--;
+                while (used & 1u << add);
+            v->place[add] = v->n;
+            v->cell[v->n++] = (int8_t)add;
+        }
+        v->rows = v->n > ROUTE_COLS ? 2 : 1;
+        return;
+    }
+    int8_t add[ROUTE_LANES];
+    int done = 0;
+    memset(add, -1, sizeof add);
+    for (int c = ROUTE_CELLS - 1; c >= 0; c--) {    /* from the end back to the first block before an empty cell */
+        int lane = route_lane(r, c);
+        v->cell[c] = (int8_t)c;
+        if (lane == ROUTE_HIDDEN)
+            continue;
+        if (used & 1u << c) {
+            v->place[c] = (int8_t)c;
+            if (add[lane] >= 0)
+                done |= 1 << lane;
+        } else if (!(done & 1 << lane)) {
+            add[lane] = (int8_t)c;
+        }
+    }
+    for (int l = 0; l < ROUTE_LANES; l++)
+        if (add[l] >= 0)
+            v->place[add[l]] = add[l];
+}
+
 void route_counts(const struct preset *p, uint8_t counts[ROUTE_LANES])
 {
     memset(counts, 0, ROUTE_LANES);

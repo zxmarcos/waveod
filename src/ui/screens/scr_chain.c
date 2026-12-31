@@ -1,7 +1,9 @@
 /*
- * 05 Chain (tab CHAIN): the 12 places of the chain always on screen, 2 rows x 6 slots (model/route.h), each block a
- * tile of the rounded style (ui/widgets/tile.h: its category tag over its effect's name), the routing drawn as
- * wires:
+ * 05 Chain (tab CHAIN): the chain's blocks, up to 2 rows x 6 slots (model/route.h), each block a tile of the
+ * rounded style (ui/widgets/tile.h: its category tag over its effect's name), and one empty place (+) per path for
+ * the next block (route_view). In series the blocks stand close together and row 2 only shows once row 1 is full:
+ * one row has taller and wider tiles, with the real gear of an amp or a cab, or the block's first parameter, under
+ * the name. With paths of their own the other empty places show while a block is carried. The routing drawn as wires:
  *
  *   SÉRIE      row 1 continues in row 2, one output
  *   PARALELO   a split and a merge (diamonds) on row 1: between them lane A, and lane B is the whole row 2 (the
@@ -41,6 +43,7 @@
  */
 #include "model/route.h"
 #include "ui/footswitch.h"
+#include "ui/gear.h"
 #include "ui/i18n.h"
 #include "ui/images/icons.h"
 #include "ui/theme.h"
@@ -130,8 +133,10 @@ static struct {
     lv_obj_t *graph;
     struct wire w[ROUTE_ROWS];      /* row 1 (with row 2 in series), row 2, row 3 */
     lv_obj_t *ends[2 * ROUTE_ROWS], *end_text[2 * ROUTE_ROWS];
-    uint8_t laid;                   /* the rows the cells are laid for */
-    struct tile_named cells[ROUTE_CELLS];
+    uint8_t laid;                   /* what the cells are laid for: the rows, or 8 + the places of one row */
+    struct tile_named cells[ROUTE_CELLS];       /* by place (route_view) */
+    lv_obj_t *info[ROUTE_COLS];     /* one row: the line under a block's name */
+    uint32_t info_set[ROUTE_COLS];
     lv_obj_t *joint_hit[JOINTS], *joints[JOINTS];
     struct tile_named fly;          /* the carried block, on the top layer */
     lv_obj_t *gap_bar;              /* a lane with no room: a red bar in the gap */
@@ -188,27 +193,34 @@ static int pos_of(const struct ui_ctx *ui, int slot)
     return -1;
 }
 
-static int cell_x(int cell)
-{
-    return X0 + cell % ROUTE_COLS * PITCH;
-}
-
 /* What is on the screen: the rows shown, each row's ends as the routing resolves them (route_ends), and the four
    diamonds (shown, their row, column and x; two in one gap stand side by side). */
 static struct {
-    int rows;
+    int rows;                       /* 1 .. 3; one: row 2 is not drawn, its output stands at the end of row 1 */
+    int pitch;                      /* from one column to the next */
+    struct route_view v;            /* the places shown */
     struct route_ends e[ROUTE_ROWS];
     int jshown[JOINTS], jrow[JOINTS], jcol[JOINTS], jx[JOINTS];
-} view = { .rows = 2 };
+} view = { .rows = 2, .pitch = PITCH };
+
+static int cell_x(int place)
+{
+    return X0 + place % ROUTE_COLS * view.pitch;
+}
+
+static int cell_w(void)
+{
+    return view.pitch - (PITCH - BW);
+}
 
 static int cell_h(void)
 {
-    return view.rows == 3 ? CH3 : CH2;
+    return view.rows == 3 ? CH3 : view.rows == 1 ? TILE_WIDE_H : CH2;
 }
 
 static int row_y(int row)
 {
-    return view.rows == 3 ? row * R3_PITCH : row ? R1 : 0;
+    return view.rows == 3 ? row * R3_PITCH : view.rows == 1 ? (GRAPH_H - TILE_WIDE_H) / 2 : row ? R1 : 0;
 }
 
 static int wire_y(int row)                  /* a row's wire: through the middle of its cells */
@@ -221,14 +233,14 @@ static int mid_y(int row)                   /* the corridor below a row */
     return view.rows == 3 ? row_y(row) + CH3 + (R3_PITCH - CH3) / 2 : Y_M;
 }
 
-static int cell_y(int cell)
+static int cell_y(int place)
 {
-    return row_y(cell / ROUTE_COLS);
+    return row_y(place / ROUTE_COLS);
 }
 
 static int gap_x(int g)                     /* between columns g-1 and g */
 {
-    return X0 + g * PITCH - (PITCH - BW + 1) / 2;
+    return X0 + g * view.pitch - (PITCH - BW + 1) / 2;
 }
 
 static void look(const struct ui_ctx *ui)
@@ -237,7 +249,9 @@ static void look(const struct ui_ctx *ui)
     struct route_ends *e = view.e;
     if (!route_ends(r, e))                  /* never: the rig keeps the routing playable */
         memset(e, 0, sizeof view.e);
-    view.rows = route_rows(r);
+    route_view(&ui->rig->preset, r, &view.v);
+    view.rows = view.v.rows;
+    view.pitch = view.rows == 1 ? tile_wide_pitch(view.v.n, PITCH) : PITCH;
     const int shown[JOINTS] = { e[1].src == REND_SPLIT, e[1].dst == REND_MERGE, e[2].src == REND_SPLIT,
                                 e[2].dst == REND_MERGE };
     const int row[JOINTS] = { e[1].srow, e[1].drow, e[2].srow, e[2].drow };
@@ -260,7 +274,7 @@ static void look(const struct ui_ctx *ui)
 static int end_shown(int row, int out)
 {
     const struct route_ends *e = &view.e[row];
-    if (row >= view.rows)
+    if (row >= view.rows && !(view.rows == 1 && row == 1 && out))
         return 0;
     if (!out)
         return e->src == REND_PREV || e->src == REND_SPLIT ? 2 : 1;
@@ -308,11 +322,13 @@ static int stops(const struct ui_ctx *ui, int *kind, int *cell)
                 if (view.jshown[j] && view.jrow[j] == row && view.jcol[j] == col)
                     kind[k] = joint_sel[j], cell[k++] = 0;
             }
-            if (col < ROUTE_COLS)
-                kind[k] = SEL_CELL, cell[k++] = row * ROUTE_COLS + col;
+            int c = col < ROUTE_COLS ? view.v.cell[row * ROUTE_COLS + col] : -1;
+            if (c >= 0 && view.v.place[c] >= 0)
+                kind[k] = SEL_CELL, cell[k++] = c;
         }
-        if (end_shown(row, 1))
-            kind[k] = SEL_END, cell[k++] = row * 2 + 1;
+        int o = view.rows == 1 ? 1 : row;
+        if (end_shown(o, 1))
+            kind[k] = SEL_END, cell[k++] = o * 2 + 1;
     }
     return k;
 }
@@ -341,11 +357,14 @@ static int lane_index(const struct preset_route *r, int lane, int cell)
 }
 
 /* gap g of a row (between its columns g-1 and g): the lane and the place in it; where a diamond splits two lanes,
-   the side of it the finger is on */
+   the side of it the finger is on. Closed up, a gap is after the block before it, whatever cells lie between. */
 static void gap_target(const struct ui_ctx *ui, int row, int g, int x, struct target *t)
 {
     const struct preset_route *r = route(ui);
-    int cl = g > 0 ? row * ROUTE_COLS + g - 1 : -1, cr = g < ROUTE_COLS ? row * ROUTE_COLS + g : -1;
+    int k = row * ROUTE_COLS + g, packed = view.v.packed;
+    if (packed && k > ui->rig->preset.count)
+        k = ui->rig->preset.count;
+    int cl = g > 0 || (packed && k) ? view.v.cell[k - 1] : -1, cr = g < ROUTE_COLS ? view.v.cell[k] : -1;
     int ll = cl >= 0 ? route_lane(r, cl) : ROUTE_HIDDEN, lr = cr >= 0 ? route_lane(r, cr) : ROUTE_HIDDEN;
     if (ll != ROUTE_HIDDEN && (lr == ROUTE_HIDDEN || ll == lr || x < gap_x(g))) {
         t->lane = ll;
@@ -360,8 +379,13 @@ static void gap_target(const struct ui_ctx *ui, int row, int g, int x, struct ta
     drag.preview = *r;
     int res = route_insert(&ui->rig->preset, &drag.preview, slot_at(ui, drag.from), t->lane, t->at);
     t->kind = res == ROUTE_INSERT_OK ? T_INSERT : res == ROUTE_INSERT_FULL ? T_FULL : T_NONE;
-    if (t->kind == T_INSERT)
+    if (t->kind == T_INSERT) {
         t->cell = drag.preview.cell[slot_at(ui, drag.from)];
+        struct route_view v;
+        route_view(&ui->rig->preset, &drag.preview, &v);
+        if (packed && v.place[t->cell] == view.v.place[drag.from])     /* the same order: it stays */
+            t->kind = T_NONE;
+    }
 }
 
 static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
@@ -378,23 +402,28 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
     int gy = y - GRAPH_Y;
     if (gy < 0)
         return;
-    int m = view.rows == 3 ? 2 : 4, h = cell_h();   /* a row's band: half the corridor either side of its cells */
+    /* a row's band: half the corridor either side of its cells (one row: all of the graph) */
+    int m = view.rows == 3 ? 2 : view.rows == 1 ? row_y(0) : 4, h = cell_h();
     for (int row = 0; row < view.rows; row++) {     /* the gaps first: they take the blocks' edges */
         int sy = row_y(row);
         if (gy < sy - m || gy > sy + h + m)
             continue;
-        for (int g = 0; g <= ROUTE_COLS; g++)
+        for (int g = 0; g <= ROUTE_COLS && gap_x(g) <= X_R; g++)
             if (x >= gap_x(g) - GAP_HALF && x <= gap_x(g) + GAP_HALF) {
                 gap_target(ui, row, g, x, t);
                 return;
             }
     }
-    for (int c = 0; c < view.rows * ROUTE_COLS; c++) {
-        int sx = cell_x(c), sy = cell_y(c);
-        if (x < sx - 4 || x > sx + BW + 4 || gy < sy - m || gy > sy + h + m)
+    for (int k = 0; k < view.rows * ROUTE_COLS; k++) {
+        int sx = cell_x(k), sy = cell_y(k), c = view.v.cell[k];
+        if (c < 0 || x < sx - 4 || x > sx + cell_w() + 4 || gy < sy - m || gy > sy + h + m)
             continue;
         if (c == drag.from)
             return;
+        if (view.v.packed && slot_at(ui, c) < 0) {      /* the place to add: after the last block */
+            gap_target(ui, k / ROUTE_COLS, k % ROUTE_COLS, x, t);
+            return;
+        }
         t->cell = c;
         t->kind = slot_at(ui, c) >= 0 ? T_SWAP : T_PLACE;
         return;
@@ -403,7 +432,7 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
 
 static void place_fly(int x, int y)
 {
-    lv_obj_set_pos(s.fly.t.box, x - BW / 2, y - cell_h() / 2 - LIFT);
+    lv_obj_set_pos(s.fly.t.box, x - cell_w() / 2, y - cell_h() / 2 - LIFT);
 }
 
 static void drag_move(struct ui_ctx *ui, int x, int y)
@@ -427,7 +456,7 @@ static void drag_begin(struct ui_ctx *ui, int from, int x, int y)
     drag.from = from;
     memset(&drag.over, 0, sizeof drag.over);
     ui_slot_name(ui, slot, name, sizeof name);
-    tile_named_place(&s.fly, 0, 0, BW, cell_h());
+    tile_named_place(&s.fly, 0, 0, cell_w(), cell_h());
     tile_named_set(&s.fly, ui_slot_tag(ui, slot), name, drag.menu, on, on ? slot_color(ui, slot) : C_SECOND);
     lv_obj_clear_flag(s.fly.t.box, LV_OBJ_FLAG_HIDDEN);
     drag_move(ui, x, y);
@@ -503,6 +532,9 @@ static void browse(struct ui_ctx *ui)
     int slot = selected_slot(ui);
     if (sel.kind != SEL_CELL)
         return;
+    if (slot < 0 && view.v.packed)          /* the last cell is taken: the blocks after the gap move up to free it */
+        for (; sel.cell < ROUTE_CELLS_V1 - 1 && slot_at(ui, sel.cell + 1) >= 0; sel.cell++)
+            rig_move_cell(ui->rig, slot_at(ui, sel.cell + 1), sel.cell);
     ui->browse_slot = slot;
     ui->browse_cell = slot < 0 ? sel.cell : -1;
     ui->browse_pos = slot < 0 ? ui->rig->preset.count : pos_of(ui, slot);
@@ -511,7 +543,7 @@ static void browse(struct ui_ctx *ui)
 
 static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 {
-    int cell = g->tag, slot = slot_at(ui, cell);
+    int cell = view.v.cell[g->tag], slot = slot_at(ui, cell);
     switch (g->kind) {
     case GESTURE_TAP:
         if (slot < 0) {
@@ -1013,6 +1045,11 @@ static void create_graph(lv_obj_t *root)
         tile_named_create(&s.cells[c], s.graph);
         gesture_bind_drag(s.cells[c].t.box, on_cell, c, MOVE_HOLD_MS);
     }
+    for (int c = 0; c < ROUTE_COLS; c++) {
+        s.info[c] = theme_label(s.cells[c].t.box, &font_label_14, C_SECOND, 0);
+        lv_label_set_long_mode(s.info[c], LV_LABEL_LONG_DOT);
+        lv_obj_add_flag(s.info[c], LV_OBJ_FLAG_HIDDEN);
+    }
     for (int i = 0; i < JOINTS; i++) {
         s.joint_hit[i] = theme_box(s.graph, 0, 0, JOINT_W, CH2 + 8, C_BG);
         lv_obj_set_style_bg_opa(s.joint_hit[i], LV_OPA_TRANSP, 0);
@@ -1184,7 +1221,7 @@ static int end_place(const struct ui_ctx *ui, int row, int out)
 static void refresh_wires(struct ui_ctx *ui)
 {
     const struct route_ends *e = view.e;
-    int rows = view.rows, series = e[1].src == REND_PREV, x_in[ROUTE_ROWS], x_out[ROUTE_ROWS];
+    int rows = view.rows, series = rows > 1 && e[1].src == REND_PREV, x_in[ROUTE_ROWS], x_out[ROUTE_ROWS];
     int pts[10][2], n = 0;
 #define P(x, y) (pts[n][0] = (x), pts[n][1] = (y), n++)
     if (drag.joint == 1 && drag.out)
@@ -1202,7 +1239,7 @@ static void refresh_wires(struct ui_ctx *ui)
         P(X_L, wire_y(1));
         P(x_out[1], wire_y(1));
     } else {
-        P(x_out[0], wire_y(0));
+        P(x_out[rows == 1], wire_y(0));
     }
     wire_set(&s.w[0], (const int (*)[2])pts, n, C_TRACE);
 
@@ -1260,9 +1297,34 @@ static void ghost(struct ui_ctx *ui, struct tile_named *n, uint32_t dash)
     tile_named_ghost(n, ui_slot_tag(ui, moved), name, drag.menu, dash);
 }
 
+/* one row: under a block's name the real gear of an amp or a cab, else the first parameter (its value alone where
+   both do not fit); on two lines under a name on one */
+__attribute__((noinline, minsize)) static void refresh_info(const struct ui_ctx *ui, int k, int slot, int on)
+{
+    const char *gear = gear_of(ui->rig->preset.slot[slot].id);
+    struct rig_param rp;
+    char text[64] = "";
+    int two = s.cells[k].lines != 2;
+    if (gear) {
+        lv_snprintf(text, sizeof text, "%s", gear);
+    } else if (rig_param(ui->rig, slot, 0, &rp) == 0) {
+        lv_snprintf(text, sizeof text, "%s %s", rp.def.name, rp.text);
+        if (text_w(text, &font_label_14) > cell_w() - 9)
+            lv_snprintf(text, sizeof text,
+                        two && text_w(rp.def.name, &font_label_14) <= cell_w() - 9 ? "%s\n%s" : "%.0s%s", rp.def.name,
+                        rp.text);
+    }
+    lv_obj_set_pos(s.info[k], 4, two ? TILE_INFO_Y : TILE_INFO_Y + 16);
+    lv_obj_set_height(s.info[k], two ? 32 : 16);
+    set_cut(s.info[k], &s.info_set[k], text);
+    theme_set_color(s.info[k], on ? C_SECOND : C_QUIET);
+}
+
 static void refresh_cells(struct ui_ctx *ui)
 {
     const struct preset *p = &ui->rig->preset;
+    struct route_view after;
+    const struct route_view *v = &view.v;
     const struct target *o = drag.active ? &drag.over : 0;
     int insert = o && o->kind == T_INSERT, moved = drag.active ? slot_at(ui, drag.from) : -1;
     show(s.gap_bar, o && o->kind == T_FULL);
@@ -1270,21 +1332,34 @@ static void refresh_cells(struct ui_ctx *ui)
         lv_obj_set_pos(s.gap_bar, gap_x(o->gap) - 1, cell_y(o->row * ROUTE_COLS));
         lv_obj_set_height(s.gap_bar, cell_h());
     }
-    if (s.laid != view.rows) {                      /* the rows changed: the cells' places and height */
-        s.laid = (uint8_t)view.rows;
-        for (int c = 0; c < ROUTE_CELLS; c++) {
-            tile_named_place(&s.cells[c], cell_x(c), cell_y(c), BW, cell_h());
-            show(s.cells[c].t.box, c < view.rows * ROUTE_COLS);
+    int laid = view.rows == 1 ? 8 + view.v.n : view.rows;
+    if (s.laid != laid) {                           /* the rows changed: the cells' places and size */
+        s.laid = (uint8_t)laid;
+        for (int k = 0; k < ROUTE_CELLS; k++)
+            tile_named_place(&s.cells[k], cell_x(k), cell_y(k), cell_w(), cell_h());
+        for (int k = 0; k < ROUTE_COLS; k++) {
+            lv_obj_set_width(s.info[k], cell_w() - 9);
+            s.info_set[k] = 0;
         }
     }
-    for (int c = 0; c < view.rows * ROUTE_COLS; c++) {
-        struct tile_named *n = &s.cells[c];
+    if (insert) {
+        route_view(p, &drag.preview, &after);
+        v = &after;
+    }
+    for (int k = 0; k < ROUTE_CELLS; k++) {
+        struct tile_named *n = &s.cells[k];
+        int c = v->cell[k], shown = k < view.rows * ROUTE_COLS && c >= 0 && (drag.active || v->place[c] >= 0);
+        show(n->t.box, shown);
+        if (k < ROUTE_COLS)
+            show(s.info[k], 0);
+        if (!shown)
+            continue;
         int slot = slot_at(ui, c), ring = !drag.active && drag.joint < 0 && sel.kind == SEL_CELL && sel.cell == c;
         if (insert) {                       /* the grid as the drop would leave it */
             slot = -1;
-            for (int k = 0; k < PRESET_SLOTS; k++)
-                if (drag.preview.cell[k] == c && p->slot[k].menu >= 0)
-                    slot = k;
+            for (int i = 0; i < PRESET_SLOTS; i++)
+                if (drag.preview.cell[i] == c && p->slot[i].menu >= 0)
+                    slot = i;
             if (slot == moved) {
                 ghost(ui, n, theme_menu_color(drag.menu));
                 continue;
@@ -1306,6 +1381,10 @@ static void refresh_cells(struct ui_ctx *ui)
         ui_slot_name(ui, slot, name, sizeof name);
         tile_named_set(n, ui_slot_tag(ui, slot), name, p->slot[slot].menu, on,
                        ring ? (on ? slot_color(ui, slot) : C_SECOND) : 0);
+        if (view.rows == 1) {
+            refresh_info(ui, k, slot, on);
+            show(s.info[k], 1);
+        }
     }
 }
 
@@ -1315,15 +1394,12 @@ static void lane_text(const struct ui_ctx *ui, int cell, char *out, unsigned siz
     ui_place_text(ui, cell, out, size);
 }
 
-/* "goes to slot 12", "goes to Path B · 6" */
+/* "goes to Path B · 6" (closed up in series a block goes before, after or between others instead) */
 static void goes_to(const struct ui_ctx *ui, int cell, char *out, unsigned size)
 {
     char lane[32];
     lane_text(ui, cell, lane, sizeof lane);
-    if (lane[0])
-        lv_snprintf(out, size, T(MSG_CHAIN_GOES_TO), lane);
-    else
-        lv_snprintf(out, size, T(MSG_CHAIN_GOES_SLOT), cell + 1);
+    lv_snprintf(out, size, T(MSG_CHAIN_GOES_TO), lane);
 }
 
 /* the bar while something is carried: the name and what letting go does; 1 = over the bin */
@@ -1486,7 +1562,7 @@ static void refresh_bar(struct ui_ctx *ui)
         char place[32];
         lane_text(ui, sel.cell, place, sizeof place);
         if (!place[0])
-            lv_snprintf(place, sizeof place, T(MSG_CHAIN_SLOT_N), sel.cell + 1);
+            lv_snprintf(place, sizeof place, T(MSG_CHAIN_SLOT_N), view.v.place[sel.cell] + 1);
         const char *title = T(MSG_CHAIN_EMPTY_TITLE);
         int tw = text_w(title, &font_body_16);
         title_lay(title, BAR_X + tw);
@@ -1520,7 +1596,8 @@ static void refresh_bar(struct ui_ctx *ui)
             t[i] = end_text(ui, row, out, kinds[i], opt[i], sizeof opt[i]);
         s.seg_form = SF_END;
         int x = page_lay(ui, bar_segs(t, n, 1u << cur, BAR_R) - GAP);
-        lv_snprintf(text, sizeof text, T(out ? MSG_CHAIN_ENDS_IN : MSG_CHAIN_STARTS_FROM), row + 1);
+        lv_snprintf(text, sizeof text, T(out ? MSG_CHAIN_ENDS_IN : MSG_CHAIN_STARTS_FROM),
+                    view.rows == 1 ? 1 : row + 1);
         title_lay(text, x);
         break;
     }
@@ -1637,6 +1714,15 @@ static void sync_selection(struct ui_ctx *ui)
         gone |= sel.kind == joint_sel[j] && !view.jshown[j];
     gone |= sel.kind == SEL_END && !end_shown(sel.cell >> 1, sel.cell & 1);
     gone |= sel.kind == SEL_CELL && route_lane(&p->route, sel.cell) == ROUTE_HIDDEN;
+    if (sel.kind == SEL_CELL && !gone) {            /* its block went: the next place shown, else the one before */
+        int c = sel.cell;
+        while (c < ROUTE_CELLS && view.v.place[c] < 0)
+            c++;
+        if (c == ROUTE_CELLS)
+            for (c = sel.cell; c > 0 && view.v.place[c] < 0; c--)
+                ;
+        sel.cell = c;
+    }
     if (gone) {
         sel.kind = SEL_END;
         sel.cell = 0;

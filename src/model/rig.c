@@ -235,7 +235,9 @@ int rig_init(struct rig *r, int avoid)
 {
     rig_listener keep = r->listener;
     const struct globals *globals = r->globals;
+    int (*boost)(int) = r->boost;
     memset(r, 0, sizeof *r);
+    r->boost = boost;
     r->listener = keep;
     r->globals = globals;
     int err = catalog_open(&r->cat);
@@ -303,6 +305,8 @@ void rig_load(struct rig *r, int index)
     r->held_keys = 0;                       /* a key still down holds nothing of this preset (its release still runs) */
     memset(r->midi_sent, 0, sizeof r->midi_sent);
     r->dirty = 0;                           /* FUN_00021660: cleared without telling */
+    if (r->boost)
+        r->boost(r->preset.boost);          /* a clock that changes suspends the chain: no spillover, rebuild resumes */
     if (rebuild_spill(r))
         notice(r, T(MSG_RIG_NO_MEMORY_CHAIN));
     r->loads++;
@@ -492,6 +496,17 @@ void rig_set_bpm(struct rig *r, int bpm)
     r->preset.bpm = (uint16_t)bpm;
     rig_set_dirty(r, 1);
     chain_set_tempo(&r->chain, rig_tempo(r));
+}
+
+void rig_set_boost(struct rig *r, int on)
+{
+    on = on != 0;
+    if (r->preset.boost == on)
+        return;
+    r->preset.boost = (uint8_t)on;
+    rig_set_dirty(r, 1);
+    if (r->boost && r->boost(on))
+        engine_resume();
 }
 
 /* the bit of `slot` in scene n's blocks */

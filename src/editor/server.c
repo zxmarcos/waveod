@@ -236,7 +236,7 @@ void editor_poll(void)
 
 void editor_capture_poll(void)
 {
-    static uint8_t buf[1024] SDRAM_BSS;
+    static uint8_t buf[1024];
     usb_device_poll();
     for (int k = 0; k < 16; k++) {          /* what came (the MIDI router is not running meanwhile) */
         int n = usb_midi_read(buf, sizeof buf);
