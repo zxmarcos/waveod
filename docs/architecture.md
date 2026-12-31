@@ -122,6 +122,9 @@ Protocol 24 is for editing the sound from the Studio:
   own editor: {slot, the block's id, the rig's loads, n, n bytes}, at most 256 (`editor/wv_status_msgs.c`).
 - Protocol 33: no new message. The firmware shows the editor a block's module carries
   ([blocks.md](blocks.md#a-module-with-its-own-editor)); a lower number plays the module without it.
+- Protocol 34: the presets' CPU boost: setting 52 (`settings.boost`), the edit `EDIT_BOOST` and, at the end of the rig's
+  state, tag 4 {the preset's mark and the pedal's setting, the clock now}.
+- Protocol 35: `0x1F000034` {kind, slot} empties a user IR or a Clone slot ([nam.md](nam.md)).
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
@@ -225,7 +228,8 @@ the factory IRs and presets, never the bootloader, and only while the flash chip
 - **User IRs and Clone captures** (`fw/ir_fs.c`, written for the PC editor): the original's two small file systems,
   same algorithm (`FUN_00025A84` / `FUN_00025D30` write: data to a free block, then the entry in place ('_' then 'Z')
   or a copy of the directory sector marked 0x5AFA with the old one marked 0x5AF8; renames copy the sector; a Clone
-  deletion clears the entry's marker). `tools/check_irfs.py` compares the images with the original's code byte for
+  deletion clears the entry's marker). waveod's own deletion (`irfs_delete`, the model list's and the Studio's) copies
+  the sector with the entry blank instead: docs/nam.md, "33 slots". `tools/check_irfs.py` compares the images with the original's code byte for
   byte. waveod has 33 Clone slots: the original's 10, 14 more in the same directory part that the original keeps
   but never reads, and 9 past the factory IRs (docs/nam.md, "33 slots").
 - **Device** (`board/qme200/flexspi.c`, `flash.c`): FlexSPI IP commands with four LUT sequences (write enable,
@@ -374,6 +378,13 @@ IPG stays core / 4, so it runs above its rated 150 MHz with the overclock; the k
 bus clocks (SEMC, FlexSPI, PERCLK) do not move. The overload guard's cycles-to-ms factor is set inside the switch, with interrupts off, by a callback (`engine_set_core_hz`),
 so the first block on the new clock is already timed right. Cycles per effect do not change with the clock: the
 room grows in proportion (on the pedal, a preset at 1.219 ms of a 1.451 ms block at 720 MHz takes 1.071 ms at 816).
+**The presets' CPU boost** (`settings.boost`, off; bit 0 of the preset's header flags, `struct preset boost`): with the setting
+on and `cpu_clock` 0, the core runs at 696 MHz while a marked preset plays. `rig_load` calls `settings_preset_boost`
+before it builds the chain; when that moves the clock, the chain is suspended first and the change falls into the silence
+(no spillover then: the interrupt waits for the change, over 1 ms, and a tail would click). Measured on the pedal over USB,
+a change while the chain plays loses 0.5 to 3 ms of sound, up or down. The fallbacks below turn `settings.boost` off
+like `cpu_clock`.
+
 Turning the overclock on from 600 MHz asks for the word TURBO on the naming keyboard (`scr_name.c`, `name_turbo`);
 the USB settings command sets it directly. `tools/check_overclock.py` checks the switch, the guard and the
 fallbacks below in the emulator.

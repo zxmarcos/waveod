@@ -174,7 +174,8 @@ the title.
 
 **NAM** (protocol 6): the 33 Clone slots, what each holds (empty, the original's capture, a NAM capture and the rate
 it runs at, loudness, the weights' CRC); a `.nam` goes into a slot after a sheet that names what the slot loses
-(red when it holds something), with the 48 kHz / 44.1 kHz choice for captures trained at 48 kHz.
+(red when it holds something), with the 48 kHz / 44.1 kHz choice for captures trained at 48 kHz. Rename (F2) and Delete
+(protocol 35; it asks first) act on the slot shown.
 
 **Pedal**: which waveod the pedal runs, what its places and store hold, its latency test (protocol 4: a cable from
 an output back into the input, or what the active preset adds), and the firmware update. The update takes the port from the connection. A pedal that runs a waveod with its
@@ -194,7 +195,8 @@ the pedal's flash (`irs.user_slots` parses the small file system as `../src/fw/i
 directory and the used blocks), so the response drawn is what really plays. A `.wav` (PCM or float, any rate; the
 first channel) becomes 1024 samples at 44.1 kHz through a sheet with the new curve over the slot's, how much of the
 file's energy stays, the conversion done and the level (the file's, or the factory cabs'); it goes in with the
-original editor's message (0x14000001, any waveod). Rename with F2. The conversion is Matribox Studio's (`irwav.py`).
+original editor's message (0x14000001, any waveod). Rename with F2; Delete
+(protocol 35) empties the slot after asking. The conversion is Matribox Studio's (`irwav.py`).
 
 **Reamp** (the status bar's button, on every screen): a sound file looped into the pedal's chain, to try tones
 without playing. The page decodes the file (WAV, MP3, FLAC, OGG, M4A: what the window's browser reads) at 44.1 kHz,

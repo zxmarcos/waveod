@@ -153,6 +153,7 @@ Os pedais de expressão, o que está ligado no jack EXP 2, e o que fazem os foot
 | `Cab / IR engine` | `waveod` (como vem de fábrica) ou `Original`: o motor de som dos blocos Cab e IR. O preset é recarregado quando você muda esse ajuste. Veja [o bloco Cab](../../cab.md). |
 | `Bank change` | `Wait` (como vem de fábrica): **BANK −** e **BANK +** abrem a seleção de banco, e o preset que está tocando continua até você escolher um com **A**–**D**. `Instant`: eles carregam na hora o preset com a mesma letra no banco anterior ou no próximo. Veja [A seleção de banco](02-playing-live.md#a-seleção-de-banco). |
 | `Auto cab` | `On` (como vem de fábrica) ou `Off`. Com `On`, escolher um amplificador também põe o gabinete que combina com ele nos blocos `Cabinet` que vêm depois. Veja [O gabinete acompanha o amplificador](04-chain.md#o-gabinete-acompanha-o-amplificador). |
+| `CPU boost per preset` | `Off` (como vem de fábrica) ou `696 MHz`: o clock mais rápido só nos presets que você marcar. Veja [Boost de CPU só em alguns presets](#boost-de-cpu-só-em-alguns-presets). |
 
 ### `Display`
 
@@ -205,6 +206,27 @@ antes:
    o processador a 600 MHz.
 
 Passar de um clock mais rápido para outro, ou voltar para `Off`, não pergunta nada.
+
+#### Boost de CPU só em alguns presets
+
+O `CPU boost per preset` roda o processador a 696 MHz só enquanto toca um preset marcado para isso. Os outros ficam em
+600 MHz. Ele não tem nada a ver com volume: dá mais folga para os efeitos.
+
+1. Ligue o `CPU boost per preset` em Settings › `Presets`. Uma mensagem explica o risco; digite `TURBO`, como acima.
+2. Agora há um botão com um raio ao lado do botão de salvar, na barra superior. No preset pesado, toque nele: ele fica
+   âmbar e mostra a temperatura do processador.
+3. Aperte **SAVE**.
+
+O boost é do preset, então continua ligado em todas as cenas e no modo stomp.
+
+O waveod Studio tem o mesmo botão na barra de preset, também só enquanto o `CPU boost per preset` está ligado.
+
+O clock muda enquanto o preset carrega, com o som suspenso por um instante. O preset anterior não continua soando
+(`Spillover`) nessa troca, e o looper, a bateria ou o som do USB podem dar um estalo. Tocar no botão enquanto você toca
+muda o clock na hora, então o som pode falhar por um instante.
+
+Com o `Faster processor` ligado, todos os presets já tocam naquele clock e o botão não muda nada. O boost segue as
+mesmas proteções abaixo, e elas desligam o `CPU boost per preset`; seus presets continuam marcados.
 
 A pedaleira volta sozinha para 600 MHz, e diz por que numa mensagem numa caixa:
 

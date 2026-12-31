@@ -85,6 +85,7 @@
   "fw.browse.place": "Posizione %d",
   "fw.browse.hint_models": "Tocca un modello per sentirlo al suo posto. Tornando indietro resta l'ultimo scelto.",
   "fw.browse.hint_favs": "Tieni premuto un preferito per rinominarlo, aggiornarlo o eliminarlo",
+  "fw.browse.hint_slots": "Tocca per usarlo, tieni premuto per rinominarlo o eliminarlo",
   "fw.browse.k_category": "Categoria",
   "fw.browse.k_type": "Tipo",
   "fw.browse.k_model": "Modello",

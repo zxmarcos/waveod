@@ -19,7 +19,9 @@
  *                                                  while that is on), u16 the global tempo (0 = off); protocol
  *                                                  24, the scenes: u8 3, u16 blocks on per scene (4, bit = slot),
  *                                                  u8 scene parameters, per one {u8 slot, u8 knob position, f32
- *                                                  value per scene (4)}
+ *                                                  value per scene (4)}; protocol 34: u8 4, u8 the clock boost (1
+ *                                                  the preset's mark, 2 the pedal's setting allows it), u8 the
+ *                                                  clock now (index of settings_cpu_mhz)
  *   0x1F000016 block   {u32 slot, u32 first (protocol 31; 0)}
  *                                               -> {u32 slot, i32 error, u8 parameters, per parameter (library
  *                                                  order) {u8 knob, u8 flags, f32 min, max, step, default, value,
@@ -35,7 +37,8 @@
  *                                                  name after v; protocol 12 EDIT_NAME, the same way;
  *                                                  protocol 16 EDIT_INSERT; protocol 18 the lanes: EDIT_ROW_IN,
  *                                                  EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE, and EDIT_JOINT takes
- *                                                  every enum route_param_id; protocol 24 EDIT_SCENE_FILL)
+ *                                                  every enum route_param_id; protocol 24 EDIT_SCENE_FILL;
+ *                                                  protocol 34 EDIT_BOOST)
  *
  * kind: enum item_kind. Parameter flags: 1 tempo-synced (min..max are the note divisions), 2 a scene parameter,
  * 4 named values (options).
@@ -47,9 +50,17 @@
 #include "model/param_format.h"
 #include "model/rig.h"
 #include "model/route.h"
+#include "model/settings.h"
 #include "platform/sdram.h"
 #include <string.h>
 #include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
+
+/* the gen as told: it moves with the clock and the boost's setting too, so the Studio reads the rig again (Settings,
+   the fallbacks) */
+static uint32_t told(const struct rig *r)
+{
+    return r->gen + ((uint32_t)settings_clock() << 24) + ((uint32_t)srv.settings->boost << 27);
+}
 
 enum item_kind { KIND_LIBRARY, KIND_BUILTIN, KIND_MODULE, KIND_MISSING };     /* 4 was the old routing modules */
 
@@ -91,6 +102,8 @@ enum edit_op {
     EDIT_SCENE_FILL,    /* the active scene's value of parameter b of slot a (a scene parameter) in every scene, or
                            with b = -1 the block on / off in every scene as in the active one; result = 1 changed,
                            0 already alike (rig_scene_fill) */
+    /* protocol 34 */
+    EDIT_BOOST,         /* the preset's clock boost on (a != 0) / off */
 };
 
 /* the text after v ({u8 n, n bytes}) into out, at most max characters */
@@ -165,7 +178,7 @@ static void rig_state(const struct msg *m)
     struct rig *r = srv.rig;
     const struct preset *p = &r->preset;
     at = 0;
-    b32(r->gen);
+    b32(told(r));
     b32(r->loads);
     b16((uint32_t)r->index);
     b8(r->dirty);
@@ -261,6 +274,11 @@ static void rig_state(const struct msg *m)
                 bf32(sp->value[n]);
             buf[n_at]++;
         }
+    }
+    if (fits(3)) {                          /* protocol 34: the preset's boost, the clock now (settings_cpu_mhz) */
+        b8(4);
+        b8(p->boost | (uint32_t)srv.settings->boost << 1);
+        b8((uint8_t)settings_clock());
     }
     reply(m->cmd, buf, at);
 }
@@ -396,6 +414,10 @@ static void edit(const struct msg *m)
         rig_set_volume(r, a);
         res = 0;
         break;
+    case EDIT_BOOST:
+        rig_set_boost(r, a);
+        res = 0;
+        break;
     case EDIT_BPM:
         if (a >= 40 && a <= 300) {
             rig_set_bpm(r, a);
@@ -445,7 +467,7 @@ static void edit(const struct msg *m)
     at = 0;
     b32(op);
     b32((uint32_t)res);
-    b32(r->gen);
+    b32(told(r));
     if (op == EDIT_PARAM && res >= 0)
         param(r, a, b);
     reply(m->cmd, buf, at);

@@ -56,6 +56,7 @@ enum wv_setting {
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
     /* waveod's again, after the system's */
     WS_STOMP_VIEW = 51,                     /* the stomp tab's view (settings.stomp_view) */
+    WS_BOOST,                               /* the clock boost of the presets marked for it (settings.boost) */
     /* the global EQ: WS_EQ + enum eq_param */
     WS_EQ = 64,
     /* each jack's own volume: WS_IO_VOL + enum io_jack (after the EQ's 64..94) */
@@ -63,7 +64,7 @@ enum wv_setting {
 };
 
 _Static_assert(WS_BOOT_ANIM_OFF < WS_CPU_TEMP, "waveod's settings ran into the system's: go on from 52");
-_Static_assert(WS_STOMP_VIEW < WS_EQ, "waveod's settings ran into the global EQ's");
+_Static_assert(WS_BOOST < WS_EQ, "waveod's settings ran into the global EQ's");
 
 #define RO 1                                /* flags: read only (set on the pedal: the calibration) */
 
@@ -110,6 +111,7 @@ static const struct range {
     { WS_CPU_CLOCK, 0, 0, SETTINGS_CPU_CHOICES - 1, 1 },  /* settings_cpu_mhz: 600, 696, 720, 792, 816 MHz */
     { WS_SCENE_VIEW, 0, 0, SETTINGS_SCENE_VIEWS - 1, 1 },  /* the scenes tab: 0 cards, 1 the chain, 2 chain + BANK */
     { WS_STOMP_VIEW, 0, 0, SETTINGS_STOMP_VIEWS - 1, 1 },  /* the stomp tab: 0 cards, 1 + badges, 2 chain */
+    { WS_BOOST, 0, 0, 1, 1 },               /* 1 the presets marked for it play at 696 MHz */
     { WS_TUNER_MONO, 0, 0, 1, 1 },          /* 1 the tuner reads one note only (no strummed view) */
     { WS_MASTER_OUT, 0, 0, SETTINGS_MASTER_OUTS - 1, 1 },  /* enum master_out: L + R, L, R, FX send, L = R */
     { WS_EQ_PROFILE, 0, 0, EQ_PROFILES - 1, 1 },  /* the global EQ profile playing: its EQ is WS_EQ.. */
@@ -195,6 +197,7 @@ static float value_of(int id)
     case WS_CPU_CLOCK: return st->cpu_clock;
     case WS_SCENE_VIEW: return st->scene_view;
     case WS_STOMP_VIEW: return st->stomp_view;
+    case WS_BOOST: return st->boost;
     case WS_TUNER_MONO: return st->tuner_mono;
     case WS_MASTER_OUT: return st->master_out;
     case WS_EQ_PROFILE: return eq_profile_active();
@@ -246,6 +249,7 @@ static int set(int id, float value)
         case WS_SPILL: st->spill = (uint8_t)v; break;
         case WS_LANGUAGE: st->language = (uint8_t)v; break;     /* the UI builds its screens again (ui_tick) */
         case WS_CPU_CLOCK: st->cpu_clock = (uint8_t)v; break;     /* at once (settings_apply below) */
+        case WS_BOOST: st->boost = v != 0; break;                 /* the preset playing follows at once */
         case WS_SCENE_VIEW: st->scene_view = (uint8_t)v; break;   /* the scenes tab builds itself again */
         case WS_STOMP_VIEW: st->stomp_view = (uint8_t)v; break;   /* the stomp tab builds itself again */
         case WS_MASTER_OUT: io_volume_target(st, v); break;       /* the volumes move so that nothing jumps */

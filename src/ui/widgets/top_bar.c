@@ -1,6 +1,9 @@
 #include "ui/widgets/top_bar.h"
 #include "dsp/pitch.h"
+#include "model/settings.h"
+#include "model/sysmon.h"
 #include "platform/audio.h"
+#include "platform/platform.h"
 #include "ui/footswitch.h"
 #include "ui/i18n.h"
 #include "ui/images/icons.h"
@@ -33,8 +36,8 @@
 #define TITLE_NOTE_Y (NOTE_Y - LH_14 - 1)
 #define MODE_X     (PAD + ICON_W + GAP)
 #define SAVE_X     (UI_W - PAD - ICON_W)
+#define BOLT_PAD   ((ICON_W - 14) / 2)                          /* the CPU boost's bolt in its button */
 #define SCENE_W    40
-#define SCENE_X    (SAVE_X - GAP - SCENE_W)                     /* the scene, before SAVE */
 #define METER_GAP  6
 #define METERS_W   (UI_W - 2 * PAD - 4 * METER_GAP)
 #define DSP_W      55                                           /* DSP and MEM as before, IN / PRESET / OUT the rest */
@@ -55,6 +58,7 @@
 #define C_PICKED   C_PICKED_BG      /* the one shown of a row of pills */
 #define MODE_PAD   7                /* a pill with an icon: to the icon, then 4 to its name */
 #define PILL_PAD   10               /* a pill of text */
+#define BPM_X      (PILL_PAD + 6 + 4)   /* after the note: 6 px wide in its 14 */
 #define C_MEM      C_FAINT 
 #define TAB_W      80               /* a footswitch mode shown (CONTROLES): icon and name */
 #define NUM_PAD    12               /* top_bar_numbers: a number's segment, either side of it */
@@ -121,7 +125,10 @@ static struct {
     lv_obj_t *box;
     lv_obj_t *menu_hit, *mode_hit, *mode, *mode_icon, *mode_name;
     lv_obj_t *preset_hit, *preset, *number, *name;
-    lv_obj_t *tempo_hit, *tempo, *bpm, *bpm_unit, *vol, *vol_unit;
+    lv_obj_t *tempo_hit, *tempo, *bpm, *bpm_icon, *vol, *vol_icon;
+    lv_obj_t *boost_hit, *boost, *boost_icon, *boost_temp;  /* the preset's CPU boost (refresh_preset) */
+    int boost_on;                                   /* its temperature is shown */
+    uint32_t temp_seen;                             /* sysmon's seq shown */
     int tempo_lit;
     lv_obj_t *scene_hit, *scene, *scene_text;
     int scene_shown;                                      /* on the main screens' bar: the preset ends before it */
@@ -595,6 +602,15 @@ static void on_save(struct ui_ctx *ui, const struct gesture *g)
 }
 
 /* BPM / VOL: tempo and volume on the chain screen (from the other tabs too); again = back to the block */
+static void on_boost(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind != GESTURE_TAP)
+        return;
+    rig_set_boost(ui->rig, !ui->rig->preset.boost);
+    ui_toast(T(ui->rig->preset.boost ? MSG_PRESET_BOOST_ON : MSG_PRESET_BOOST_OFF));
+    ui_changed();
+}
+
 static void on_tempo(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
@@ -778,16 +794,20 @@ void top_bar_init(void)
     theme_one_line(s.name, LV_SIZE_CONTENT);        /* refresh_preset: its own width, or the room there is */
     s.tempo = button(SAVE_X - GAP - 100, 100, &s.tempo_hit, on_tempo, 0);
     s.bpm = theme_label(s.tempo, &font_label_14, C_PRIMARY, 0);
-    s.bpm_unit = theme_label(s.tempo, &font_label_14, C_SECOND, 0);
-    lv_label_set_text_static(s.bpm_unit, "BPM");
-    s.vol_unit = theme_label(s.tempo, &font_label_14, C_SECOND, 0);
-    lv_label_set_text_static(s.vol_unit, "Vol");
+    lv_obj_align(s.bpm, LV_ALIGN_LEFT_MID, BPM_X, 0);
     s.vol = theme_label(s.tempo, &font_label_14, C_PRIMARY, 0);
-    lv_obj_t *const part[4] = { s.bpm, s.bpm_unit, s.vol_unit, s.vol };
-    for (int i = 0; i < 4; i++)
-        lv_obj_align(part[i], LV_ALIGN_LEFT_MID, 0, 0);     /* refresh_preset: their x */
+    s.bpm_icon = theme_icon(s.tempo, &icon_note, C_SECOND);
+    lv_obj_align(s.bpm_icon, LV_ALIGN_LEFT_MID, PILL_PAD, 0);
+    s.vol_icon = theme_icon(s.tempo, icons_15[ICON_VOL], C_SECOND);
+    lv_obj_align(s.vol_icon, LV_ALIGN_LEFT_MID, 0, 0);          /* their x: refresh_preset */
+    lv_obj_align(s.vol, LV_ALIGN_LEFT_MID, 0, 0);
     lv_obj_align(s.name, LV_ALIGN_LEFT_MID, 0, 0);
-    s.scene = button(SCENE_X, SCENE_W, &s.scene_hit, on_scene, 0);
+    s.boost = button(SAVE_X, ICON_W, &s.boost_hit, on_boost, 0);
+    s.boost_icon = theme_icon(s.boost, &icon_bolt, C_SECOND);
+    lv_obj_align(s.boost_icon, LV_ALIGN_LEFT_MID, BOLT_PAD, 0);
+    s.boost_temp = theme_label(s.boost, &font_label_14, C_ACCENT, 0);
+    lv_obj_align(s.boost_temp, LV_ALIGN_LEFT_MID, BOLT_PAD + 14 + 3, 0);
+    s.scene = button(SAVE_X, SCENE_W, &s.scene_hit, on_scene, 0);
     s.scene_text = theme_label(s.scene, &font_body_16, C_SECOND, 0);
     lv_obj_center(s.scene_text);
     s.save = button(SAVE_X, ICON_W, &s.save_hit, on_save, 0);
@@ -874,7 +894,9 @@ static int text_w(const char *text, const lv_font_t *font)
     return lv_text_get_width(text, (uint32_t)strlen(text), font, 0);
 }
 
-static void refresh_preset(void)
+static void scene_place(int x);
+
+__attribute__((minsize)) static void refresh_preset(void)
 {
     const struct ui_ctx *ui = ui_context();
     const struct rig *r = ui->rig;
@@ -893,18 +915,40 @@ static void refresh_preset(void)
     theme_set_text(s.mode_name, mode);
     int mw = MODE_PAD + 20 + 4 + text_w(mode, &font_label_14) + PILL_PAD;     /* the mode: as wide as its name */
     place(s.mode_hit, s.mode, MODE_X, mw);
-    /* BPM / Vol: "120 BPM  Vol 40" before the scene or SAVE, amber while the chain screen shows them */
-    lv_obj_t *const part[4] = { s.bpm, s.bpm_unit, s.vol_unit, s.vol };
-    const char *const word[4] = { bpm, "BPM", "Vol", vol };
-    static const uint8_t gap[4] = { PILL_PAD, 3, 8, 3 };
-    int tw = 0;
-    for (int i = 0; i < 4; i++) {
-        tw += gap[i];
-        lv_obj_set_x(part[i], tw);
-        tw += text_w(word[i], &font_label_14);
+    /* the tempo and the volume, a note and a speaker before their numbers, before the scene or SAVE; amber while the
+       chain screen shows them */
+    int vx = BPM_X + text_w(bpm, &font_label_14) + 8;
+    lv_obj_set_x(s.vol_icon, vx);
+    lv_obj_set_x(s.vol, vx + 15 + 3);
+    int tw = vx + 15 + 3 + text_w(vol, &font_label_14) + PILL_PAD;
+    /* the CPU boost, before SAVE while its setting is on: a bolt, amber with the die's temperature while the preset
+       has it; a tap turns it on / off */
+    int right = SAVE_X;
+    s.boost_on = ui->settings->boost && r->preset.boost;
+    show(s.boost_hit, ui->settings->boost);
+    show(s.boost_temp, s.boost_on);
+    if (ui->settings->boost) {
+        int w = ICON_W;
+        if (s.boost_on) {
+            char deg[16];
+            s.temp_seen = sysmon_get()->seq;
+            if (sysmon_get()->temp == PLAT_TEMP_NONE)
+                deg[0] = 0;
+            else
+                lv_snprintf(deg, sizeof deg, "%d°", (sysmon_get()->temp + 5) / 10);
+            theme_set_text(s.boost_temp, deg);
+            w = deg[0] ? BOLT_PAD + 14 + 3 + text_w(deg, &font_label_14) + BOLT_PAD : w;
+        }
+        right -= GAP + w;
+        place(s.boost_hit, s.boost, right, w);
+        theme_set_icon(s.boost_icon, &icon_bolt, s.boost_on ? C_ACCENT : C_SECOND);
+        theme_set_bg(s.boost, s.boost_on ? C_ACCENT_BG : C_SURFACE);
     }
-    tw += PILL_PAD;
-    int tx = (s.scene_shown ? SCENE_X : SAVE_X) - GAP - tw;
+    if (s.scene_shown) {
+        right -= GAP + SCENE_W;
+        scene_place(right);
+    }
+    int tx = right - GAP - tw;
     place(s.tempo_hit, s.tempo, tx, tw);
     theme_set_bg(s.tempo, s.tempo_lit ? C_ACCENT_BG : C_SURFACE);
     theme_set_color(s.bpm, s.tempo_lit ? C_ACCENT : C_PRIMARY);
@@ -1014,9 +1058,7 @@ void top_bar_tabs(enum screen_id active)
     /* the scene: always on the chain tab (where scenes are edited), on the others while they are in play; not on
        CENAS, which is the scenes */
     s.scene_shown = active == SCR_CHAIN || (active != SCR_SCENE && rig_scene_editing(ui_context()->rig));
-    if (s.scene_shown)
-        scene_place(SCENE_X);
-    else
+    if (!s.scene_shown)                             /* shown: refresh_preset places it */
         show(s.scene_hit, 0);
     /* the footswitch mode: its icon, and its name in refresh_preset (the language may have changed) */
     theme_set_icon(s.mode_icon, mode_icon(footswitch_mode(ui_context())), C_ACCENT);
@@ -1052,6 +1094,8 @@ void top_bar_sub_note_col(const char *title, const char *note, uint32_t col)
     show(s.preset_hit, 0);
     show(s.tempo_hit, 0);
     show(s.save_hit, 0);
+    s.boost_on = 0;
+    show(s.boost_hit, 0);
     s.claiming = 1;                                 /* the scene, the view button, the modes: top_bar_commit */
     s.claimed = 0;
     s.right = UI_W - PAD;
@@ -1233,6 +1277,8 @@ static void bar_set(lv_obj_t *fill, int full, int p, uint32_t base)
 
 void top_bar_meters(float in, float preset, float out, float block_ms, int mem_percent)
 {
+    if (s.boost_on && sysmon_get()->seq != s.temp_seen)
+        refresh_preset();                           /* the temperature moved */
     float v[LEVELS] = { top_bar_meter_pos(in), top_bar_meter_pos(preset), top_bar_meter_pos(out) };
     for (int m = 0; m < LEVELS; m++) {
         float fall = s.level[m] * FALL;

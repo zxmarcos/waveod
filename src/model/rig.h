@@ -49,6 +49,7 @@ struct rig {
     rig_listener listener;
     const struct globals *globals;  /* the pedal's settings the rig follows (auto cab: rig_replace), 0 = none; set by
                                        the application, kept by rig_init */
+    int (*boost)(int on);           /* the clock follows the preset's boost (settings_preset_boost), 0 = none; as globals */
     uint8_t quiet;                 /* events held back (expression pedal moves) */
     uint8_t performing;             /* parameter moves that are not edits (expression pedal, while held links): scenes
                                        keep theirs */
@@ -134,6 +135,7 @@ int rig_param_set(struct rig *r, int slot, int k, float value);
 void rig_set_global_tempo(struct rig *r, uint16_t bpm);    /* 40..300, 0 = off */
 uint16_t rig_tempo(const struct rig *r);
 void rig_set_bpm(struct rig *r, int bpm);                  /* the preset's, 40..300 */
+void rig_set_boost(struct rig *r, int on);                 /* the preset's clock boost (struct preset boost) */
 
 /* A block on / off (no change: nothing told). */
 void rig_set_on(struct rig *r, int slot, int on);

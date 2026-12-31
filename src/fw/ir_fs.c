@@ -5,6 +5,7 @@
 #include "fw/ir_store.h"
 #include "fw/wv_store.h"
 #include "platform/flash.h"
+#include "platform/sdram.h"
 #include <string.h>
 
 #define MAGIC_ACTIVE    0x5AFAu
@@ -450,4 +451,30 @@ int irfs_delete_clone(int slot)
         return 0;
     e[0] = 0;
     return flash_program(entry_at(f, cur, (unsigned)slot % f->per), e, f->esize) ? -1 : 0;
+}
+
+SDRAM_FUNC __attribute__((minsize)) int irfs_delete(enum irfs_kind kind, int slot)
+{
+    generation++;
+    if (ext_slot(kind, slot) >= 0)
+        return ext_delete(ext_slot(kind, slot));
+    struct fs *f = fs_of(kind);
+    if (!formatted(f))
+        return slot >= 0 && slot < (kind == IRFS_CLONE ? IR_CLONE_FS_SLOTS : IR_USER_COUNT) ? 0 : -1;
+    if (!slot_ok(f, slot))
+        return -1;
+    unsigned part = (unsigned)slot / f->per, idx = (unsigned)slot % f->per, cur = f->current[part], blk = 0;
+    if (cur == 0xff)
+        return 0;
+    uint8_t e[ENTRY_MAX];
+    read_bytes(entry_at(f, cur, idx), e, f->esize);
+    if (e[0] == 0xff)
+        return 0;
+    int used = e[0] == 'Z';                 /* else deleted by the original: its block may be another's by now */
+    memset(e, 0xff, sizeof e);
+    if (rewrite_part(f, part, cur, idx, e, 1, &blk))
+        return -1;
+    if (used)
+        mark(f, blk, 1);
+    return 0;
 }

@@ -65,6 +65,7 @@ void app_init(void)
     drums_init(plat_drum_pack());
     input_init();
     rig.globals = &globals;                 /* the auto cab (read when an amp is chosen; loaded below) */
+    rig.boost = settings_preset_boost;
     int boot = rig_init(&rig, recovery_avoid());
     int started_safe = boot == 1;
     settings_load(&settings, &rig.src);

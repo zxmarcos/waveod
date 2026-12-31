@@ -120,6 +120,9 @@
  *                                                                     in the original's store); the active preset
  *                                                                     is loaded again, empty, its unsaved edits
  *                                                                     gone (protocol 22)
+ *   0x1F000034 slot delete {u32 kind (0 user IR, 1 Clone), u32 slot} -> {u32 slot, i32 error}; the slot is empty
+ *                                                                     from then on, the chain built again
+ *                                                                     (protocol 35)
  *   0x1F00002A live   {u32 index, u32 n, data}                 -> {u32 index, i32 error}; data in waveod's format
  *                                                                     holding a control table (and modulators;
  *                                                                     those left out are off) that replaces the
@@ -165,7 +168,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 33                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 35                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -195,7 +198,10 @@
                                                per block (modules of ABI 2, sdk/wvfx.h; the bench's long form,
                                                describe and block in parts), 32: what a block shows of itself
                                                as it runs (0x1F00002F, wv_status_msgs.c), 33: nothing new to send:
-                                               an effect's module may carry its editor (sdk/wvui_image.h) */
+                                               an effect's module may carry its editor (sdk/wvui_image.h),
+                                               34: the presets' clock boost (setting 52, EDIT_BOOST, the
+                                               rig's tag 4), 35: a user IR or Clone slot emptied
+                                               (0x1F000034) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN, WV_CLONE_LONG };
@@ -757,6 +763,19 @@ static void erase(const struct msg *m)
     answer(m->cmd, 2, index, 0, err);
 }
 
+__attribute__((noinline, minsize)) static void slot_delete(const struct msg *m)
+{
+    uint32_t kind = msg_word(m, 2), slot = msg_word(m, 3);
+    int err = -10;
+    if (kind <= 1 && slot < (kind ? IR_CLONE_SLOTS : IR_USER_COUNT)) {
+        int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */
+        err = irfs_delete(kind ? IRFS_CLONE : IRFS_USER, (int)slot) ? -11 : 0;
+        engine_flash_end(flash);
+        rig_rebuild(srv.rig);
+    }
+    answer(m->cmd, 2, slot, 0, err);
+}
+
 /* the Studio's controls editor on the preset that plays: its links and modulators heard as they are edited */
 static void live(const struct msg *m)
 {
@@ -829,6 +848,7 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_COPY: move_or_copy(m, 0); break;
     case CMD_WV_ERASE: erase(m); break;
     case CMD_WV_LIVE: live(m); break;
+    case CMD_WV_SLOT_DELETE: slot_delete(m); break;
     case CMD_WV_DESCRIBE: describe(m); break;
     case CMD_WV_GLOBAL: global_get(m); break;
     case CMD_WV_GLOBAL_PUT: global_put(m); break;

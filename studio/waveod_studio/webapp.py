@@ -1496,6 +1496,23 @@ class Api:
         sample_rate?, loudness?, crc?)]"""
         return [dict(s, kind_text=P.CLONE_KINDS.get(s['kind'], '?')) for s in self._call(lambda p: p.clones())]
 
+    def rename_clone(self, slot, name):
+        """a slot under a new name; the slots afterwards"""
+        n = str(name).strip()[:NAM.NAME_MAX]
+        if not n:
+            raise RuntimeError(tr('py.name_empty'))
+
+        def go(p):
+            p.rename_clone(int(slot), n)
+            time.sleep(0.15)                        # no answer: the slots again once it is stored
+        self._call(go)
+        return self.clones()
+
+    def delete_clone(self, slot):
+        """a slot emptied (protocol 35); the slots afterwards"""
+        self._call(lambda p: p.delete_clone(int(slot)))
+        return self.clones()
+
     def pick_nam(self):
         """a .nam or a Clone capture file the user picks, checked: what nam_preview / capture_preview gives, or None
         when cancelled"""
@@ -1787,6 +1804,11 @@ class Api:
             time.sleep(0.15)                        # no answer: the names again once it is stored
             return p.ir_names()
         return self._call(go)
+
+    def delete_ir(self, slot):
+        """a slot emptied (protocol 35); the slots afterwards"""
+        self._call(lambda p: p.delete_ir(int(slot)))
+        return self.irs()
 
     # ------------------------------------------------------------------ TONE3000's catalog (tone3000.py): a capture or
     # an IR picked there for the NAM / IRs screens. Not calls to the pedal: never queued behind one, and the page polls

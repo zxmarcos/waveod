@@ -94,6 +94,8 @@
   "fw.ui.global_save_failed": "Controles globales: error al guardar",
   "fw.ui.overload_head": "Demasiado para el procesador",
   "fw.ui.overload_body": "Se apagaron todos los bloques para que el sonido no se corte. Vuelve a encender bloques o elige efectos más ligeros.",
+  "fw.ui.overload_boost": "O toca el rayo de arriba: el procesador se acelera.",
+  "fw.ui.overload_boost_off": "O permite un procesador más rápido: Ajustes » Presets » Boost de CPU por preset.",
   "fw.update.title": "ACTUALIZACIÓN DEL FIRMWARE",
   "fw.update.receiving": "RECIBIENDO",
   "fw.update.writing": "GRABANDO",

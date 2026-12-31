@@ -513,14 +513,25 @@ void ui_name_key(int key, int alt)
     ui_go(SCR_NAME);
 }
 
-void ui_name_clone(int slot)
+static void name_slot(int slot, int ir)
 {
     ctx.name_scene = -1;
     ctx.name_key = -1;
     ctx.name_fav_slot = ctx.name_fav = -1;
     ctx.name_eq = -1;
     ctx.name_clone = slot;
+    ctx.name_ir = ir;
     ui_go(SCR_NAME);
+}
+
+void ui_name_clone(int slot)
+{
+    name_slot(slot, 0);
+}
+
+void ui_name_ir(int slot)
+{
+    name_slot(slot, 1);
 }
 
 void ui_name_eq(int profile)
@@ -533,7 +544,7 @@ void ui_name_eq(int profile)
     ui_go(SCR_NAME);
 }
 
-void ui_name_turbo(int choice)
+void ui_name_turbo(int choice, int boost)
 {
     ctx.name_scene = -1;
     ctx.name_key = -1;
@@ -541,6 +552,7 @@ void ui_name_turbo(int choice)
     ctx.name_eq = -1;
     ctx.name_clone = -1;
     ctx.name_turbo = choice;
+    ctx.name_boost = boost;
     ui_go(SCR_NAME);
 }
 
@@ -1039,7 +1051,10 @@ SDRAM_FUNC void ui_tick(void)                               /* main loop: SDRAM 
         rig_overload_bypass(ctx.rig);
         ui_changed();
         ui_wake();                              /* a dark screen (SCREEN TIMEOUT) would hide why the sound went dry */
-        alert_show(ALERT_NOTE, T(MSG_UI_OVERLOAD_HEAD), T(MSG_UI_OVERLOAD_BODY));
+        char text[400];                         /* at 600 MHz: and where the preset's CPU boost is */
+        lv_snprintf(text, sizeof text, "%s%s%s", T(MSG_UI_OVERLOAD_BODY), settings_clock() ? "" : " ",
+                    settings_clock() ? "" : T(ctx.settings->boost ? MSG_UI_OVERLOAD_BOOST : MSG_UI_OVERLOAD_BOOST_OFF));
+        alert_show(ALERT_NOTE, T(MSG_UI_OVERLOAD_HEAD), text);
     }
     static uint32_t runaway_at;
     if (engine_runaway() && (!runaway_at || time_ms() - runaway_at > 2000)) {   /* a block of the preset ran away: from its

@@ -35,6 +35,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   others. It is listed with the reason and can be removed, and stays as it is when other modules are installed or
   removed.
 
+- NAM captures and IRs can be renamed and deleted (#71). On the pedal, hold one in the model list (`Clone` or `IR`), or
+  hold the **MENU knob** on it, for `Rename` and `Delete`. In waveod Studio, the NAM screen has Rename and Delete, and the
+  IRs screen Delete. The slot is free for another; in the presets that use it, that block is silent until it is written again.
+  Deleting from the Studio needs this firmware.
+
 - Settings has a new layout: the groups in a column at the left and the selected one's settings in a list beside it,
   one per row with its name and value in full, in place of large group cards on two pages with three settings at a
   time. Nothing has to be pushed to see the rest: the **MENU knob** walks through every setting, on into the next
@@ -91,6 +96,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - waveod Studio: a firmware write started while the Studio was still looking for the pedal waits for that search to
   free the MIDI port, instead of failing because the port is in use.
+
+- CPU boost per preset: the processor at 696 MHz only on the presets you mark, for the ones that are too much for it at
+  600 MHz. It is off as the pedal comes: turn it on in Settings › `Presets` (it runs the chip past its rating, and says
+  so), then tap the bolt beside the save button, or use waveod Studio. The button shows the temperature while it
+  runs. See [CPU boost for some presets only](docs/manual/12-global.md#cpu-boost-for-some-presets-only).
+
+- The top bar shows a note and a speaker before the tempo and the volume, in place of `BPM` and `Vol`: more of the
+  preset's name fits. waveod Studio's preset bar shows the same icons.
 
 - USB: the pedal connects to computers where it was not recognised (Linux: `Cannot enable. Maybe the USB cable is
   bad?`), although the original firmware and the update mode worked on the same port. The start-up now turns the USB

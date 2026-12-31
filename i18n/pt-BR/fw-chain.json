@@ -85,6 +85,7 @@
   "fw.browse.place": "Posição %d",
   "fw.browse.hint_models": "Toque um modelo para ouvi-lo no lugar. Ao voltar fica o último escolhido.",
   "fw.browse.hint_favs": "Segure um favorito para renomear, atualizar ou apagar",
+  "fw.browse.hint_slots": "Toque para usar, segure para renomear ou apagar",
   "fw.browse.k_category": "Categoria",
   "fw.browse.k_type": "Tipo",
   "fw.browse.k_model": "Modelo",

@@ -22,8 +22,13 @@
  * model; hold (or MENU held) = its actions in the dock's place: Rename, Update (with this block), Make default /
  * Not default, Delete (tap twice). A model with a default favorite has the star at its row's end: choosing it starts
  * from that favorite.
+ *
+ * A user IR or a Clone slot that holds something: hold (or MENU held) = Rename and Delete (tap twice), in the same
+ * place. The slot is empty from then on; the presets that use it keep it, that block silent until it is written again.
  */
+#include "engine/audio_engine.h"
 #include "engine/blocks.h"
+#include "fw/ir_fs.h"
 #include "model/favorites.h"
 #include "ui/i18n.h"
 #include "ui/images/icons.h"
@@ -68,6 +73,7 @@
 #define ACTIONS    4
 
 enum { ACT_RENAME, ACT_UPDATE, ACT_DEFAULT, ACT_DELETE };
+enum { SLOT_RENAME, SLOT_DELETE, SLOT_ACTIONS };
 enum { COL_CAT, COL_GRP, COL_MOD, COLS };
 
 /* the favorites as listed (the browsed block's category first), read again when they change */
@@ -126,6 +132,8 @@ static struct {
     int keep_fav;                           /* back from naming one: show them again */
     int fav_cur, fav_top;                   /* cursor and first row (the save row counts) */
     int act, act_sel, act_delete;           /* favorite whose actions are shown (-1 none), the action, Delete asked */
+    int slot_act;                           /* the user IR or Clone slot whose actions are shown, -1 none */
+    int keep_slot;                          /* back from naming one: the list stays on it */
     int applied;                            /* the favorite last put into the block */
     int menu_down;                          /* MENU pressed, not held yet: it acts on release */
     int wide;                               /* the model column takes the type column's place */
@@ -213,7 +221,7 @@ static void fav_load(struct ui_ctx *ui);
 static void set_menu(struct ui_ctx *ui, int i)
 {
     i = i < 0 ? 0 : i > s.nmenus ? s.nmenus : i;
-    s.act = -1;
+    s.act = s.slot_act = -1;
     if (i == 0) {
         if (!s.fav) {
             s.fav = 1;
@@ -243,6 +251,7 @@ static void set_group(struct ui_ctx *ui, int g)
 {
     g = g < 0 ? 0 : g >= s.ngroups ? s.ngroups - 1 : g;
     s.group = g;
+    s.slot_act = -1;
     /* the cursor goes to the type's first model */
     int n = catalog_count(&ui->rig->cat, ui->browse_menu);
     for (int k = 0; k < n; k++) {
@@ -263,6 +272,10 @@ static void set_index(struct ui_ctx *ui, int i)
     int n = catalog_count(&ui->rig->cat, ui->browse_menu);
     i = i >= n ? n - 1 : i;
     i = i < 0 ? 0 : i;
+    if (s.slot_act >= 0) {
+        s.slot_act = -1;
+        ui->rev++;
+    }
     if (i != ui->browse_index) {
         ui->browse_index = i;
         ui->rev++;
@@ -477,6 +490,63 @@ static void act_run(struct ui_ctx *ui, int a)
     ui_changed();
 }
 
+/* ---------------------------------------------------------------- a user IR's or a Clone slot's actions */
+
+static int slot_menu(const struct ui_ctx *ui)
+{
+    return !s.fav && (ui->browse_menu == MENU_IR || ui->browse_menu == MENU_CLONE);
+}
+
+__attribute__((noinline, minsize)) static void slot_open(struct ui_ctx *ui, int slot)
+{
+    char name[IR_FS_NAME_LEN + 1];
+    if (!slot_menu(ui) || ir_fs_name(ui->browse_menu == MENU_CLONE, slot, name) != 0)
+        return;                             /* nothing stored there */
+    set_index(ui, slot);
+    s.slot_act = slot;
+    s.act_sel = SLOT_RENAME;
+    s.act_delete = 0;
+    ui->rev++;
+}
+
+static void slot_close(struct ui_ctx *ui)
+{
+    s.slot_act = -1;
+    s.act_delete = 0;
+    ui->rev++;
+}
+
+__attribute__((noinline, minsize)) static void slot_run(struct ui_ctx *ui, int a)
+{
+    int slot = s.slot_act, clone = ui->browse_menu == MENU_CLONE;
+    if (a == SLOT_RENAME) {
+        slot_close(ui);
+        s.keep_slot = 1;
+        if (clone)
+            ui_name_clone(slot);
+        else
+            ui_name_ir(slot);
+        return;
+    }
+    if (a != SLOT_DELETE)
+        return;
+    if (!s.act_delete) {
+        s.act_delete = 1;                   /* asked: a second tap deletes */
+        ui->rev++;
+        return;
+    }
+    struct catalog_item item;
+    catalog_item(&ui->rig->cat, ui->browse_menu, slot, &item);
+    int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */
+    int err = irfs_delete(clone ? IRFS_CLONE : IRFS_USER, slot);
+    engine_flash_end(flash);
+    rig_rebuild(ui->rig);
+    say(err ? MSG_FAV_SAVE_FAILED : MSG_FAV_DELETED, item.name);
+    s.mod_key = -1;
+    slot_close(ui);
+    ui_changed();
+}
+
 /* into the chain at once; a new block is placed the first time and replaced from then on */
 static void load(struct ui_ctx *ui)
 {
@@ -542,6 +612,12 @@ static void on_models(struct ui_ctx *ui, const struct gesture *g)
         }
         return;
     }
+    if (g->kind == GESTURE_LONG) {
+        int k = s.mod_top + list_col_row_at(&s.col[COL_MOD].list, g->y);
+        if (k >= 0 && k < s.nmodels)
+            slot_open(ui, s.models[k]);
+        return;
+    }
     int i = list_col_touch(&s.col[COL_MOD].list, g, &s.mod_top, s.nmodels);
     if (i >= 0) {
         set_index(ui, s.models[i]);
@@ -555,7 +631,10 @@ static void on_act(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind == GESTURE_TAP) {
         s.act_sel = g->tag;
-        act_run(ui, g->tag);
+        if (s.slot_act >= 0)
+            slot_run(ui, g->tag);
+        else
+            act_run(ui, g->tag);
     }
 }
 
@@ -665,7 +744,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     for (int i = 0; i < DOCK_CELLS; i++)
         gesture_bind(s.dock.cell[i].box, on_param, i);
 
-    /* a favorite's actions, in the dock's place */
+    /* a favorite's or a slot's actions, in the dock's place */
     for (int i = 0; i < ACTIONS; i++) {
         lv_obj_t *b = theme_box(root, UI_GUTTER + i * (ACT_W + UI_GAP), ACT_Y, ACT_W, ACT_H, C_SURFACE);
         lv_obj_set_style_radius(b, R_ROUND, 0);
@@ -684,8 +763,12 @@ static void enter(struct ui_ctx *ui)
     s.nmenus = ui_menus(ui, s.menus);
     s.fav = s.keep_fav;                     /* back from naming a favorite: the favorites again */
     s.keep_fav = 0;
-    s.act = -1;
-    if (!s.fav) {
+    int keep_slot = s.keep_slot;            /* back from naming a slot: the list as it was */
+    s.keep_slot = 0;
+    s.act = s.slot_act = -1;
+    s.menu_down = 0;
+    s.mod_key = -1;
+    if (!s.fav && !keep_slot) {
         s.applied = -1;
         s.adding = ui->browse_slot < 0;
     }
@@ -693,7 +776,9 @@ static void enter(struct ui_ctx *ui)
     if (s.fav && s.fav_cur >= fav_total(ui))
         s.fav_cur = fav_total(ui) - 1;
     int slot = loaded_slot(ui);
-    if (slot >= 0) {
+    if (keep_slot) {
+        /* browse_menu and browse_index stay */
+    } else if (slot >= 0) {
         ui->browse_menu = ui->rig->preset.slot[slot].menu;
         ui->browse_index = ui->rig->preset.slot[slot].index;
         if (ui->browse_index < 0)                   /* an effect of waveod's not installed */
@@ -929,7 +1014,7 @@ static void refresh_models(struct ui_ctx *ui)
         if (!has)
             continue;
         int on = loaded_here(ui, ui->browse_menu, s.models[j]), cursor = s.models[j] == ui->browse_index;
-        list_col_paint(&c->list, i, on ? dim : 0, cursor);
+        list_col_paint(&c->list, i, on ? dim : s.models[j] == s.slot_act ? C_RAISED : 0, cursor);
         /* from the right: a NAM capture's rate (with the resampler's icon at 48 kHz), the default's star */
         int right = w - TEXT_PAD + RING;
         enum clone_kind kind = ui->browse_menu == MENU_CLONE ? catalog_clone_kind(&ui->rig->cat, s.models[j])
@@ -960,32 +1045,36 @@ static void refresh_models(struct ui_ctx *ui)
     list_col_thumb(&c->list, s.mod_top, s.nmodels);
 }
 
-/* a favorite's actions in the dock's place; returns 1 when they show */
+__attribute__((noinline, minsize)) static void action(int i, uint16_t text, int on, int delete)
+{
+    uint32_t bg = delete && s.act_delete ? C_CLIP : C_SURFACE;
+    theme_set_bg(s.acts[i], bg);
+    theme_set_border(s.acts[i], i == s.act_sel ? C_PRIMARY : bg);
+    theme_set_text(s.act_text[i], T(text));
+    theme_set_color(s.act_text[i], !on ? C_QUIET : !delete ? C_PRIMARY : s.act_delete ? C_BG : C_CLIP);
+}
+
+/* a favorite's or a slot's actions in the dock's place; returns 1 when they show */
 static int refresh_actions(struct ui_ctx *ui)
 {
-    int shown = s.fav && s.act >= 0;
+    int favs = s.fav && s.act >= 0, slots = !s.fav && s.slot_act >= 0;
+    uint16_t del = s.act_delete ? MSG_BROWSE_FAV_DELETE_SURE : MSG_BROWSE_FAV_DELETE;
     for (int i = 0; i < ACTIONS; i++) {
-        show(s.acts[i], shown);
-        if (!shown)
+        show(s.acts[i], favs || (slots && i < SLOT_ACTIONS));
+        if (slots && i < SLOT_ACTIONS)
+            action(i, i == SLOT_DELETE ? del : MSG_BROWSE_FAV_RENAME, 1, i == SLOT_DELETE);
+        if (!favs)
             continue;
         int k = fav_row_of(ui, s.act), on = 1;
         const struct fav_row *row = k >= 0 ? fav_at(ui, k) : 0;
         uint16_t text = i == ACT_RENAME ? MSG_BROWSE_FAV_RENAME : i == ACT_UPDATE ? MSG_BROWSE_FAV_UPDATE
-                        : i == ACT_DELETE ? (s.act_delete ? MSG_BROWSE_FAV_DELETE_SURE : MSG_BROWSE_FAV_DELETE)
+                        : i == ACT_DELETE ? del
                         : row && (row->flags & FAV_DEFAULT) ? MSG_BROWSE_FAV_NOT_DEFAULT : MSG_BROWSE_FAV_DEFAULT;
-        uint32_t ink = C_PRIMARY, bg = C_SURFACE;
         if (i == ACT_UPDATE && fav_block(ui) < 0)
             on = 0;                         /* no block to take the values from */
-        if (i == ACT_DELETE) {
-            ink = s.act_delete ? C_BG : C_CLIP;
-            bg = s.act_delete ? C_CLIP : C_SURFACE;
-        }
-        theme_set_bg(s.acts[i], bg);
-        theme_set_border(s.acts[i], i == s.act_sel ? C_PRIMARY : bg);
-        theme_set_text(s.act_text[i], T(text));
-        theme_set_color(s.act_text[i], on ? ink : C_QUIET);
+        action(i, text, on, i == ACT_DELETE);
     }
-    return shown;
+    return favs || slots;
 }
 
 static void hint_set(const char *text)
@@ -1012,8 +1101,10 @@ static void refresh_foot(struct ui_ctx *ui)
     lv_obj_set_width(s.hint, right - UI_GUTTER - 2);
     if (acting)
         return;
-    hint_set(s.fav && !fv.n ? "" : T(s.fav ? MSG_BROWSE_HINT_FAVS : slot < 0 ? MSG_BROWSE_TAP_HINT
-                                                                             : MSG_BROWSE_HINT_MODELS));
+    char held[IR_FS_NAME_LEN + 1];
+    int holds = slot_menu(ui) && ir_fs_name(ui->browse_menu == MENU_CLONE, ui->browse_index, held) == 0;
+    hint_set(s.fav && !fv.n ? "" : T(s.fav ? MSG_BROWSE_HINT_FAVS : holds ? MSG_BROWSE_HINT_SLOTS
+                                     : slot < 0 ? MSG_BROWSE_TAP_HINT : MSG_BROWSE_HINT_MODELS));
     if (slot < 0) {                         /* the knobs walk category / type / model */
         uint32_t c = s.fav ? C_ACCENT : theme_menu_color(ui->browse_menu);
         const char *cat = s.fav ? T(MSG_BROWSE_FAVORITES) : ui_menu_name(ui->browse_menu), *grp = "", *mod = "";
@@ -1154,9 +1245,45 @@ static int input_favs(struct ui_ctx *ui, const struct input_event *ev)
     return 0;
 }
 
+/* the user IRs and the Clone slots: MENU acts on release, held = the slot's actions; while they show, MENU turns =
+   the action, EXIT closes them */
+__attribute__((noinline, minsize)) static int input_slots(struct ui_ctx *ui, const struct input_event *ev)
+{
+    int d = ui_turned(ev, ENC_MENU);
+    if (d && s.slot_act >= 0) {
+        s.act_sel = ((s.act_sel + d) % SLOT_ACTIONS + SLOT_ACTIONS) % SLOT_ACTIONS;
+        s.act_delete = 0;
+        ui->rev++;
+        return 1;
+    }
+    if ((1u << ev->id) == BTN_MENU && ev->type != IN_TURN) {
+        if (ev->type == IN_PRESS) {
+            s.menu_down = 1;
+        } else if (ev->type == IN_HOLD) {
+            s.menu_down = 0;
+            if (s.slot_act < 0)
+                slot_open(ui, ui->browse_index);
+        } else if (ev->type == IN_RELEASE && s.menu_down) {
+            s.menu_down = 0;
+            if (s.slot_act >= 0)
+                slot_run(ui, s.act_sel);
+            else
+                load(ui);
+        }
+        return 1;
+    }
+    if (s.slot_act >= 0 && ui_pressed(ev, BTN_EXIT)) {
+        slot_close(ui);
+        return 1;
+    }
+    return s.slot_act >= 0 && ui_pressed(ev, BTN_EFX);  /* the actions stay up: not the chain under them */
+}
+
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
     if (s.fav && input_favs(ui, ev))
+        return 1;
+    if (slot_menu(ui) && input_slots(ui, ev))
         return 1;
     int d = ui_turned(ev, ENC_MENU);
     if (d) {

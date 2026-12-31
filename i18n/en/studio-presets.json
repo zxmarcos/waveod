@@ -329,6 +329,8 @@
   "studio.bar.bpm_title": "The preset's tempo. Drag up or down, scroll, or double-click to type",
   "studio.bar.bpm_global": "The effects follow the global tempo ({n} BPM, Settings tab). This is the preset's own BPM, used when the global tempo is off",
   "studio.bar.volume_title": "Preset volume (50 = unity). Drag up or down, scroll, or double-click to type",
+  "studio.bar.boost": "CPU boost",
+  "studio.bar.boost_title": "CPU boost: this preset plays with the processor at 696 MHz instead of 600. The chip runs hotter",
   "studio.bar.global": "GLOBAL",
   "studio.browser.hint_replace": "Click a model to replace {name}",
   "studio.browser.hint_cell": "Click a model to put it in the chosen place",

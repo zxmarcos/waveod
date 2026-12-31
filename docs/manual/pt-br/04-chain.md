@@ -342,6 +342,18 @@ desse favorito ([Favoritos](#favoritos)). Na categoria `Clone`, as capturas da p
 e as capturas NAM em NAM, com a taxa delas (`44.1k` ou `48k`) no fim da linha (veja [NAM](../../nam.md)). A pedaleira também faz
 capturas dos seus próprios amplificadores e pedais: veja [Captura](13-capture.md).
 
+### Como renomear ou apagar uma captura NAM ou um IR
+
+1. Na lista de modelos, abra a categoria `Clone` (capturas e NAM) ou `IR` (os seus IRs).
+2. Segure o que você quer, ou ponha o anel branco nele e segure o **knob MENU**. `Rename` e `Delete` aparecem no lugar
+   dos cartões dos knobs.
+3. Toque em `Rename` para abrir o teclado de nomes, ou em `Delete`, que vira `Delete?`: toque de novo para apagar.
+   **EXIT** fecha as ações sem mudar nada.
+
+O slot fica vazio, livre para outra captura ou outro IR. Os presets que o usam continuam como estão, mas esse bloco
+fica mudo, e com ele o som que passa por ali, até o slot ser gravado de novo ou o bloco ser desligado ou trocado. Não
+há como desfazer: guarde o arquivo. Um slot vazio não tem ações.
+
 | Controle | O que faz |
 |---|---|
 | Tocar em uma categoria | Mostrar os tipos e os efeitos dela. |

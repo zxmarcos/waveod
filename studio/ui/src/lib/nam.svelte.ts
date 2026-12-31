@@ -20,6 +20,7 @@ class Nam {
   slots = $state<CloneSlot[] | null>(null);
   picked = $state(0);
   draft = $state<NamDraft | null>(null);
+  renaming = $state(false);
 
   get slot() { return this.slots?.[this.picked] ?? null; }
 
@@ -70,6 +71,37 @@ class Nam {
       void studio.reloadCatalogs([MENU_CLONE]);
     } catch (e) {
       d.busy = false;
+      studio.say(errorText(e), 'error');
+    }
+  }
+
+  async rename(name: string) {
+    const s = this.slot;
+    this.renaming = false;
+    if (!s || !name.trim() || name.trim() === s.name) return;
+    try {
+      this.slots = await studio.call((b) => b.renameClone(s.slot, name));
+      studio.say(t('nam.renamed', { n: s.slot + 1, name: this.slots[s.slot].name }));
+      void studio.reloadCatalogs([MENU_CLONE]);
+    } catch (e) {
+      studio.say(errorText(e), 'error');
+    }
+  }
+
+  /** the picked slot emptied, once the player said so */
+  async remove() {
+    const s = this.slot;
+    if (!s || s.kind === KIND.EMPTY) return;
+    const id = await studio.ask({
+      title: t('nam.delete_title', { n: s.slot + 1 }), text: t('nam.delete_text', { name: s.name }),
+      actions: [{ id: 'go', label: t('store.erase_go'), kind: 'danger' }, { id: 'cancel', label: t('common.cancel') }],
+    });
+    if (id !== 'go') return;
+    try {
+      this.slots = await studio.call((b) => b.deleteClone(s.slot));
+      studio.say(t('nam.deleted', { n: s.slot + 1, name: s.name }));
+      void studio.reloadCatalogs([MENU_CLONE]);
+    } catch (e) {
       studio.say(errorText(e), 'error');
     }
   }

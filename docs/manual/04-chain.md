@@ -332,6 +332,18 @@ A ★ at the end of an effect's row means it has a default favorite: choosing it
 under NAM, with their rate (`44.1k` or `48k`) at the end of the row (see [NAM](../nam.md)). The pedal makes captures of your own amps and
 pedals too: see [Capture](13-capture.md).
 
+### How to rename or delete a NAM capture or an IR
+
+1. In the model list, open the `Clone` category (captures and NAM) or `IR` (your own IRs).
+2. Hold the one you want, or put the white ring on it and hold the **MENU knob**. `Rename` and `Delete` take the place
+   of the knob cards.
+3. Tap `Rename` for the name keyboard, or `Delete`, which turns into `Delete?`: tap it again to delete. **EXIT** closes
+   them without changing anything.
+
+The slot is empty from then on, for another capture or IR. The presets that use it stay as they are, but that block is
+silent, and with it the sound that goes through it, until the slot is written again or the block is turned off or
+changed. There is no undo: keep the file. An empty slot has no actions.
+
 | Control | What it does |
 |---|---|
 | Tap a category | Show its types and effects. |
