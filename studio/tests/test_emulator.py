@@ -353,6 +353,7 @@ def main():
     scene_menu(p)
     favorites(p)
     fx_loop(p)
+    hold_tap(p, w)
     lanes(p)
     live_controls(p)
     sound_editing(p)
@@ -1047,6 +1048,44 @@ def fx_loop(p):
             check(e['param']['text'] == 'Invert', '%s Return Phase: %s' % (name, e['param']['text']))
         p.edit(PR.EDIT_REMOVE, slot)
     p.load(0)
+
+
+def hold_tap(p, w):
+    """tap tempo on a footswitch's long press (issue #49): a hold, then the footswitch's presses are the taps, in
+    place of its own action, until 2 s pass without one"""
+    bit = 1 << ce.emu.BUTTONS['A']
+
+    def step(down, up):
+        w.b.buttons &= ~bit
+        w.b.run_ms(down)
+        w.b.buttons |= bit
+        w.b.run_ms(up)
+    p.load(7)
+    slot = p.rig()['blocks'][0]['slot']
+    on = lambda: next(x for x in p.rig()['blocks'] if x['slot'] == slot)['on']
+    pr, table = wvpreset.Preset.decode(p.get(PR.EDITED)[1]), p.describe(PR.EDITED)[0]
+    key = dict(key=controls.A, modes=controls.ALL)
+    table.links = [l for l in table.links if l.key != controls.A] + [
+        controls.Link(when=controls.PRESS, action=controls.BLOCK, slot=slot, **key),
+        controls.Link(when=controls.HOLD, action=controls.FN, arg=8, **key)]
+    live = wvpreset.Preset()
+    live.set_controls(table)
+    live.set_mods(pr.mods())
+    p.live(7, live.encode())
+    p.edit(PR.EDIT_BPM, 60)
+    w.b.run_ms(3000)
+    was = on()
+    step(900, 400)
+    check(p.rig()['tempo'] == 60 and on() == was, 'A held (tap tempo): the tempo and the block as they were')
+    for _ in range(3):
+        step(100, 400)
+    bpm = p.rig()['tempo']
+    check(105 <= bpm <= 130 and on() == was, 'A stepped on every 0.5 s: %d BPM, the block left alone' % bpm)
+    w.b.run_ms(2500)
+    step(100, 400)
+    check(p.rig()['tempo'] == bpm and on() != was, 'after a pause: A switches its block again')
+    p.load(0)
+
 
 if __name__ == '__main__':
     sys.exit(main())

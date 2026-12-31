@@ -434,7 +434,7 @@ footswitch has `Hold` actions.
 
 | Function | What it does |
 |---|---|
-| `Tap tempo` | Taps the tempo. |
+| `Tap tempo` | Taps the tempo. Under `Hold`: hold the footswitch once, then step on it in time ([below](#tap-tempo-on-a-hold)). |
 | `Tuner` | Opens the tuner ([Tuner](09-tuner.md#the-tuner)). |
 | `Looper` | Opens the looper ([Looper](10-looper.md#the-looper)). |
 | `Drums` | Starts or stops the drums ([Drums from the footswitches](11-drums.md#drums-from-the-footswitches)). |
@@ -447,6 +447,12 @@ footswitch has `Hold` actions.
 | `Next mode` | The next footswitch mode. |
 
 The list ends with `Remove this action`.
+
+#### Tap tempo on a hold
+
+With `Tap tempo` under `Hold`, hold the footswitch until the screen says the tempo (`Tempo 100 BPM`), lift your foot and
+step on it in time. Until 2 seconds pass without a step, or you step on another footswitch, its presses only tap the
+tempo; then they do what they did before.
 
 ### Modulators
 

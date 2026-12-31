@@ -14,6 +14,7 @@
 
 #define COMBO_MS   180                      /* second key of a pair within this: the pair (18 ticks) */
 #define ALT_HOLD_MS 2000                    /* a key with an alternate function held this long switches to the other */
+#define TAP_MS     2000                     /* tap tempo on a long press: this long without a tap ends it (30 BPM) */
 #define REPEAT_MS  200                      /* bank / preset steps while held */
 #define KEYS       6
 
@@ -40,6 +41,8 @@ static struct {
     int repeat_fn;                          /* function repeated while a key is held, 0 = none */
     uint32_t repeat_at;
     uint32_t tap_at;                        /* last tap tempo press, 0 = none */
+    int tap_key;                            /* the key whose presses are taps (tap_hold) + 1, 0 = none */
+    uint32_t tap_until;
 } fs = { .combo = -1 };
 
 static int key_of(const struct input_event *ev)
@@ -87,6 +90,44 @@ void footswitch_tap(struct ui_ctx *ui)
     else
         lv_snprintf(text, sizeof text, "%s", T(MSG_SYS_TEMPO_MIDI));
     ui_toast(text);
+}
+
+/* Tap tempo on a long press: a hold is too slow to tap with (0.7 s each), so after one the key's presses are the
+   taps, in place of what they do, until TAP_MS pass without one or another footswitch is stepped on. `group`: the
+   key whose long press links ran (key, or the preset key). Called before they run. */
+static SDRAM_FUNC void tap_hold(struct ui_ctx *ui, int key, int group, int mode)
+{
+    const struct control *l = control_first(ui->rig, group, mode, 1, CA_FN);
+    if (ui->learned || !l || l->arg != FSF_TAP)
+        return;
+    fs.tap_key = key + 1;
+    fs.tap_until = time_ms() + TAP_MS;
+    fs.tap_at = 0;
+    char text[32];
+    lv_snprintf(text, sizeof text, T(MSG_SYS_TEMPO_BPM), rig_tempo(ui->rig));
+    ui_toast(text);
+}
+
+/* key stepped on: 1 = it was a tap (its release and hold are then nobody's: the key is not marked down) */
+static SDRAM_FUNC int tap_step(struct ui_ctx *ui, int key)
+{
+    uint32_t now = time_ms();
+    if (ui->learned || fs.tap_key != key + 1 || (int32_t)(fs.tap_until - now) <= 0) {
+        fs.tap_key = 0;
+        return 0;
+    }
+    fs.tap_until = now + TAP_MS;
+    footswitch_tap(ui);
+    return 1;
+}
+
+/* key let go: after the long press the time to the first tap counts from here, and that tap starts the count */
+static SDRAM_FUNC void tap_release(int key)
+{
+    if (fs.tap_key != key + 1)
+        return;
+    fs.tap_until = time_ms() + TAP_MS;
+    fs.tap_at = 0;
 }
 
 void footswitch_set_mode(struct ui_ctx *ui, int mode)
@@ -397,6 +438,8 @@ static int external(struct ui_ctx *ui, const struct input_event *ev)
             press(ui, key, 0);
             return 1;
         }
+        if (tap_step(ui, key))
+            return 1;
         ext.down |= bit;
         ext.held &= (uint8_t)~bit;
         ext.fired &= (uint8_t)~bit;
@@ -411,12 +454,15 @@ static int external(struct ui_ctx *ui, const struct input_event *ev)
         return 1;                           /* pressed on a screen that took it, or while learning */
     if (ev->type == IN_HOLD) {
         ext.held |= bit;
-        if (!no_long_press(ui, key, mode))
+        if (!no_long_press(ui, key, mode)) {
+            tap_hold(ui, key, key, mode);
             press(ui, key, 1);
+        }
         return 1;
     }
     if (ev->type == IN_RELEASE) {
         ext.down &= (uint8_t)~bit;
+        tap_release(key);
         moment(ui, key, 0);
         if ((ext.fired & bit) || ((ext.held & bit) && !no_long_press(ui, key, mode)))
             ;                               /* ran when stepped on, or its long press ran */
@@ -439,6 +485,8 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
     uint32_t now = time_ms();
 
     if (ev->type == IN_PRESS) {
+        if (tap_step(ui, k))
+            return 1;
         fs.down |= bit;
         fs.held &= (uint8_t)~bit;
         fs.switched &= (uint8_t)~bit;
@@ -492,6 +540,7 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         if (!ui->learned && control_gates(ui->rig, k, footswitch_mode_bit(ui)))
             return 1;                       /* held for an ADSR's gate: no long press */
         if ((fs.again & bit) && !ui->learned && ui->rig->index == fs.again_index && preset_key_holds(ui)) {
+            tap_hold(ui, k, CK_AGAIN, CM_ALL);
             preset_key_press(ui, 1);        /* the preset key's long press, in place of the footswitch's own (without
                                                one the footswitch's runs, from the factory the preset's function:
                                                the preset key's press) */
@@ -499,6 +548,7 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         }
         const struct control *l = control_first(ui->rig, k, footswitch_mode_bit(ui), 1, CA_FN);
         int fn = l && !ui->learned ? l->arg : FSF_NONE;
+        tap_hold(ui, k, k, footswitch_mode_bit(ui));
         press(ui, k, 1);
         if (repeats(fn)) {
             fs.repeat_fn = fn;
@@ -510,6 +560,7 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         int mode = footswitch_mode_bit(ui);
         fs.down &= (uint8_t)~bit;
         key_used(k);
+        tap_release(k);
         fs.repeat_fn = 0;
         if (!(fs.switched & bit))           /* (switched: an ALTERNATE key, without momentary links) */
             moment(ui, k, 0);

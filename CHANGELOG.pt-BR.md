@@ -29,6 +29,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   Studio (que precisa deste firmware). As ações criadas antes funcionam como antes. Um firmware mais antigo ignora as
   novas, e um preset salvo nele as perde, assim como o waveod Studio 0.6.0 ou anterior ao salvar os controles.
 
+- Correção: `Tap tempo` no `Hold` de um footswitch funciona. Segure o footswitch uma vez e pise nele no ritmo; ele volta
+  à ação dele 2 segundos depois da última pisada. Antes, cada segurada contava como uma batida, lenta demais para
+  marcar um andamento. Veja [Tap tempo ao segurar](docs/manual/pt-br/07-controls.md#tap-tempo-ao-segurar).
+
 - Correção: atribuir um CC MIDI a partir de um bloco, com um botão que manda 0 ao ser solto, criava a ação e a removia
   em seguida.
 

@@ -49,6 +49,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   firmware). The actions made before work as they did. Older firmware ignores the new ones, and a preset saved there
   loses them, as when waveod Studio 0.6.0 or earlier saves the controls.
 
+- Fix: `Tap tempo` on a footswitch's `Hold` works. Hold the footswitch once and step on it in time; it goes back to its
+  own action 2 seconds after the last step. Before, each hold counted as one tap, too slow to set a tempo with. See
+  [Tap tempo on a hold](docs/manual/07-controls.md#tap-tempo-on-a-hold).
+
 - Fix: assigning a MIDI CC from a block with a button that sends 0 when you let go of it made the action and removed it
   again at once.
 

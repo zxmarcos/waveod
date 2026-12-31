@@ -438,7 +438,7 @@ footswitch tem ações de `Hold`.
 
 | Função | O que faz |
 |---|---|
-| `Tap tempo` | Marca o andamento. |
+| `Tap tempo` | Marca o andamento. Em `Hold`: segure o footswitch uma vez e depois pise no ritmo ([abaixo](#tap-tempo-ao-segurar)). |
 | `Tuner` | Abre o afinador ([Afinador](09-tuner.md#o-afinador)). |
 | `Looper` | Abre o looper ([Looper](10-looper.md#o-looper)). |
 | `Drums` | Faz a bateria começar ou parar ([A bateria pelos footswitches](11-drums.md#a-bateria-pelos-footswitches)). |
@@ -451,6 +451,12 @@ footswitch tem ações de `Hold`.
 | `Next mode` | O próximo modo dos footswitches. |
 
 A lista termina com `Remove this action`.
+
+#### Tap tempo ao segurar
+
+Com `Tap tempo` em `Hold`, segure o footswitch até a tela mostrar o andamento (`Tempo 100 BPM`), tire o pé e pise no
+ritmo. Até passarem 2 segundos sem pisar, ou até você pisar em outro footswitch, as pisadas dele só marcam o
+andamento; depois voltam a fazer o que faziam.
 
 ### Moduladores
 

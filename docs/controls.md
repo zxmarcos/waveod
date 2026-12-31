@@ -155,7 +155,7 @@ pages no longer act on the pedal).
 | Preset A-D | Load that preset of the bank; the active one again runs its "preset again" links |
 | Preset - / + , Bank - / + | Previous / next preset or bank; a bank on the BANK screen first while BANK SELECT is WAIT (below) |
 | Banks (BANKS) | The BANK screen on the bank playing (the original's bank menu): BANK -/+ move through the banks, A-D load and close it |
-| Tap | Tap tempo (40..300 BPM): the global tempo when it is on, otherwise the preset's; ignored while the tempo comes from a MIDI clock (GLOBAL › MIDI: TEMPO SOURCE) |
+| Tap | Tap tempo (40..300 BPM): the global tempo when it is on, otherwise the preset's; ignored while the tempo comes from a MIDI clock (GLOBAL › MIDI: TEMPO SOURCE). On a long press: the hold shows the tempo and the key's presses are then the taps, in place of its links, until 2 s without one or another footswitch (`tap_hold`, ui/footswitch.c; not a pair's long press) |
 | Tuner | Tuner |
 | EXP A/B | EXP 1 to the other group (its wah and volume blocks follow) |
 | Mode | The next mode: preset → stomp → scenes → preset (the pedal starts in the mode it was left in) |
