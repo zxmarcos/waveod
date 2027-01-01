@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   /*
     A whole number in the preset bar (the preset's BPM and volume): drag up or down, scroll, the arrow keys (Shift:
     ten at a time), or a double click (Enter) to type it. The thin bar under the value is where it sits in its range,
@@ -82,10 +83,10 @@
   }
 </script>
 
-<div class="field" class:held class:dim class:disabled {title}>
+<div class={['field', { held, dim, disabled }]} {title}>
   <span class="label">{label}{#if tag}<i>{tag}</i>{/if}</span>
   {#if typing}
-    <input class="value" inputmode="numeric" bind:value={typed} use:take onkeydown={typeKey} onblur={commit}
+    <input class="value" inputmode="numeric" bind:value={typed} {@attach fromAction(take)} onkeydown={typeKey} onblur={commit}
            aria-label={label} />
   {:else}
     <div class="value" role="slider" tabindex={disabled ? -1 : 0} aria-label={label} aria-disabled={disabled}

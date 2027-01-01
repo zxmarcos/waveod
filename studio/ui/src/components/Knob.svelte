@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import type { ModNow, Param } from '../lib/types';
   import { fraction, readTyped } from '../lib/format';
   import { floating, moveFocus } from '../lib/floating';
@@ -164,7 +165,7 @@
 <!-- a knob in its card: the name, alone on its line; the dial, the scenes' ticks around it and the scene switch in the
      gap at its foot; the value; a note (what a modulator sweeps), where pointing at the card offers "same in every
      scene" -->
-<div class="knob" class:held class:scened={!!onscene}>
+<div class={['knob', { held, scened: !!onscene }]}>
   <span class="name" title={param.name}>{param.name}</span>
   <div class="face">
     <div class="dial" role="slider" tabindex="0" aria-label={param.name} aria-valuetext={param.text}
@@ -175,7 +176,7 @@
         <path d={arc(-135, 135)} class="track" />
         {#if frac > 0.002}<path d={arc(-135, angle)} stroke={color} class="value" />{/if}
         <circle cx={C} cy={C} r={R - 7} class="cap" />
-        <g class="turn" class:eased={!!swept} style:transform="rotate({angle}deg)" style:transform-origin="{C}px {C}px">
+        <g class={['turn', { eased: !!swept }]} style:transform="rotate({angle}deg)" style:transform-origin="{C}px {C}px">
           <line x1={C} y1={C - R + 20} x2={C} y2={C - R + 9} class="pointer" />
         </g>
         {#if param.scene && !onscene}<circle cx={C} cy={SIZE - 6} r="2.5" fill="var(--accent)"><title>{t('params.scene_param')}</title></circle>{/if}
@@ -183,7 +184,7 @@
           <!-- each scene's value: a tick outside the dial, the scene that plays brighter -->
           {#each scenes as v, n (n)}
             <line x1={pt(deg(v), R + 4.5)[0]} y1={pt(deg(v), R + 4.5)[1]} x2={pt(deg(v), R + 7.5)[0]} y2={pt(deg(v), R + 7.5)[1]}
-                  class="tick" class:cur={n === active}><title>C{n + 1}: {valueText(v)}</title></line>
+                  class={['tick', { cur: n === active }]}><title>C{n + 1}: {valueText(v)}</title></line>
           {/each}
           {#each labels as l (l.n)}<text x={l.x} y={l.y} class="who">C{l.n + 1}</text>{/each}
         {/if}
@@ -196,16 +197,16 @@
       </svg>
     </div>
     {#if onscene}
-      <button class="chip" class:on={param.scene} aria-pressed={param.scene} onclick={onscene} bind:this={chip}
+      <button class={['chip', { on: param.scene }]} aria-pressed={param.scene} onclick={onscene} bind:this={chip}
               onpointerenter={() => (tip = true)} onpointerleave={() => (tip = false)}
               onfocus={() => (tip = true)} onblur={() => (tip = false)}
               aria-label={param.scene ? t('params.scene_on_title') : t('params.scene_off_title')}
               title={scenes ? undefined : param.scene ? t('params.scene_on_title') : t('params.scene_off_title')}>C</button>
       {#if tip && scenes && chip}
-        <div class="tip" role="tooltip" use:floating={{ anchor: chip, onclose: () => (tip = false) }}>
+        <div class="tip" role="tooltip" {@attach fromAction(floating, () => ({ anchor: chip!, onclose: () => (tip = false) }))}>
           <div class="vals">
             {#each scenes as v, n (n)}
-              <span class:cur={n === active}><i>C{n + 1}</i>{valueText(v)}</span>
+              <span class={{ cur: n === active }}><i>C{n + 1}</i>{valueText(v)}</span>
             {/each}
           </div>
           <p>{t('params.scene_on_title')}</p>
@@ -221,11 +222,11 @@
     {#if open && anchor}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <ul class="options" role="listbox" aria-label={param.name} onkeydown={listKey}
-          use:floating={{ anchor, onclose: () => close() }} use:focusCurrent>
+          {@attach fromAction(floating, () => ({ anchor: anchor!, onclose: () => close() }))} {@attach fromAction(focusCurrent)}>
         {#each param.options as o, i (i)}
           {#if o}
             <li role="option" aria-selected={Math.round(param.value) === i}>
-              <button class:current={Math.round(param.value) === i} onclick={() => pick(i)}
+              <button class={{ current: Math.round(param.value) === i }} onclick={() => pick(i)}
                       style:--c={color}>{o}</button>
             </li>
           {/if}
@@ -233,7 +234,7 @@
       </ul>
     {/if}
   {:else if typing}
-    <input class="text typed" bind:value={draft} use:takeFocus onkeydown={typedKey} onblur={commitTyped}
+    <input class="text typed" bind:value={draft} {@attach fromAction(takeFocus)} onkeydown={typedKey} onblur={commitTyped}
            spellcheck="false" autocomplete="off" aria-label={t('params.type_aria', { name: param.name })} />
   {:else}
     <!-- svelte-ignore a11y_no_static_element_interactions -->

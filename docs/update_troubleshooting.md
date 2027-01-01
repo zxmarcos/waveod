@@ -12,8 +12,7 @@ firmware…**) or the original editor can write a firmware again.
   the original firmware, export them with the original editor (`.prst`); waveod Studio can import those.
 - Check the file. A release's `.bin` is listed with its SHA-256 in the release's `SHA256SUMS.txt`
   (`shasum -a 256 FILE` on macOS, `certutil -hashfile FILE SHA256` on Windows).
-- The Studio shows `V122` for both a waveod file and the original firmware's: that is the header waveod's files are
-  built on, not a wrong file. Go by the file's name and checksum.
+- The Studio names the file by what it holds: `waveod v0.6.0` is waveod, `Sonicake V1.2.2` the original firmware.
 - Close the original editor and other programs that use the pedal. Use a data USB cable and leave it connected.
 
 An update through the bootloader takes about two to three minutes. A pedal already running waveod can usually
@@ -64,4 +63,21 @@ waveod Studio 0.6.0 for macOS could not write firmware through the bootloader. T
 
 Checked on 2026-12-26 with a Matribox II Pro and an Apple silicon Mac: a full write of waveod v0.6.0 over the
 original firmware (138 s, one packet sent again). On a Mac, use a Studio newer than 0.6.0; until one is released,
-run or build it from the sources.
+[run or build it from the sources](../studio/README.md#macos).
+
+### Fast update with another program using the pedal
+
+Symptom, from `fastupdate.py` or in the log: `section N at X, not Y: sent again from there` again and again, then
+`pedal rejected the packet at offset N (NAK)`, and the update goes through the bootloader or not at all.
+
+Cause: macOS lets several programs use a MIDI port at once (on Windows, one program holds it). A running waveod
+Studio asks the pedal for its state several times a second. A request that arrives between the packets of a long
+message makes the pedal drop that message, since it has one buffer for whatever comes in.
+
+Fix, in `studio/waveod_studio/usb/fastupdate.py`: after a loss, the update goes on in messages of one packet, which
+nothing can split, and a late NAK no longer ends it. Checked on 2026-12-26 with waveod Studio open on the same pedal:
+a dry run of the 2.3 MB application section arrived whole, in 42 s (nothing written). Closing the other program
+keeps the sending faster. `studio/tests/test_fastupdate.py` covers it without a pedal.
+
+The other transfers of several packets (presets, captures, IRs) can still be broken by a second program: close it
+before using them.

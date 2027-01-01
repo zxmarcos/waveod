@@ -211,6 +211,9 @@ static void run(struct ui_ctx *ui, int fn)
         ui_toast(r->preset.exp_group ? "EXP 1: B" : "EXP 1: A");
         ui_changed();
         return;
+    case FSF_STANDBY:
+        ui_standby_request();
+        return;
     case FSF_MODE:                          /* preset -> stomp -> scenes -> preset */
         ui_set_mode((footswitch_mode(ui) + 1) % 3);
         return;

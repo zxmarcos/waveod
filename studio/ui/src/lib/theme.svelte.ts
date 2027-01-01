@@ -1,9 +1,9 @@
 /**
- * The Studio's theme: the pedal's four (src/ui/theme.c, GLOBAL › DISPLAY › THEME). The roles are CSS variables per
+ * The Studio's theme: the pedal's seven (src/ui/theme.c, GLOBAL › DISPLAY › THEME). The roles are CSS variables per
  * theme in app.css (html[data-theme]); the blocks' colours, which the pages draw from code, come from here. Kept in
  * the Studio's own preferences, not the pedal's: the pedal's screen and the computer's may well differ.
  */
-export const THEMES = ['dark', 'midnight', 'carbon', 'light'] as const;
+export const THEMES = ['dark', 'midnight', 'carbon', 'light', 'dark-rainbow', 'rainbow', 'warm'] as const;
 export type Theme = (typeof THEMES)[number];
 
 // ?theme= (design reviews, screenshots)

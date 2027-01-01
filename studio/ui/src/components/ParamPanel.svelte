@@ -120,7 +120,7 @@
 <section class="panel" style:--c={m?.color ?? 'var(--accent)'} style:--dark={m?.dark}>
   {#if blk && m}
     <header>
-      <span class="tagchip" class:off={!blk.on} title={m.name}>{m.tag}</span>
+      <span class={['tagchip', { off: !blk.on }]} title={m.name}>{m.tag}</span>
       <h2 title={blk.name}>{blk.name}</h2>
       <span class="sub">{m.name}{showType(blk.menu, blk.type) ? ` · ${blk.type}` : ''}</span>
       <span class="grow"></span>
@@ -128,7 +128,7 @@
         <!-- on in some scenes, off in others: which, and the active scene's switch in all four -->
         <span class="inscenes" aria-label={t('params.block_scenes_aria')}>
           {#each blockScenes as on, n (n)}
-            <i class:lit={on} class:cur={n === active} title="C{n + 1}: {on ? t('params.on') : t('params.off')}">C{n + 1}</i>
+            <i class={{ lit: on, cur: n === active }} title="C{n + 1}: {on ? t('params.on') : t('params.off')}">C{n + 1}</i>
           {/each}
         </span>
         <button class="pill" onclick={() => studio.sceneFill(blk.slot, -1)} title={t('params.block_fill_title', { n: active + 1 })}>
@@ -145,7 +145,7 @@
           <Icon name="sliders" size={16} stroke={1.9} /> {editorWord(own)}
         </button>
       {/if}
-      <button class="pill switch" class:on={blk.on} role="switch" aria-checked={blk.on} onclick={() => studio.toggle(blk.slot)}>
+      <button class={['pill switch', { on: blk.on }]} role="switch" aria-checked={blk.on} onclick={() => studio.toggle(blk.slot)}>
         <Icon name="power" size={16} stroke={2.2} /> {blk.on ? t('params.on') : t('params.off')}
       </button>
       {#if studio.canClipboard}
@@ -158,9 +158,9 @@
         <Icon name="trash" size={16} stroke={1.9} />
       </button>
     </header>
-    <div class="knobs" class:dimmed={!blk.on}>
+    <div class={['knobs', { dimmed: !blk.on }]}>
       {#each studio.params as p (p.k)}
-        {@const per = diff.params.get(paramKey(blk.slot, p.knob)) ?? null}
+        {const per = $derived(diff.params.get(paramKey(blk.slot, p.knob)) ?? null)}
         <Knob param={p} color={blk.on ? m.color : 'var(--mid)'}
               onchange={(v) => studio.setParam(p.k, v)} onreset={() => studio.resetParam(p.k)}
               onhold={(h) => (studio.dragging = h)}
@@ -189,7 +189,7 @@
           <span class="pick-name">{t('params.on_row')}</span>
           <div class="choices" role="radiogroup" aria-label={t('params.on_row')}>
             {#each [0, 1] as row (row)}
-              <button role="radio" aria-checked={jointRow === row} class:on={jointRow === row}
+              <button role="radio" aria-checked={jointRow === row} class={{ on: jointRow === row }}
                       onclick={() => jointRowPick(row)}>{t('grid.row_n', { n: row + 1 })}</button>
             {/each}
           </div>
@@ -199,7 +199,7 @@
     </div>
   {:else if end && endRow}
     <header>
-      <span class="badge end" class:out={end.out}></span>
+      <span class={['badge end', { out: end.out }]}></span>
       <div class="what">
         <span class="menu">{t('preset.routing')}</span>
         <h2>{t(end.out ? 'grid.end_out' : 'grid.end_in', { row: end.row + 1 })}</h2>
@@ -210,7 +210,7 @@
         <span class="pick-name">{t(end.out ? 'params.dest' : 'params.source')}</span>
         <div class="choices" role="radiogroup" aria-label={t(end.out ? 'params.dest' : 'params.source')}>
           {#each endKinds as kind (kind)}
-            <button role="radio" aria-checked={endKind === kind} class:on={endKind === kind}
+            <button role="radio" aria-checked={endKind === kind} class={{ on: endKind === kind }}
                     onclick={() => endPick(kind)}>{endText(kind)}</button>
           {/each}
         </div>

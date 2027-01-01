@@ -16,18 +16,18 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, ttk
 
+from waveod_studio.remote import owner
 from waveod_studio.ui import kit as W
 from waveod_studio.ui.controlsview import ControlsDialog
 from waveod_studio.ui.drumsview import DrumsView
 from waveod_studio.ui.effectsview import EffectsView
 from waveod_studio.ui.namview import NamView
-from waveod_studio import backup, controls, flashmap, wvpreset
+from waveod_studio import backup, controls, flashmap, paths, wvpreset
 from waveod_studio.protocol import FLASH_SIZE, LAT_ROUTE_NAMES, LAT_ROUTES, ORIGINS, PLACES, NotWaveod, Pedal
 from waveod_studio.wvpreset import preset_label
 
 T = W.T
 APPNAME = 'waveod Studio'
-SESSION = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'waveodStudio', 'session.json')
 MENU_TAGS = ('DYN', 'FX', 'WAH', 'DRV', 'AMP', 'CAB', 'IR', 'EQ', 'MOD', 'DLY', 'RVB', 'CLN', 'LOOP', 'SND', 'RTN',
              'VOL')                                 # waveod/src/fw/library.c
 PLACE_COLORS = {0: T['accent'], 1: T['base_bar'], 2: T['dim']}
@@ -124,14 +124,15 @@ class App:
     # ------------------------------------------------------------------ session
     def _load_session(self):
         try:
-            return json.load(open(SESSION, encoding='utf-8'))
+            return json.load(open(paths.data_file('session.json'), encoding='utf-8'))
         except (OSError, ValueError):
             return {}
 
     def _save_session(self):
         try:
-            os.makedirs(os.path.dirname(SESSION), exist_ok=True)
-            json.dump(self.session, open(SESSION, 'w', encoding='utf-8'), indent=1)
+            path = paths.data_file('session.json')
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            json.dump(self.session, open(path, 'w', encoding='utf-8'), indent=1)
         except OSError:
             pass
 
@@ -884,6 +885,8 @@ def main(argv=None):
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('rea.waveod.studio')
         except Exception:                           # noqa: BLE001
             pass
+    if not a.emu:
+        owner.claim_studio(wait_for_pedal=5.0)      # the remote service stands aside while this window is open
     W.load_fonts()
     root = tk.Tk()
     app = App(root, a.emu)

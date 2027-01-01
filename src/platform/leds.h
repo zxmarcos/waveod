@@ -13,3 +13,4 @@ enum led_colour {
 };
 
 void leds_set(int led, int colour);         /* LED_EXP1 has no blue */
+void leds_flush(void);                      /* now, not at the next control poll (the standby light) */

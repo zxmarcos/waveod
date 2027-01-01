@@ -12,6 +12,11 @@
  * parameter not found, a modulator that is not an ADSR) puts an amber ring and a warning sign on its card, the
  * reason in the card and in the bar's note; on A-D "Choose" opens that link's destination screen (scr_target.c).
  *
+ * The A-D button right of C + D (preset and stomp mode; the list view: the row under EXT FS 2) opens a sheet that
+ * makes A-D scene switches (control_map_scenes): on their long press, which keeps what a press does, or on the press
+ * itself; in this preset or in every preset (the global table's screen: every preset only). Where they are so, a card
+ * takes them out again.
+ *
  * The list view (the bar's view button, or CTRL held; remembered in the settings): a row per key on a card, grouped
  * (the footswitches and EXT FS 1 / 2, the pairs and the active preset's key, the pedals, the modulators, the MIDI CCs
  * that have links, the quick knobs), each with its first two links (+n for the others; grey with "Every preset" when
@@ -24,6 +29,7 @@
  * modulators; drag the list up / down = scroll it.
  */
 #include "model/control.h"
+#include "model/modulation.h"
 #include "model/param_format.h"
 #include "model/settings.h"
 #include "platform/sdram.h"
@@ -34,6 +40,7 @@
 #include "ui/ui_internal.h"
 #include "ui/widgets/fs_keys.h"
 #include "ui/widgets/list_col.h"
+#include "ui/widgets/sheet.h"
 #include "ui/widgets/tile.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
@@ -42,10 +49,11 @@
 /* what the cursor and the taps reach: the cards, the pairs, the bottom strip */
 enum {
     IT_A, IT_B, IT_C, IT_D, IT_EXP1, IT_EXP2, IT_BANK_DOWN, IT_BANK_UP,
-    IT_AB, IT_BC, IT_CD, IT_BANKS, IT_AGAIN, IT_MIDI, IT_KNOBS, IT_MODS, IT_COUNT
+    IT_AB, IT_BC, IT_CD, IT_BANKS, IT_AGAIN, IT_MIDI, IT_KNOBS, IT_MODS,
+    IT_SCENES, IT_COUNT
 };
 #define CARDS      8                        /* IT_A .. IT_BANK_UP */
-#define CHIPS      (IT_COUNT - IT_AB)       /* the pills: the pairs (CK_COMBO + 0..3) and the bottom strip */
+#define CHIPS      (IT_SCENES - IT_AB)       /* the pills: the pairs (CK_COMBO + 0..3) and the bottom strip */
 #define CARD_H     (FS_KEYS_H - FS_STRIP_H - FS_ROW_GAP)    /* A-D, over the bottom strip */
 #define BOTTOM_Y   (FS_KEYS_Y + CARD_H + FS_ROW_GAP)
 #define PAIR_COL   ((UI_W - 2 * UI_GUTTER - 7 * FS_COL_GAP) / 8)
@@ -59,6 +67,12 @@ enum {
 #define CHOOSE_H   22
 #define PAGE_TAG   100                      /* gestures on the page's empty space (swipes) */
 #define CHOOSE_TAG 110                      /* .. + 3: A-D's Choose */
+#define OPT_TAG    120                      /* .. + OPTS - 1: the A-D sheet's cards */
+#define OUTSIDE_TAG 130                     /* the sheet's Close, and outside it */
+#define OPT_W      ((UI_W - 3 * OPT_GAP) / 2)
+#define OPT_H      40
+#define OPT_GAP    6
+#define NOTE_H     18
 #define CARD_MAX   (2 * CONTROL_MAX)
 
 /* the list view: a row per key (grouped), the cursor on one, scrolled to keep it in view */
@@ -72,7 +86,10 @@ enum {
 #define ENTRIES    56
 #define MIDI_ROWS  16                       /* CCs listed (the rest: on the links screen) */
 
-enum { E_HEAD, E_KEY, E_MIDI_NONE, E_KNOBS };
+enum { E_HEAD, E_KEY, E_MIDI_NONE, E_KNOBS, E_SCENES };
+
+/* the sheet's cards: two a row (this preset, every preset) */
+enum { O_HOLD_HERE, O_HOLD_EVERY, O_PRESS_HERE, O_PRESS_EVERY, O_REMOVE_HERE, O_REMOVE_EVERY, OPTS };
 
 struct entry {
     uint8_t kind;
@@ -108,6 +125,12 @@ static struct {
     struct entry ent[ENTRIES];
     int nent, lsel, ltop, follow;
     int ctrl_down, ctrl_held;               /* CTRL pressed here; held (the view switched): its release does not go back */
+    /* the A-D button and its sheet (on the top layer: made once) */
+    lv_obj_t *scenes, *scenes_icon, *scenes_text;
+    struct sheet sh;
+    lv_obj_t *opt[OPTS], *opt_text[OPTS], *note[2];
+    uint8_t sh_opt[OPTS];                   /* the cards shown, in cursor order */
+    int sh_n, sh_sel;                       /* their count; the cursor (sh_n = Close) */
 } s SDRAM_BSS;
 
 /* cards: A-D, then EXP 1, EXP 2, BANK -, BANK + (the top row, left to right) */
@@ -115,13 +138,15 @@ static const uint8_t card_key[CARDS] = { CK_A, CK_B, CK_C, CK_D, CK_EXP1A, CK_EX
 
 /* the cursor's way: the top row, the pairs, A-D, the bottom strip */
 static const uint8_t turn_order[IT_COUNT] = {
-    IT_EXP1, IT_EXP2, IT_BANK_DOWN, IT_BANK_UP, IT_AB, IT_BC, IT_CD, IT_A, IT_B, IT_C, IT_D,
+    IT_EXP1, IT_EXP2, IT_BANK_DOWN, IT_BANK_UP, IT_AB, IT_BC, IT_CD, IT_SCENES, IT_A, IT_B, IT_C, IT_D,
     IT_AGAIN, IT_MIDI, IT_KNOBS, IT_MODS, IT_BANKS,
 };
 
 /* the preset's key only in preset mode, the knobs and the modulators only on a preset */
 static int visible(const struct ui_ctx *ui, int it)
 {
+    if (it == IT_SCENES)                            /* scene mode: A-D are the scenes already */
+        return s.mode != CM_SCENE;
     if (it == IT_AGAIN)
         return !ui->ctl_global && s.mode == CM_PRESET;
     if (it == IT_KNOBS || it == IT_MODS)
@@ -371,10 +396,163 @@ static void knobs_text(struct ui_ctx *ui, char *out, unsigned size)
     }
 }
 
+/* ---------------------------------------------------------------- A-D to scenes */
+
+static struct preset_controls *scope_table(struct ui_ctx *ui, int every)
+{
+    return every ? &ui->rig->global : &ui->rig->preset.controls;
+}
+
+static int scenes_here(struct ui_ctx *ui, int every)
+{
+    const struct preset_controls *c = scope_table(ui, every);
+    return control_scenes_mapped(c, s.mode, 0) || control_scenes_mapped(c, s.mode, 1);
+}
+
+/* the cards as they are now; the sheet's height */
+static void sheet_fill(struct ui_ctx *ui)
+{
+    static const uint16_t names[OPTS] = {
+        MSG_CTLMAP_HOLD_HERE, MSG_CTLMAP_HOLD_EVERY, MSG_CTLMAP_PRESS_HERE, MSG_CTLMAP_PRESS_EVERY,
+        MSG_CTLMAP_REMOVE_HERE, MSG_CTLMAP_REMOVE_EVERY,
+    };
+    int y = SHEET_BODY_Y, col = 0;
+    s.sh_n = 0;
+    for (int o = 0; o < OPTS; o++) {
+        int every = o & 1, hold = o < O_PRESS_HERE, remove = o >= O_REMOVE_HERE;
+        int on = !(ui->ctl_global && !every) && (!remove || scenes_here(ui, every));
+        show(s.opt[o], on);
+        if (!on)
+            continue;
+        if (col == 2 || (remove && col && s.sh_opt[s.sh_n - 1] < O_REMOVE_HERE))
+            col = 0, y += OPT_H + OPT_GAP;
+        lv_obj_set_pos(s.opt[o], OPT_GAP + col * (OPT_W + OPT_GAP), y);
+        lv_obj_set_width(s.opt[o], ui->ctl_global ? UI_W - 2 * OPT_GAP : OPT_W);
+        theme_set_text(s.opt_text[o], T(names[o]));
+        lv_obj_center(s.opt_text[o]);
+        int lit = !remove && control_scenes_mapped(scope_table(ui, every), s.mode, hold);
+        sheet_card_paint(s.opt[o], lit ? C_ACCENT_BG : C_RAISED, s.sh_sel == s.sh_n);
+        s.sh_opt[s.sh_n++] = (uint8_t)o;
+        col += ui->ctl_global ? 2 : 1;
+    }
+    y += OPT_H + OPT_GAP;
+    theme_set_text(s.note[0], T(MSG_CTLMAP_SCENES_NOTE));
+    lv_obj_set_y(s.note[0], y);
+    show(s.note[1], !ui->ctl_global);
+    theme_set_text(s.note[1], T(MSG_CTLMAP_SCENES_OWN));
+    lv_obj_set_y(s.note[1], y + NOTE_H);
+    y += NOTE_H * (ui->ctl_global ? 1 : 2);
+    sheet_set(&s.sh, y + SHEET_BOTTOM, T(MSG_CTLMAP_SCENES_TITLE), T(MSG_TOP_CLOSE), s.sh_sel == s.sh_n);
+}
+
+static void sheet_done(struct ui_ctx *ui)
+{
+    sheet_close(&s.sh);
+    ui->rev++;
+}
+
+static void scenes_apply(struct ui_ctx *ui, int o)
+{
+    struct rig *r = ui->rig;
+    int every = o & 1, hold = o < O_PRESS_HERE, remove = o >= O_REMOVE_HERE;
+    struct preset_controls *c = scope_table(ui, every);
+    if (remove) {
+        control_unmap_scenes(c, s.mode, every);
+    } else if (control_map_scenes(r, c, s.mode, hold) != 0) {
+        ui_toast(T(MSG_CTLMAP_SCENES_FULL));
+        return;
+    }
+    if (every && !ui->ctl_global) {                 /* the global table edited from a preset: stored at once */
+        if (rig_store_global(r) != 0)
+            ui_toast(T(MSG_UI_GLOBAL_SAVE_FAILED));
+        modulation_update(r, 0);
+        ui_changed();
+    } else {
+        ui_ctl_edited(ui);
+    }
+    if (remove) {
+        ui_toast(T(MSG_CTLMAP_SCENES_REMOVED));
+        return;
+    }
+    /* "every preset" does not reach a preset's own actions on A-D: say so when this preset has some */
+    int own = 0;
+    for (int k = CK_A; every && !ui->ctl_global && k < CK_A + 4; k++)
+        own |= control_source(r, k, s.mode, hold, 0) != CS_GLOBAL;
+    ui_toast(T(own ? MSG_CTLMAP_SCENES_KEPT : hold ? MSG_CTLMAP_SCENES_ON_HOLD : MSG_CTLMAP_SCENES_ON_PRESS));
+}
+
+static void sheet_pick(struct ui_ctx *ui, int i)
+{
+    sheet_done(ui);
+    if (i >= 0 && i < s.sh_n)                       /* else Close */
+        scenes_apply(ui, s.sh_opt[i]);
+}
+
+static void on_sheet(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind != GESTURE_TAP)
+        return;
+    for (int i = 0; i < s.sh_n; i++)
+        if (g->tag == OPT_TAG + s.sh_opt[i]) {
+            sheet_pick(ui, i);
+            return;
+        }
+    if (g->tag == OUTSIDE_TAG)
+        sheet_done(ui);
+}
+
+static void sheet_create_once(void)
+{
+    if (s.sh.dim)
+        return;                                     /* on the top layer: made once (a new language keeps it) */
+    sheet_create(&s.sh, on_sheet, OUTSIDE_TAG);
+    for (int o = 0; o < OPTS; o++) {
+        s.opt[o] = sheet_card(s.sh.box, 0, 0, OPT_W, OPT_H, R_TILE);
+        gesture_bind(s.opt[o], on_sheet, OPT_TAG + o);
+        s.opt_text[o] = theme_label(s.opt[o], &font_body_16, C_PRIMARY, 0);
+    }
+    for (int i = 0; i < 2; i++) {
+        s.note[i] = theme_label(s.sh.box, &font_label_14, C_SECOND, 0);
+        theme_one_line(s.note[i], UI_W - 2 * OPT_GAP);
+        lv_obj_set_x(s.note[i], OPT_GAP + 2);
+    }
+}
+
+static void scenes_open(struct ui_ctx *ui)
+{
+    s.sh_sel = 0;
+    sheet_fill(ui);
+    sheet_open(&s.sh);
+}
+
+static int sheet_input(struct ui_ctx *ui, const struct input_event *ev)
+{
+    int d = ui_turned(ev, ENC_MENU);
+    if (d) {
+        int n = s.sh_n + 1;                         /* the cards, then Close */
+        s.sh_sel = ((s.sh_sel + d) % n + n) % n;
+        sheet_fill(ui);
+        return 1;
+    }
+    if (ui_pressed(ev, BTN_MENU)) {
+        sheet_pick(ui, s.sh_sel);
+        return 1;
+    }
+    if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_CTRL) || ui_pressed(ev, BTN_EFX)) {
+        sheet_done(ui);
+        return 1;
+    }
+    return ev->type == IN_TURN;                     /* the footswitches act as always */
+}
+
 /* ---------------------------------------------------------------- doors */
 
 static void open(struct ui_ctx *ui, int it)
 {
+    if (it == IT_SCENES) {
+        scenes_open(ui);
+        return;
+    }
     s.opened = 1;
     if (it == IT_KNOBS) {
         ui->assign_row = -1;
@@ -566,6 +744,8 @@ static int list_view(const struct ui_ctx *ui)
     return ui->settings->ctl_list;
 }
 
+static void scenes_open(struct ui_ctx *ui);
+
 static void add_entry(int kind, int key)
 {
     if (s.nent < ENTRIES)
@@ -583,6 +763,8 @@ static void build_entries(struct ui_ctx *ui)
         add_entry(E_KEY, k);
     add_entry(E_KEY, CK_EXT1);                      /* the EXP 2 jack's footswitches (every mode) */
     add_entry(E_KEY, CK_EXT2);
+    if (s.mode != CM_SCENE)
+        add_entry(E_SCENES, 0);
     add_entry(E_HEAD, MSG_CTLMAP_GROUP_PAIRS);
     for (int k = CK_COMBO; k < CK_COMBO + 4; k++)
         add_entry(E_KEY, k);
@@ -628,6 +810,10 @@ static void open_entry(struct ui_ctx *ui, int i)
     if (i < 0 || i >= s.nent || s.ent[i].kind == E_HEAD)
         return;
     s.lsel = i;
+    if (s.ent[i].kind == E_SCENES) {
+        scenes_open(ui);
+        return;
+    }
     s.opened = 1;
     if (s.ent[i].kind == E_KNOBS) {
         ui->assign_row = -1;
@@ -682,7 +868,9 @@ static void switch_view(void)
 /* a row's key: "A", "A + B", "Toe switch", "MOD 1", "CC 7", "Knobs" */
 static void row_key(const struct entry *e, char *out, unsigned size)
 {
-    if (e->kind == E_KNOBS)
+    if (e->kind == E_SCENES)
+        lv_snprintf(out, size, "A\xE2\x80\x93" "D");
+    else if (e->kind == E_KNOBS)
         lv_snprintf(out, size, "%s", T(MSG_CTLMAP_KNOBS));
     else if (e->kind == E_MIDI_NONE)
         lv_snprintf(out, size, "CC");
@@ -753,7 +941,9 @@ static void row_fill(struct ui_ctx *ui, int n, const struct entry *e, int cur)
     row_key(e, key, sizeof key);
     list_col_name(&s.lc, n, s.key_font, KEY_X, KEY_W, key);
     theme_set_color(name, C_PRIMARY);
-    if (e->kind == E_KNOBS) {
+    if (e->kind == E_SCENES) {
+        lv_snprintf(what, sizeof what, "%s", T(MSG_CTLMAP_SCENES_TITLE));
+    } else if (e->kind == E_KNOBS) {
         knobs_text(ui, what, sizeof what);
     } else if (e->kind == E_MIDI_NONE) {
         lv_snprintf(what, sizeof what, "\xE2\x80\x93");     /* none: a quiet dash */
@@ -873,8 +1063,19 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     chip_create(&s.chips[IT_MIDI - IT_AB], IT_MIDI, UI_GUTTER, BOTTOM_Y, PAIR_W, "MIDI");
     chip_create(&s.chips[IT_KNOBS - IT_AB], IT_KNOBS, UI_GUTTER, BOTTOM_Y, PAIR_W, T(MSG_CTLMAP_KNOBS));
     chip_create(&s.chips[IT_MODS - IT_AB], IT_MODS, UI_GUTTER, BOTTOM_Y, PAIR_W, T(MSG_MODS_OVERVIEW));
+    s.scenes = theme_box(s.page, UI_W - UI_GUTTER - PAIR_COL, FS_STRIP_Y, PAIR_COL, FS_STRIP_H, C_SURFACE);
+    lv_obj_set_style_radius(s.scenes, R_TILE, 0);
+    lv_obj_set_style_border_width(s.scenes, RING, 0);
+    lv_obj_set_style_border_color(s.scenes, rgb(C_PRIMARY), 0);
+    gesture_bind(s.scenes, on_tap, IT_SCENES);
+    s.scenes_icon = theme_icon(s.scenes, &icon_tab_scene, C_SECOND);
+    lv_obj_align(s.scenes_icon, LV_ALIGN_LEFT_MID, 3, 0);
+    s.scenes_text = theme_label(s.scenes, &font_label_14, C_PRIMARY, 0);
+    lv_label_set_text_static(s.scenes_text, "A\xE2\x80\x93" "D");
+    lv_obj_align(s.scenes_text, LV_ALIGN_RIGHT_MID, -3, 0);
     s.big = 1;
     list_create(root);
+    sheet_create_once();
 }
 
 static void enter(struct ui_ctx *ui)
@@ -994,7 +1195,7 @@ static void refresh_chips(struct ui_ctx *ui, char *note, unsigned notesize)
 {
     char text[96];
     strip_place(ui);
-    for (int it = IT_AB; it < IT_COUNT; it++) {
+    for (int it = IT_AB; it < IT_SCENES; it++) {
         struct chip *c = &s.chips[it - IT_AB];
         int empty = 0, grey = 0, kind, works;
         uint32_t col = C_PRIMARY, ring = s.sel == it ? C_PRIMARY : 0;
@@ -1062,6 +1263,10 @@ static void refresh(struct ui_ctx *ui)
     show(s.page, !list);
     show(s.lc.card, list);
     show(s.hint, list);
+    show(s.scenes, visible(ui, IT_SCENES));
+    lv_obj_set_style_border_opa(s.scenes, s.sel == IT_SCENES ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    if (sheet_shown(&s.sh))                         /* a footswitch changed what the cards say */
+        sheet_fill(ui);
     if (list) {
         top_bar_sub_note(T(MSG_CTLMAP_TITLE), ui->ctl_global ? T(MSG_FSKEYS_EVERY) : "");
         top_bar_modes(mode_index(), pick_mode);
@@ -1080,8 +1285,16 @@ static void refresh(struct ui_ctx *ui)
     top_bar_view(0, switch_view);
 }
 
+static void leave(struct ui_ctx *ui)
+{
+    (void)ui;
+    sheet_close(&s.sh);
+}
+
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
+    if (sheet_shown(&s.sh))
+        return sheet_input(ui, ev);
     /* CTRL: held = the other view; pressed and let go = back (its press here: the one that opened the screen is
        still down when it shows) */
     if (ev->id == input_button_id(BTN_CTRL) && ev->type != IN_TURN) {
@@ -1140,4 +1353,4 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     return 0;
 }
 
-const struct screen screen_control_map = { create, enter, refresh, input, 0, 0 };
+const struct screen screen_control_map = { create, enter, refresh, input, leave, 0 };

@@ -256,12 +256,12 @@
   <div class="segs" role="radiogroup" aria-labelledby="routing-label">
     <!-- with lanes a mode is lit only while rows 1 and 2 are linked as it says; picking one links them again -->
     {#each MODES as label, mode (mode)}
-      {@const on = rig?.route.mode === mode && (rig.lanes?.holds ?? true)}
-      <button role="radio" aria-checked={on} class:on disabled={!rig} onclick={() => studio.mode(mode)}>{t(label)}</button>
+      {const on = $derived(rig?.route.mode === mode && (rig.lanes?.holds ?? true))}
+      <button role="radio" aria-checked={on} class={{ on }} disabled={!rig} onclick={() => studio.mode(mode)}>{t(label)}</button>
     {/each}
   </div>
   {#if rig?.lanes}
-    <button class="row3" role="switch" aria-checked={rig.lanes.rows === 3} class:on={rig.lanes.rows === 3}
+    <button class={['row3', { on: rig.lanes.rows === 3 }]} role="switch" aria-checked={rig.lanes.rows === 3}
             title={t('preset.row3_title')} onclick={() => studio.row3(rig.lanes?.rows !== 3)}>
       <span class="sw" aria-hidden="true"></span>{t('preset.row3')}
     </button>
@@ -275,11 +275,10 @@
 
     <!-- what each row starts from and ends in: a pill = an input or an output, a ring = a link to another row -->
     {#each wires.marks as m (`${m.row}/${m.out}`)}
-      {@const w = m.pill ? PILL_W : RING * 2}
-      {@const h = m.pill ? PILL_H : RING * 2}
+      {const w = $derived(m.pill ? PILL_W : RING * 2)}
+      {const h = $derived(m.pill ? PILL_H : RING * 2)}
       {#if studio.canLanes}
-        <button class={m.pill ? 'pill' : 'ring'} class:loose={m.loose}
-                class:selected={selEnd?.row === m.row && selEnd.out === m.out}
+        <button class={[m.pill ? 'pill' : 'ring', { loose: m.loose, selected: selEnd?.row === m.row && selEnd.out === m.out }]}
                 style:left="{m.x - w / 2}px" style:top="{m.y - h / 2}px"
                 aria-label={markLabel(m)} title={markLabel(m)}
                 onclick={() => studio.select({ kind: 'end', row: m.row, out: m.out })}>{markText(m)}</button>
@@ -290,7 +289,7 @@
 
     {#each cells as cell (cell)}
       {#if !byCell.has(cell)}
-        <button class="empty" class:selected={selCell === cell} class:over={over === cell}
+        <button class={['empty', { selected: selCell === cell, over: over === cell }]}
                 style:left="{cx(cell) - BW / 2}px" style:top="{cy(cell) - BH / 2}px"
                 aria-label={t('grid.empty_aria', { row: Math.floor(cell / 6) + 1, col: (cell % 6) + 1 })}
                 onclick={() => studio.select({ kind: 'cell', cell })}
@@ -302,13 +301,12 @@
       {/if}
     {/each}
     {#each rig?.blocks.filter((b) => b.cell >= 0) ?? [] as b (b.slot)}
-      {@const m = menuInfo(b.menu)}
-      <div class="spot" class:off={!b.on} class:ghost={preview && b.slot === dragSlot} style:--c={m.color}
+      {const m = $derived(menuInfo(b.menu))}
+      <div class={['spot', { off: !b.on, ghost: preview && b.slot === dragSlot }]} style:--c={m.color}
            style:--dark={m.dark}
            style:left="{cx(cellOf(b)) - BW / 2}px" style:top="{cy(cellOf(b)) - BH / 2}px">
         <!-- the tile: on = its menu's tint with the bright tag; off = the sunk grey; chosen = a ring in the menu colour -->
-        <button class="block" class:off={!b.on} class:selected={selSlot === b.slot} class:over={over === b.cell}
-                class:missing={b.kind === 'missing'}
+        <button class={['block', { off: !b.on, selected: selSlot === b.slot, over: over === b.cell, missing: b.kind === 'missing' }]}
                 draggable="true" ondragstart={(e) => dragBlock(e, b)} ondragend={dragEnd}
                 ondragover={(e) => dragOver(e, b.cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, b.cell)}
                 onclick={() => studio.select({ kind: 'block', slot: b.slot })}
@@ -322,13 +320,13 @@
           <!-- it changes from scene to scene: on or off in C1..C4 (the playing one ringed) -->
           <span class="scn" title={t(diff.blocks.has(b.slot) ? 'grid.scene_mark_switch' : 'grid.scene_mark_values')}>
             {#each rig.scenes.on as mask, n (n)}
-              <i class:lit={((mask >> b.slot) & 1) === 1} class:cur={n === rig.scene.active}></i>
+              <i class={{ lit: ((mask >> b.slot) & 1) === 1, cur: n === rig.scene.active }}></i>
             {/each}
           </span>
         {/if}
         <!-- on pointing at the block (or reaching it by keyboard): turn it on or off, take it out -->
         <div class="badges">
-          <button class="badge power" class:on={b.on} onclick={() => studio.toggle(b.slot)}
+          <button class={['badge power', { on: b.on }]} onclick={() => studio.toggle(b.slot)}
                   title={b.on ? t('grid.turn_off') : t('grid.turn_on')}
                   aria-label="{b.on ? t('grid.turn_off') : t('grid.turn_on')}: {b.name}" aria-pressed={!b.on}>
             <Icon name="power" size={14} stroke={2.6} />
@@ -357,17 +355,16 @@
         {/each}
       {/each}
       {#if gap && gapText}
-        <span class="gap-bar" class:full={plan?.kind === 'full'}
+        <span class={['gap-bar', { full: plan?.kind === 'full' }]}
               style:left="{X0 + gap.g * PITCH - 2}px" style:top="{cy(gap.row * 6) - BH / 2}px"
               style:height="{BH}px"></span>
-        <span class="gap-text" class:full={plan?.kind === 'full'}
+        <span class={['gap-text', { full: plan?.kind === 'full' }]}
               style:left="{X0 + gap.g * PITCH}px" style:top="{cy(gap.row * 6) - BH / 2 - 34}px">{gapText}</span>
       {/if}
     {/if}
 
     {#each wires.joints as j (j.which)}
-      <button class="joint" class:third={third(j.which)} class:selected={selJoint === j.which}
-              class:dragging={drag?.which === j.which}
+      <button class={['joint', { third: third(j.which), selected: selJoint === j.which, dragging: drag?.which === j.which }]}
               style:left="{j.x - 9}px" style:top="{j.y - 9}px"
               aria-label={t(JOINT_TEXT[j.which][0])} title={t(JOINT_TEXT[j.which][1])}
               onpointerdown={(e) => jointDown(e, j.which)} onpointermove={jointMove} onpointerup={jointUp}
@@ -375,7 +372,7 @@
               onclick={() => studio.select({ kind: 'joint', which: j.which })}></button>
     {/each}
     {#if stored.mode !== 0 && (lanes?.holds ?? true)}
-      {@const split = wires.joints.find((j) => j.which === 'split')}
+      {const split = $derived(wires.joints.find((j) => j.which === 'split'))}
       <span class="lane" style:left="{(split?.x ?? X0) + 14}px" style:top="{YS[0] - BH / 2 - 20}px">{t('grid.path_a')}</span>
       <span class="lane" style:left="{X0 + 14}px" style:top="{YS[1] - BH / 2 - 20}px">{t('grid.path_b')}</span>
     {/if}

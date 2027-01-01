@@ -41,6 +41,8 @@ void plat_enter_bootloader(uint32_t delay_ms)
 static uint32_t now_ms;
 
 uint32_t time_ms(void) { return now_ms; }
+static void (*tick_hook)(uint32_t ms);
+void time_set_tick_hook(void (*fn)(uint32_t ms)) { tick_hook = fn; }
 void (*host_on_delay)(uint32_t ms);       /* main_host.c: the audio of that time runs, as the interrupt would */
 void time_delay_ms(uint32_t ms)
 {
@@ -51,7 +53,14 @@ void time_delay_ms(uint32_t ms)
 }
 void time_delay_us(uint32_t us) { (void)us; }
 uint32_t time_cycles(void) { return 0; }
-void host_time_advance(uint32_t ms) { now_ms += ms; }
+void host_time_advance(uint32_t ms)
+{
+    while (ms--) {
+        now_ms++;
+        if (tick_hook)
+            tick_hook(now_ms);
+    }
+}
 
 uint32_t cpu_irq_disable(void) { return 0; }
 void cpu_irq_restore(uint32_t state) { (void)state; }

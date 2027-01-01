@@ -11,6 +11,7 @@
 #define SCB_SHPR3 0xe000ed20u
 
 volatile uint32_t ms_count;
+static void (*volatile tick_hook)(uint32_t ms);
 static uint32_t cycles_per_us = 600;
 
 /* the exception frame of the interrupted code goes to the watchdog (only the MSP is used) */
@@ -24,6 +25,13 @@ __attribute__((used)) void systick_tick(const uint32_t *frame)
 {
     uint32_t now = ++ms_count;
     safety_tick(frame, now);
+    if (tick_hook)
+        tick_hook(now);
+}
+
+void time_set_tick_hook(void (*fn)(uint32_t ms))
+{
+    tick_hook = fn;
 }
 
 void time_set_core_hz(uint32_t core_hz)

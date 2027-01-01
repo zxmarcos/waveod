@@ -95,7 +95,7 @@
   }
 </script>
 
-<section class="eq" class:off={!on} aria-label={t('eq.title')}>
+<section class={['eq', { off: !on }]} aria-label={t('eq.title')}>
   <header>
     <div class="ttl">
       <h2>{t('eq.title')}</h2>
@@ -107,15 +107,15 @@
       <button class="pill" onclick={() => globals.flatten()} title={t('eq.flat_title')}><Icon name="loop" size={16} stroke={2} />{t('eq.flat')}</button>
     {/if}
     <div class="seg" role="radiogroup" aria-label={t('eq.on_aria')}>
-      <button role="radio" aria-checked={!on} class:on={!on} onclick={() => globals.set('eq_on', 0)}>{t('global.off')}</button>
-      <button role="radio" aria-checked={on} class:on class="lit" onclick={() => globals.set('eq_on', 1)}>{t('global.on')}</button>
+      <button role="radio" aria-checked={!on} class={{ on: !on }} onclick={() => globals.set('eq_on', 0)}>{t('global.off')}</button>
+      <button role="radio" aria-checked={on} class={['lit', { on }]} onclick={() => globals.set('eq_on', 1)}>{t('global.on')}</button>
     </div>
   </header>
 
   {#if prof}
     <div class="profiles" role="radiogroup" aria-label={t('eq.profiles')}>
       {#each prof.profiles as pr, i (i)}
-        <button role="radio" aria-checked={i === playing} class:on={i === playing} class:dim={!pr.on}
+        <button role="radio" aria-checked={i === playing} class={{ on: i === playing, dim: !pr.on }}
                 onclick={() => globals.playProfile(i)} ondblclick={() => { if (i === playing) startRename(); }}
                 title={t('eq.profile_title', { n: i + 1 })}>
           <small>{i + 1}</small>{pr.name}
@@ -142,7 +142,7 @@
       <span class="stname">{t('eq.outputs')}</span>
       <div class="seg small" role="group" aria-label={t('eq.outputs')}>
         {#each OUTS as [bit, name] (bit)}
-          <button aria-pressed={!!(outs & bit)} class:on={!!(outs & bit)} onclick={() => globals.toggleOut(bit)}>{name}</button>
+          <button aria-pressed={!!(outs & bit)} class={{ on: !!(outs & bit) }} onclick={() => globals.toggleOut(bit)}>{name}</button>
         {/each}
       </div>
     </div>
@@ -162,7 +162,7 @@
         <path class="mine" d={mine} />
         <path class="total" d={total} />
         {#each STAGES as s, i (s.short)}
-          <g class="handle" class:sel={globals.stage === i} class:dim={!p[s.on]} role="slider" tabindex="-1"
+          <g class={['handle', { sel: globals.stage === i, dim: !p[s.on] }]} role="slider" tabindex="-1"
              aria-label={s.name} aria-valuenow={p[s.f]} onpointerdown={(e) => down(e, i)}>
             <circle cx={x(p[s.f])} cy={handleY(i)} r="12" />
             <text x={x(p[s.f])} y={handleY(i) + 4}>{i < 2 ? ['L', 'LS'][i] : i < 6 ? i - 1 : ['HS', 'H'][i - 6]}</text>
@@ -178,7 +178,7 @@
   <div class="stripline">
     <div class="strip" role="tablist" aria-label={t('eq.stages_aria')}>
       {#each STAGES as s, i (s.short)}
-        <button role="tab" aria-selected={globals.stage === i} class:sel={globals.stage === i} class:lit={!!p[s.on]}
+        <button role="tab" aria-selected={globals.stage === i} class={{ sel: globals.stage === i, lit: !!p[s.on] }}
                 onclick={() => (globals.stage = i)} ondblclick={() => globals.setEq(s.on, p[s.on] ? 0 : 1)}
                 title={t('eq.toggle_title')}>
           <i></i>{s.name}
@@ -188,17 +188,17 @@
     {#if p.length}
       <span class="stname">{st.name}</span>
       <div class="seg small" role="radiogroup" aria-label={st.name}>
-        <button role="radio" aria-checked={!p[st.on]} class:on={!p[st.on]} onclick={() => globals.setEq(st.on, 0)}>{t('global.off')}</button>
-        <button role="radio" aria-checked={!!p[st.on]} class:on={!!p[st.on]} onclick={() => globals.setEq(st.on, 1)}>{t('global.on')}</button>
+        <button role="radio" aria-checked={!p[st.on]} class={{ on: !p[st.on] }} onclick={() => globals.setEq(st.on, 0)}>{t('global.off')}</button>
+        <button role="radio" aria-checked={!!p[st.on]} class={{ on: !!p[st.on] }} onclick={() => globals.setEq(st.on, 1)}>{t('global.on')}</button>
       </div>
     {/if}
   </div>
 
   {#if p.length}
-    <div class="params" class:dimmed={!p[st.on]}>
+    <div class={['params', { dimmed: !p[st.on] }]}>
       {#each cells as c (c.k)}
-        {@const r = globals.eq[c.k]}
-        {@const [val, unit] = split(fmt(c.k))}
+        {const r = $derived(globals.eq[c.k])}
+        {const [val, unit] = $derived(split(fmt(c.k)))}
         <label class="cell">
           <span>{c.label}</span>
           <b>{val}{#if unit}<small>{unit}</small>{/if}</b>

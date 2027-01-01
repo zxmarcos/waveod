@@ -4,6 +4,7 @@
   license, a link back to its page) and its models, one of which is downloaded into the screen's own draft sheet.
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import logo from '../assets/tone3000/tone3000-logo.svg';
   import { SITE, t3k } from '../lib/t3k.svelte';
@@ -34,9 +35,9 @@
 
 {#if st}
   <div class="veil" role="presentation" onclick={() => t3k.busy === null && st.state !== 'waiting' && st.state !== 'loading' && t3k.close()}></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t3k-title" tabindex="-1" onkeydown={key} use:focus>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t3k-title" tabindex="-1" onkeydown={key} {@attach fromAction(focus)}>
     <!-- the full logo first, at every entry to the flow (TONE3000's logo rules: the full logo before the T3K mark) -->
-    <img class="brand" class:big={st.state === 'intro'} src={logo} alt="TONE3000" />
+    <img class={['brand', { big: st.state === 'intro' }]} src={logo} alt="TONE3000" />
     {#if st.state === 'intro'}
       <span class="label">{t('t3k.intro_kicker')}</span>
       <h3 id="t3k-title">{t('t3k.intro_title')}</h3>
@@ -72,7 +73,7 @@
       {#if models.length}
         <div class="models" role="listbox" aria-label={t('t3k.models_aria')}>
           {#each models as m (m.id)}
-            <button role="option" aria-selected={t3k.busy === m.id} class="model" class:busy={t3k.busy === m.id}
+            <button role="option" aria-selected={t3k.busy === m.id} class={['model', { busy: t3k.busy === m.id }]}
                     disabled={t3k.busy !== null} onclick={() => t3k.pick(m.id)}>
               <span class="nm">{m.name}</span>
               {#if m.size}<span class="tag">{m.size}</span>{/if}

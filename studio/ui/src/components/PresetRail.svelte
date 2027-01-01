@@ -51,14 +51,14 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="scroll" bind:this={list} onscroll={scrolled} onkeydown={(e) => list && moveFocus(list, e)}>
     {#each banks as { b, rows } (b)}
-    <section class="bank" class:live={current >= 0 && Math.floor(current / 4) === b}>
+    <section class={['bank', { live: current >= 0 && Math.floor(current / 4) === b }]}>
     <h3>{t('rail.bank', { n: String(b + 1).padStart(2, '0') })}</h3>
     <ul>
     {#each rows as p (p.index)}
-      {@const vacant = isVacant(p)}
-      {@const here = p.index === current}
+      {const vacant = $derived(isVacant(p))}
+      {const here = $derived(p.index === current)}
       <li>
-        <button data-i={p.index} class:vacant class:here aria-current={here ? 'true' : undefined}
+        <button data-i={p.index} class={{ vacant, here }} aria-current={here ? 'true' : undefined}
                 tabindex={here || (current < 0 && p.index === 0) ? 0 : -1}
                 onclick={() => go(p.index)}>
           <span class="num">{presetLabel(p.index)}</span>

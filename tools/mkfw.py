@@ -3,7 +3,7 @@
     python tools/mkfw.py BASE.bin [OUT.bin] [--elf build/fw/waveod.elf]
 
 The application replaces the MCU section (0) of BASE; the effect library, IRs and factory presets (sections
-1-3) come from BASE unchanged, so any firmware made by the research tools (Matribox Studio, NAM Clone,
+1-3) come from BASE, so any firmware made by the research tools (Matribox Studio, NAM Clone,
 parallel routing...) can be the base.
 
 MCU section format (read by the bootloader, which stores the section at flash 0x20000):

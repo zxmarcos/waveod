@@ -23,7 +23,7 @@ export type Selection =
   | { kind: 'end'; row: number; out: boolean }      // a row's source or destination (lanes)
   | null;
 
-export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf';
+export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf' | 'memory' | 'assistant' | 'themes';
 
 /** a question in the middle of the window; the answer is the id of the action chosen, null for none */
 export interface DialogSpec {
@@ -233,7 +233,7 @@ class Studio {
       if (this.hello?.transport === 'demonstração') {
         const sc = q.get('screen');
         if (sc === 'wvlib') { this.fxSource = 'wvlib'; this.show('effects'); }
-        else if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
+        else if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf' || sc === 'memory' || sc === 'assistant' || sc === 'themes') this.show(sc);
         if (q.has('pick')) this.pick(Number(q.get('pick')));
         if (q.has('preset')) await this.load(Number(q.get('preset')));
         if (q.has('route')) await this.route(Number(q.get('route')));

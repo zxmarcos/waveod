@@ -445,7 +445,7 @@ int engine_tuner_gap(void)
 }
 
 /* what engine_stats took since the editor last asked (engine_meters_take) */
-static struct { float in, out, preset, worst; } held;
+static struct { float in, out, preset, worst, heard; } held;
 
 static void hold(const struct engine_stats *st)
 {
@@ -453,6 +453,16 @@ static void hold(const struct engine_stats *st)
     held.out = st->out_peak > held.out ? st->out_peak : held.out;
     held.preset = st->preset_rms > held.preset ? st->preset_rms : held.preset;
     held.worst = st->worst_ms > held.worst ? st->worst_ms : held.worst;
+    held.heard = st->in_peak > held.heard ? st->in_peak : held.heard;
+}
+
+SDRAM_FUNC float engine_heard(void)
+{
+    struct engine_stats now = eng.stats;
+    hold(&now);
+    float v = held.heard;
+    held.heard = 0;
+    return v;
 }
 
 SDRAM_FUNC void engine_meters_take(float *in_peak, float *out_peak, float *preset_rms, float *worst_ms)

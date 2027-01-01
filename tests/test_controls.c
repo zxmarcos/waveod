@@ -2149,9 +2149,57 @@ static void test_scene_moment(void)
     CHECK(!r.held_keys, "a preset load forgets the keys down");
 }
 
+/* A-D as scene switches (the footswitch map's A-D button): the global table and a preset's, and back */
+static void test_map_scenes(void)
+{
+    static struct rig r;
+    static struct preset_controls factory;
+    memset(&r, 0, sizeof r);
+    preset_controls_factory(&factory);
+    r.global = factory;
+    struct preset_controls *g = &r.global, *c = &r.preset.controls;
+
+    CHECK(!control_scenes_mapped(g, CM_PRESET, 1), "mapped from the factory");
+    CHECK(control_map_scenes(&r, g, CM_PRESET, 1) == 0 && control_scenes_mapped(g, CM_PRESET, 1), "hold not mapped");
+    for (int k = CK_A; k <= CK_D; k++) {
+        CHECK(find(g, k, CM_PRESET, CW_HOLD, CA_SCENE, -2, k - CK_A) >= 0, "key %d: no scene on hold", k);
+        CHECK(find(g, k, CM_PRESET, CW_HOLD, CA_FN, -2, -1) < 0, "key %d: its preset still on hold", k);
+        CHECK(find(g, k, CM_PRESET, CW_PRESS, CA_FN, -2, FSF_PRESET_A + k) >= 0, "key %d: the press changed", k);
+        CHECK(find(g, k, CM_SCENE, CW_PRESS, CA_SCENE, -2, k) >= 0, "key %d: scene mode changed", k);
+    }
+    int n = g->count;
+    CHECK(control_map_scenes(&r, g, CM_PRESET, 1) == 0 && g->count == n, "mapped twice: %d links, not %d", g->count, n);
+
+    CHECK(control_unmap_scenes(g, CM_PRESET, 1) == 1 && !control_scenes_mapped(g, CM_PRESET, 1), "not taken out");
+    for (int k = CK_A; k <= CK_D; k++)
+        CHECK(find(g, k, CM_PRESET, CW_HOLD, CA_FN, -2, FSF_PRESET_A + k) >= 0, "key %d: factory hold not back", k);
+    CHECK(control_unmap_scenes(g, CM_PRESET, 1) == 0, "taken out twice");
+
+    /* a preset's own: what the press did is replaced, in that mode alone; an ALTERNATE key made FREE */
+    struct control own = { .key = CK_B, .modes = CM_PRESET | CM_STOMP, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                           .arg = FSF_TUNER };
+    preset_control_add(c, &own);
+    control_set_keymode(c, CK_C, CM_STOMP, 1);
+    CHECK(control_map_scenes(&r, c, CM_STOMP, 0) == 0 && control_scenes_mapped(c, CM_STOMP, 0), "press not mapped");
+    CHECK(find(c, CK_B, CM_PRESET, CW_PRESS, CA_FN, -2, FSF_TUNER) >= 0, "B's link gone from preset mode too");
+    CHECK(find(c, CK_B, CM_STOMP, CW_PRESS, CA_FN, -2, FSF_TUNER) < 0, "B still opens the tuner in stomp mode");
+    CHECK(!control_alternate(&r, CK_C, CM_STOMP), "C still ALTERNATE");
+    CHECK(control_unmap_scenes(c, CM_STOMP, 0) == 1 && find(c, CK_A, CM_STOMP, CW_PRESS, CA_SCENE, -2, -1) < 0,
+          "the preset's scenes not taken out");
+
+    /* a full table: nothing changes */
+    memset(c, 0, sizeof *c);
+    struct control fill = { .key = CK_BANK_UP, .modes = CM_STOMP, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TUNER };
+    while (c->count < CONTROL_MAX - 3)
+        c->c[c->count++] = fill;
+    CHECK(control_map_scenes(&r, c, CM_STOMP, 1) == -1 && c->count == CONTROL_MAX - 3, "%d links", c->count);
+}
+
 void test_controls(void)
 {
     test_scene_moment();
+    test_map_scenes();
     test_legacy();
     test_keys();
     test_pedals();

@@ -1,5 +1,6 @@
 /* Simulator: flash image built from a firmware update file. */
 #include "fw/bytes.h"
+#include "fw/flash_map.h"
 #include "host/host.h"
 #include "platform/flash.h"
 #include <stdio.h>

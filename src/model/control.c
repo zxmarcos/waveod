@@ -141,6 +141,83 @@ static int in_group(const struct control *l, int key, int mode, int hold, int la
     return hold ? l->when == CW_HOLD : l->when != CW_HOLD;
 }
 
+#define SCENE_KEYS 4                        /* A..D, scenes 1..4 */
+
+/* link l is the scene of its own key, on that kind of press */
+SDRAM_FUNC static int own_scene(const struct control *l, int key, int mode, int hold)
+{
+    return l->key == key && (l->modes & mode) && l->when == (hold ? CW_HOLD : CW_PRESS) && l->action == CA_SCENE &&
+           l->arg == key - CK_A && !(l->flags & CF_ALT);
+}
+
+/* link i out of `mode`: gone when it has no other */
+SDRAM_FUNC static void drop_mode(struct preset_controls *c, int i, int mode)
+{
+    if (c->c[i].modes & ~mode)
+        c->c[i].modes &= (uint8_t)~mode;
+    else
+        preset_control_remove(c, i);
+}
+
+SDRAM_FUNC int control_map_scenes(const struct rig *r, struct preset_controls *c, int mode, int hold)
+{
+    int freed = 0;
+    for (int i = 0; i < c->count; i++)
+        for (int k = CK_A; k < CK_A + SCENE_KEYS; k++)
+            freed += in_group(&c->c[i], k, mode, hold, 0) && !(c->c[i].modes & ~mode);
+    if (c->count - freed + SCENE_KEYS > CONTROL_MAX)
+        return -1;
+    for (int k = CK_A; k < CK_A + SCENE_KEYS; k++) {
+        if (control_edit_alternate(r, c, k, mode))
+            control_set_keymode(c, k, mode, 0);
+        for (int i = c->count - 1; i >= 0; i--)
+            if (in_group(&c->c[i], k, mode, hold, 0))
+                drop_mode(c, i, mode);
+    }
+    for (int k = CK_A; k < CK_A + SCENE_KEYS; k++) {
+        struct control l = { .key = (uint8_t)k, .modes = (uint8_t)mode, .when = (uint8_t)(hold ? CW_HOLD : CW_PRESS),
+                             .action = CA_SCENE, .slot = -1, .arg = (uint8_t)(k - CK_A) };
+        preset_control_add(c, &l);
+    }
+    return 0;
+}
+
+SDRAM_FUNC int control_scenes_mapped(const struct preset_controls *c, int mode, int hold)
+{
+    for (int k = CK_A; k < CK_A + SCENE_KEYS; k++) {
+        int found = 0;
+        for (int i = 0; i < c->count && !found; i++)
+            found = own_scene(&c->c[i], k, mode, hold);
+        if (!found)
+            return 0;
+    }
+    return 1;
+}
+
+SDRAM_FUNC int control_unmap_scenes(struct preset_controls *c, int mode, int factory)
+{
+    int kinds = 0;
+    for (int hold = 0; hold < 2; hold++) {
+        if (!control_scenes_mapped(c, mode, hold))
+            continue;
+        kinds++;
+        for (int k = CK_A; k < CK_A + SCENE_KEYS; k++) {
+            for (int i = c->count - 1; i >= 0; i--)
+                if (own_scene(&c->c[i], k, mode, hold))
+                    drop_mode(c, i, mode);
+            int left = 0;
+            for (int i = 0; i < c->count; i++)
+                left += in_group(&c->c[i], k, mode, hold, 0);
+            if (factory && mode == CM_PRESET && !left) {
+                struct control l = { .key = (uint8_t)k, .modes = CM_PRESET, .when = (uint8_t)(hold ? CW_HOLD : CW_PRESS),
+                                     .action = CA_FN, .slot = -1, .arg = (uint8_t)(FSF_PRESET_A + k - CK_A) };
+                preset_control_add(c, &l);
+            }
+        }
+    }
+    return kinds;
+}
+
 static int usable(const struct rig *r, const struct control *l)
 {
     if (l->action == CA_NOTHING)

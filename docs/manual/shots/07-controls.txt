@@ -3,6 +3,7 @@
 # the footswitch map: cards in Stomp mode (the segment at the top), then the list view in Presets mode
 wait:3000 press:CTRL wait:700 tap:305,22 wait:500 shot:07_map
 wait:3000 press:CTRL wait:700 tap:450,22 wait:700 shot:07_map_list
+wait:3000 press:CTRL wait:700 tap:442,117 wait:700 shot:07_map_scenes
 # A in Stomp mode, its second function sheet; its name and colour sheet
 wait:3000 press:CTRL wait:700 tap:305,22 wait:500 tap:60,235 wait:700 shot:07_key tap:200,190 wait:300 tap:200,190 wait:700 shot:07_second
 wait:3000 press:CTRL wait:700 tap:305,22 wait:500 tap:60,235 wait:700 tap:200,232 wait:300 tap:200,232 wait:700 shot:07_name

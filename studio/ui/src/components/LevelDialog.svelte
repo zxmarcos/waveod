@@ -5,6 +5,7 @@
   louder than the quietest preset can reach) or a reference preset's. "Aplicar" writes the ticked ones.
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import { level, type Proposal } from '../lib/level.svelte';
   import { reamp } from '../lib/reamp.svelte';
@@ -70,7 +71,7 @@
 </script>
 
 <div class="veil" role="presentation" onclick={() => !studio.progress && level.close()}></div>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="level-title" tabindex="-1" onkeydown={key} use:take>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="level-title" tabindex="-1" onkeydown={key} {@attach fromAction(take)}>
   <header>
     <h3 id="level-title"><span class="kicker">{t('level.kicker')}</span>{t('level.title')}</h3>
     <div class="sound">
@@ -106,14 +107,14 @@
     </div>
     <div class="banks">
       {#each banks as { b, list } (b)}
-        {@const on = list.every((i) => level.picked.includes(i))}
+        {const on = $derived(list.every((i) => level.picked.includes(i)))}
         <div class="bank">
-          <button class="num" class:on onclick={() => toggleBank(list)} aria-pressed={on}
+          <button class={['num', { on }]} onclick={() => toggleBank(list)} aria-pressed={on}
                   aria-label={t('level.bank_aria', { bank: String(b + 1).padStart(2, '0') })}>{String(b + 1).padStart(2, '0')}</button>
           {#each [0, 1, 2, 3] as k (k)}
-            {@const i = b * 4 + k}
+            {const i = $derived(b * 4 + k)}
             {#if list.includes(i)}
-              <button class="pre" class:on={level.picked.includes(i)} aria-pressed={level.picked.includes(i)} onclick={() => level.toggle(i)}>
+              <button class={['pre', { on: level.picked.includes(i) }]} aria-pressed={level.picked.includes(i)} onclick={() => level.toggle(i)}>
                 <span class="lab">{presetLabel(i)}</span>
                 <span class="nm">{studio.presets[i]?.name || t('ctl.unnamed')}</span>
               </button>
@@ -164,9 +165,9 @@
         <span role="columnheader">{t('level.col_note')}</span>
       </div>
       {#each props as p (p.index)}
-        {@const s = status(p)}
-        {@const can = (p.status === 'ok' || p.status === 'limit') && p.next !== p.volume}
-        <div class="row" role="row" class:off={!can || level.keep.includes(p.index)}>
+        {const s = $derived(status(p))}
+        {const can = $derived((p.status === 'ok' || p.status === 'limit') && p.next !== p.volume)}
+        <div class={['row', { off: !can || level.keep.includes(p.index) }]} role="row">
           <span role="cell">
             <input type="checkbox" checked={can && !level.keep.includes(p.index)} disabled={!can}
                    aria-label={t('level.apply_row', { label: p.label })} onchange={() => level.toggleRow(p.index)} />
@@ -174,7 +175,7 @@
           <span role="cell" class="who"><b>{p.label}</b> {p.name || t('ctl.unnamed')}</span>
           <span role="cell" class="r val">{p.lufs === null ? '—' : `${num(p.lufs)} LUFS`}</span>
           <span role="cell" class="r val">{p.volume}{#if p.next !== p.volume}<i> → </i><b>{p.next}</b>{/if}</span>
-          <span role="cell" class="r val" class:up={p.change > 0.05} class:down={p.change < -0.05}>
+          <span role="cell" class={['r val', { up: p.change > 0.05, down: p.change < -0.05 }]}>
             {p.status === 'silent' || p.status === 'zero' ? '—' : `${signed(p.change)} dB`}
           </span>
           <span role="cell" class="note {s.tone}">{s.text}</span>

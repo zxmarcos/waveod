@@ -73,7 +73,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_style_border_color(c, rgb(C_SURFACE), 0);
         gesture_bind(c, on_card, i);
         s.card[i] = c;
-        s.icon[i] = theme_icon(c, items[i].icon, C_PRIMARY);
+        s.icon[i] = theme_icon(c, items[i].icon, theme_ink(i, C_PRIMARY));
         lv_obj_set_pos(s.icon[i], IN_X - RING - 1, IN_Y - RING - 1);
         s.name[i] = theme_label(c, &font_value_20, C_PRIMARY, 0);
         lv_label_set_long_mode(s.name[i], LV_LABEL_LONG_DOT);
@@ -119,7 +119,7 @@ static void refresh(struct ui_ctx *ui)
 {
     top_bar_sub(T(MSG_UTILS_TITLE));
     for (int i = 0; i < CARDS; i++) {
-        theme_set_border(s.card[i], i == s.sel ? C_PRIMARY : C_SURFACE);
+        theme_set_border(s.card[i], i == s.sel ? C_PRIMARY : theme_edge(i, C_SURFACE));
         theme_set_text(s.name[i], T(items[i].name));
     }
     subs(ui);
