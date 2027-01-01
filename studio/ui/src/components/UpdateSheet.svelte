@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   // A newer waveod on GitHub: what changed (the release's notes), what here is older (the pedal's firmware, this
   // Studio) and the way to each update. Opened by itself once per version (updates.popUp), by the top bar's
   // notice and from the pedal screen.
@@ -40,7 +41,7 @@
 </script>
 
 <div class="veil" role="presentation" onclick={() => (updates.open = false)}></div>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="upd-title" tabindex="-1" onkeydown={key} use:take>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="upd-title" tabindex="-1" onkeydown={key} {@attach fromAction(take)}>
   <h3 id="upd-title">{t('upd.title', { version: r.tag })}</h3>
   <p class="sub">{updates.any ? t('upd.sub') : t('upd.sub_current')}</p>
 

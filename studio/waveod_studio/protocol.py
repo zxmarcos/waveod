@@ -7,7 +7,7 @@ original editor can take the port between operations.
 import struct
 import time
 
-from waveod_studio import controls, irs, wvlib
+from waveod_studio import controls, irs, themes, wvlib
 from waveod_studio.i18n import tr
 from waveod_studio.i18n_lazy import TextList, Texts
 from waveod_studio.usb import htmidi
@@ -72,7 +72,14 @@ SETTING_IDS = dict(
     vol_out_l=99, vol_out_r=100, vol_send=101,                      # 96 and 98 unused (the input's and AUX IN's are
                                                                     # input_level and aux)
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50,                  # read only: degrees C, None = unknown
-    stomp_view=51)                                                  # the stomp tab: 0 cards, 1 + badges, 2 chain
+    stomp_view=51,                                                  # the stomp tab: 0 cards, 1 + badges, 2 chain
+    sleep=52,                                                       # minutes before the screen and LEDs go off, 0 never
+    standby_after=53,                                               # minutes not in use before standby, 0 never
+    standby_sound=54,                                               # 0 muted, 1 the sound goes on
+    standby_dark=55,                                                # 0 the breathing light, 1 none
+    playing_off=56,                                                 # 1: playing does not hold standby off
+    theme=57,                                                       # protocol 32: 0..6, or themes.FIRST + place
+    fs_hold=58)                                                     # a long press, tenths of a second; 0 = 7
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
 SETTING_FLOATS = {48, 49, 50}                                       # the system's: tenths of a degree, NaN unknown
@@ -87,6 +94,9 @@ LAT_ROUTE_NAMES = TextList(('py.lat_route_l', 'py.lat_route_r', 'py.lat_route_se
 LAT_BUSY = 1
 LAT_STATUS = Texts({0: 'py.lat_none', 1: 'py.lat_busy', 2: 'py.lat_ok', 3: 'py.lat_unstable', 4: 'py.lat_no_signal',
                     5: 'py.lat_clipped', 6: 'py.cancelled'})
+# protocol 32 (wv_theme_msgs.c): custom themes, and a user IR or Clone slot emptied
+THEMES, THEME_GET, THEME_PUT, THEME_SHOW, MEDIA_DELETE = range(0x1F000034, 0x1F000039)
+THEME_ERRORS = Texts({-1: 'py.err_args', -2: 'py.err_full', -3: 'py.err_flash'})
 CHUNK = 0x2000
 FLASH_SIZE = 0x800000
 ORIGINS = Texts({0: 'py.origin_user', 1: 'py.origin_factory', 2: 'py.empty'})
@@ -671,6 +681,45 @@ class Pedal:
         err, = struct.unpack_from('<i', r)
         if err:
             raise PedalError(tr('py.drum_empty', n=place + 1))
+
+    # ------------------------------------------------------------------ custom themes (protocol 32, themes.py)
+    def themes(self):
+        """the themes on the pedal: [dict(place, base, name)]"""
+        r = self.request(THEMES)
+        out = []
+        for i in range(r[0]):
+            e = r[1 + i * (3 + themes.NAME_MAX):][:3 + themes.NAME_MAX]
+            out.append(dict(place=e[0], base=e[1], name=bytes(e[3:3 + e[2]]).decode('latin-1')))
+        return out
+
+    def theme(self, place):
+        """the record of the theme in `place` (themes.unpack reads it), None when there is none"""
+        r = self.request(THEME_GET, struct.pack('<I', place))
+        _, n = struct.unpack_from('<II', r)
+        return bytes(r[8:8 + n]) if n else None
+
+    def put_theme(self, place, record):
+        """keep `record` (themes.pack) in `place`, replacing what it held; b'' removes the theme"""
+        r = self.request(THEME_PUT, struct.pack('<II', place, len(record)) + bytes(record), timeout=8.0)
+        _, err = struct.unpack_from('<Ii', r)
+        if err:
+            raise PedalError(tr('py.theme_failed', error=THEME_ERRORS.get(err) or tr('py.err_n', n=err)))
+
+    def show_theme(self, record=b''):
+        """the pedal's screens in the colours of `record`, nothing stored: it lasts 30 s unless sent again;
+        b'' ends it"""
+        r = self.request(THEME_SHOW, struct.pack('<I', len(record)) + bytes(record))
+        err, = struct.unpack_from('<i', r)
+        if err:
+            raise PedalError(tr('py.theme_failed', error=THEME_ERRORS.get(err) or tr('py.err_n', n=err)))
+
+    def delete_media(self, clone, slot):
+        """empty user IR slot `slot` (0..19), or with `clone` Clone slot `slot` (0..32). What it held is gone: the
+        caller saves it first."""
+        r = self.request(MEDIA_DELETE, struct.pack('<II', 1 if clone else 0, slot), timeout=10.0)
+        _, err = struct.unpack_from('<Ii', r)
+        if err:
+            raise PedalError(tr('py.delete_failed', n=slot + 1))
 
     # ------------------------------------------------------------------ remote controls, the display (protocol 15)
     def controls(self, buttons=(), turn=(0, 0, 0, 0), touch=None, pots=(None, None, None)):

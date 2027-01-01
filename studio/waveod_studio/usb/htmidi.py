@@ -320,7 +320,7 @@ class Port:
         self.close()
 
 
-if sys.platform == 'darwin':                        # macOS: the same names on CoreMIDI (usb/coremidi.py)
+if sys.platform in ('darwin', 'ios'):               # macOS, iOS: the same names on CoreMIDI (usb/coremidi.py)
     from .coremidi import list_ports, Port         # noqa: E402,F401,F811
 elif sys.platform == 'linux':                       # Linux: the same names on ALSA rawmidi (usb/rawmidi.py)
     from .rawmidi import list_ports, Port          # noqa: E402,F401,F811

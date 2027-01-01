@@ -101,10 +101,27 @@ const RAW: [string, MsgKey, string, string, string, string, IconName][] = [
   ['VOL', 'menu.vol', '#B5C159', '#1F2206', '#626A03', '#E5EAC9', 'VOL'],
 ];
 
+/** what Dark Rainbow (fills of its own), Rainbow (colours and fills) and Warm (Rainbow's fills) change, in the order
+    above (src/ui/theme.c slate_dim, rainbow_bright, rainbow_dim) */
+const SLATE_DARK = [
+  '#003336', '#3A2138', '#421F25', '#431F1D', '#3F240C', '#342B04', '#342B04', '#183219', '#302543', '#122D45', '#00342C', '#422115', '#232947', '#232947', '#232947', '#2B2E0A',
+];
+const RAINBOW_COLOR = [
+  '#00D9E2', '#F29AEA', '#FF94A8', '#FF968E', '#FFA554', '#DBBC3C', '#DBBC3C', '#7ED681', '#CCA7FF', '#68C5FF', '#04DBC1', '#FF9B74', '#A1B5FF', '#A1B5FF', '#A1B5FF', '#BBC84F',
+];
+const RAINBOW_DARK = [
+  '#003C41', '#471E44', '#521A26', '#531B19', '#4E2300', '#3E2F00', '#3E2F00', '#0C3B11', '#372454', '#003258', '#003D32', '#521D09', '#242B5B', '#242B5B', '#242B5B', '#303400',
+];
+
 /** name: in the language now; colours: in the theme now (getters, so a page reading them follows both) */
 export const MENUS: MenuInfo[] = RAW.map(([tag, key, color, dark, lcolor, ldark, icon], menu) =>
-  ({ menu, tag, get name() { return t(key); }, get color() { return look.light ? lcolor : color; },
-     get dark() { return look.light ? ldark : dark; }, icon }));
+  ({ menu, tag, get name() { return t(key); }, get color() {
+       return look.light ? lcolor : look.theme === 'rainbow' ? RAINBOW_COLOR[menu] : color;
+     },
+     get dark() {
+       return look.light ? ldark : look.theme === 'rainbow' || look.theme === 'warm' ? RAINBOW_DARK[menu]
+         : look.theme === 'dark-rainbow' ? SLATE_DARK[menu] : dark;
+     }, icon }));
 /** the menus the browser offers: all of them, FX Loop, Send and Return included (ui_menus, since waveod runs them) */
 export const BROWSABLE = MENUS;
 

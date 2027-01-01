@@ -4,12 +4,14 @@
   from being overwritten.
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import T3kSheet from './T3kSheet.svelte';
   import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { KIND, nam } from '../lib/nam.svelte';
   import { t3k } from '../lib/t3k.svelte';
+  import { inMobileApp } from '../lib/api';
   import { decimal, num, t } from '../lib/i18n.svelte';
   import type { NamFile } from '../lib/types';
 
@@ -51,8 +53,8 @@
     <div class="body">
       <div class="slots" role="listbox" aria-label={t('nam.slots_aria')}>
         {#each slots as x (x.slot)}
-          <button role="option" aria-selected={x.slot === nam.picked} class="slot {tone(x.kind)}"
-                  class:picked={x.slot === nam.picked} onclick={() => (nam.picked = x.slot)}
+          <button role="option" aria-selected={x.slot === nam.picked} class={['slot', tone(x.kind), { picked: x.slot === nam.picked }]}
+ onclick={() => (nam.picked = x.slot)}
                   ondblclick={() => { nam.picked = x.slot; void nam.choose(); }}>
             <span class="num">{x.slot + 1}</span>
             <span class="nm">{x.kind === KIND.EMPTY ? t('nam.empty') : x.name}</span>
@@ -85,9 +87,11 @@
             <button class={s.kind === KIND.EMPTY ? 'primary' : 'warn'} onclick={() => nam.choose()}>
               <Icon name="upload" size={16} stroke={2.1} /> {s.kind === KIND.EMPTY ? t('nam.write_capture') : t('nam.replace_capture')}
             </button>
+            {#if !inMobileApp}<!-- its page opens on the computer -->
             <button onclick={() => t3k.begin('nam', (f) => nam.offer(f as NamFile))}>
               <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
+            {/if}
           </div>
         </section>
       {/if}
@@ -96,13 +100,13 @@
 </div>
 
 {#if d}
-  {@const old = slots?.[d.slot]}
+  {const old = $derived(slots?.[d.slot])}
   <div class="veil" role="presentation" onclick={() => !d.busy && (nam.draft = null)}></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="nam-title" tabindex="-1" onkeydown={key}>
     <h3 id="nam-title">{t('nam.confirm_title', { n: d.slot + 1 })}</h3>
     <p class="file"><Icon name="file" size={15} stroke={2} /> {d.file.file}</p>
     {#if d.file.source}
-      {@const src = d.file.source}
+      {const src = $derived(d.file.source)}
       <p class="source"><img src={t3kMark} alt="TONE3000" />
         <button onclick={() => t3k.open(src.url)}>{t('t3k.source', { title: src.title, creator: src.creator })}</button>
         {#if src.license}<span>· {src.license.toUpperCase()}</span>{/if}</p>
@@ -120,13 +124,13 @@
       </dl>
     {/if}
     <label class="name"><span>{t('nam.name_label')}</span>
-      <input bind:value={d.name} maxlength="16" spellcheck="false" use:take />
+      <input bind:value={d.name} maxlength="16" spellcheck="false" {@attach fromAction(take)} />
     </label>
     {#if d.file.lite && d.file.convert}
       <div class="seg" role="radiogroup" aria-label={t('nam.engine_aria')}>
-        <button role="radio" aria-checked={d.engine === 'nam'} class:on={d.engine === 'nam'} disabled={d.busy}
+        <button role="radio" aria-checked={d.engine === 'nam'} class={{ on: d.engine === 'nam' }} disabled={d.busy}
                 onclick={() => (d.engine = 'nam')}>{t('nam.engine_nam')}</button>
-        <button role="radio" aria-checked={d.engine === 'clone'} class:on={d.engine === 'clone'} disabled={d.busy}
+        <button role="radio" aria-checked={d.engine === 'clone'} class={{ on: d.engine === 'clone' }} disabled={d.busy}
                 onclick={() => (d.engine = 'clone')}>{t('nam.engine_clone')}</button>
       </div>
     {/if}
@@ -139,12 +143,12 @@
     {/if}
     {#if d.engine === 'nam' && d.file.rate48}
       <div class="seg" role="radiogroup" aria-label={t('nam.rate_aria')}>
-        <button role="radio" aria-checked={!d.native} class:on={!d.native} onclick={() => (d.native = false)}>{t('nam.rate_48')}</button>
-        <button role="radio" aria-checked={d.native} class:on={d.native} onclick={() => (d.native = true)}>{t('nam.rate_44')}</button>
+        <button role="radio" aria-checked={!d.native} class={{ on: !d.native }} onclick={() => (d.native = false)}>{t('nam.rate_48')}</button>
+        <button role="radio" aria-checked={d.native} class={{ on: d.native }} onclick={() => (d.native = true)}>{t('nam.rate_44')}</button>
       </div>
       <p class="hint">{d.native ? t('nam.native_hint') : t('nam.resampled_hint')}</p>
     {/if}
-    <p class="lost" class:safe={!old || old.kind === KIND.EMPTY}>
+    <p class={['lost', { safe: !old || old.kind === KIND.EMPTY }]}>
       {#if !old || old.kind === KIND.EMPTY}{t('nam.slot_empty')}
       {:else}{t('nam.replaces_before', { n: d.slot + 1 })} <b>{old.name}</b> {t('nam.replaces_after', { kind: old.kind_text })}{/if}
     </p>

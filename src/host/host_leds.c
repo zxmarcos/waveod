@@ -5,6 +5,10 @@
 
 static int colours[LED_COUNT];
 
+void leds_flush(void)
+{
+}
+
 void leds_set(int led, int colour)
 {
     if (led >= 0 && led < LED_COUNT)

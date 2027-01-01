@@ -25,6 +25,12 @@ waveod Studio, the app for your computer, edits the same presets with a mouse an
 alone: loading NAM captures and IRs, installing effects, re-amping, levelling preset volumes, and backing up. See
 [waveod Studio](../../README.md#waveod-studio) in the main README.
 
+## Phone and tablet
+
+[Remote control](../remote.md) lets a phone or tablet play and edit the pedal through waveod Studio. The apps' build
+guides: [iPhone and iPad](../../ios/README.md) and
+[Android](https://github.com/mattlalumiere/waveod/blob/android-app/android/README.md) (on the `android-app` branch until merged).
+
 ## About this manual
 
 The pictures are the pedal's screens (480 × 272) captured in waveod's PC simulator, so they match the firmware

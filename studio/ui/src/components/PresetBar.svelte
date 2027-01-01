@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import LevelField from './LevelField.svelte';
   import { ctl } from '../lib/ctl.svelte';
@@ -87,9 +88,9 @@
   }
 </script>
 
-<div class="bar" bind:clientWidth={width} class:narrow={width > 0 && width <= 1220} class:narrowest={width > 0 && width <= 960}>
+<div class={['bar', { narrow: width > 0 && width <= 1220, narrowest: width > 0 && width <= 960 }]} bind:clientWidth={width}>
   <div class="preset">
-    <button class="arrow rail" class:on={studio.rail} aria-pressed={studio.rail} onclick={() => studio.showRail(!studio.rail)}
+    <button class={['arrow rail', { on: studio.rail }]} aria-pressed={studio.rail} onclick={() => studio.showRail(!studio.rail)}
             title={t(studio.rail ? 'rail.hide' : 'rail.show')} aria-label={t('rail.show')}><Icon name="presets" size={16} stroke={2} /></button>
     <button class="arrow" aria-label={t('bar.prev')} disabled={!rig || rig.index === 0}
             onclick={() => rig && go(rig.index - 1)}><Icon name="prev" size={16} stroke={2.2} /></button>
@@ -108,7 +109,7 @@
     <div class="savesheet" role="dialog" aria-label={t('bar.save_aria')}>
       <label>
         <span>{t('bar.name')}</span>
-        <input class="name" bind:value={saveName} maxlength="17" spellcheck="false" use:takeFocus onkeydown={saveKey}
+        <input class="name" bind:value={saveName} maxlength="17" spellcheck="false" {@attach fromAction(takeFocus)} onkeydown={saveKey}
                placeholder={t('ctl.unnamed')} aria-label={t('preset.name_aria')} />
       </label>
       <label>
@@ -138,14 +139,14 @@
   <div class="scenewrap">
   <div class="group" role="radiogroup" aria-label={t('preset.scenes')}>
     {#each rig?.scene.names ?? ['', '', '', ''] as name, n (n)}
-      <button role="radio" aria-checked={rig?.scene.active === n} class:on={rig?.scene.active === n}
+      <button role="radio" aria-checked={rig?.scene.active === n} class={{ on: rig?.scene.active === n }}
               title={name || t('preset.scene_n', { n: n + 1 })} onclick={() => studio.scene(n)}>
         <b>C{n + 1}</b>{#if n === rig?.scene.active && !isDefault(name, n)}<small>{name}</small>{/if}
       </button>
     {/each}
   </div>
   {#if studio.canEditScenes}
-    <button class="round more" class:open={sceneMenu} onclick={openScenes} aria-haspopup="menu" aria-expanded={sceneMenu}
+    <button class={['round more', { open: sceneMenu }]} onclick={openScenes} aria-haspopup="menu" aria-expanded={sceneMenu}
             title={t('bar.scene_menu_title', { n: act + 1 })} aria-label={t('bar.scene_menu_aria')}><Icon name="more" size={16} stroke={2} /></button>
   {/if}
 
@@ -161,7 +162,7 @@
         {/each}
       </div>
       {#if renaming}
-        <input class="rename" bind:value={sceneName} maxlength="10" spellcheck="false" use:takeFocus onkeydown={nameKey}
+        <input class="rename" bind:value={sceneName} maxlength="10" spellcheck="false" {@attach fromAction(takeFocus)} onkeydown={nameKey}
                aria-label={t('bar.scene_name_aria')} placeholder={t('ctl.scene', { n: act + 1 })} />
         <p class="hint">{t('bar.scene_name_hint')}</p>
       {:else}
@@ -183,7 +184,7 @@
   </button>
   {#if studio.canLevels}
     <!-- what each block does to the level, in the place of the knobs' panel (LevelsPanel.svelte) -->
-    <button class="pill" class:on={levels.open} aria-pressed={levels.open} disabled={!rig}
+    <button class={['pill', { on: levels.open }]} aria-pressed={levels.open} disabled={!rig}
             onclick={() => levels.show(!levels.open)} title={t('levels.pill_title')} aria-label={t('levels.title')}>
       <Icon name="levels" size={16} stroke={1.9} /> <span class="ptext">{t('levels.title')}</span>
     </button>
@@ -198,7 +199,7 @@
     <LevelField label="Vol" value={rig?.volume ?? null} min={0} max={100} disabled={!rig}
                 title={t('bar.volume_title')} onchange={(v) => studio.setVolume(v)} />
   </div>
-  <button class="pill save" class:idle={!rig?.dirty} disabled={!rig} onclick={openSave} aria-haspopup="dialog" aria-expanded={saving}
+  <button class={['pill save', { idle: !rig?.dirty }]} disabled={!rig} onclick={openSave} aria-haspopup="dialog" aria-expanded={saving}
           title={rig ? t('bar.save_title', { label: presetLabel(rig.index) }) : ''}>
     <Icon name="save" size={16} stroke={2} /> {t('bar.save')}
   </button>
@@ -208,10 +209,10 @@
     <div class="list" role="dialog" aria-label={t('tab.presets')}>
       <!-- svelte-ignore a11y_autofocus -->
       <input type="search" placeholder={t('bar.search')} bind:value={filter} autofocus />
-      <ul role="listbox" use:showCurrent>
+      <ul role="listbox" {@attach fromAction(showCurrent)}>
         {#each shown as p (p.index)}
           <li role="option" aria-selected={p.index === rig?.index}>
-            <button class:current={p.index === rig?.index} class:vacant={p.place === 2} onclick={() => go(p.index)}>
+            <button class={{ current: p.index === rig?.index, vacant: p.place === 2 }} onclick={() => go(p.index)}>
               <span class="num">{presetLabel(p.index)}</span>
               <span>{p.place === 2 ? t('presets.vacant') : p.name || t('ctl.unnamed')}</span>
               {#if p.place === 1}<span class="orig" title={t('bar.original_title')}>{t('bar.original')}</span>{/if}
@@ -228,7 +229,7 @@
          onkeydown={confirmKey}>
       <p id="confirm-text">{t('bar.confirm', { label: presetLabel(rig.index), to: presetLabel(ask) })}</p>
       <div class="actions">
-        <button class="primary" use:focusNode onclick={() => resolve('save')}>{t('bar.save_switch')}</button>
+        <button class="primary" {@attach fromAction(focusNode)} onclick={() => resolve('save')}>{t('bar.save_switch')}</button>
         <button onclick={() => resolve('discard')}>{t('bar.discard_changes')}</button>
         <button onclick={() => (ask = null)}>{t('common.cancel')}</button>
       </div>

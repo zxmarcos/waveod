@@ -38,7 +38,8 @@ struct settings {
     uint8_t cpu_clock;                      /* index of settings_cpu_mhz: 0 = 600 MHz, else an overclock */
     uint8_t scene_view;                     /* the scenes tab: 0 the cards, 1 the chain over the scene keys, 2 the same with
                                                BANK - / + over C / D (SETTINGS_SCENE_VIEWS) */
-    uint8_t theme;                          /* the screens' colours: ui/theme.h enum theme_id (0 = Dark) */
+    uint8_t theme;                          /* the screens' colours: ui/theme.h enum theme_id (0 = Dark), or a custom
+                                               theme (fw/wv_theme.h) */
     uint8_t tuner_mono;                     /* the tuner reads one note only: no strummed view of the six strings */
     uint8_t io_vol[SETTINGS_JACKS];         /* each jack's own volume, 0..100 (100 = as it comes), enum io_jack;
                                                model/io_volume.h. JACK_INPUT and JACK_AUX: always 100, unused */
@@ -54,6 +55,15 @@ struct settings {
                                                (SETTINGS_STOMP_VIEWS) */
     uint32_t editor_off[SETTINGS_EDITORS_OFF];  /* the blocks whose module's editor failed (app/recovery.c), 0 = none:
                                                edited with their rows until the effects' library is written again */
+    uint8_t sleep_min;                      /* minutes with no control touched before the screen and the footswitch LEDs
+                                               go off (0 = never; ui/idle_plan.h), at most SETTINGS_SLEEP_MAX: REST on the screen */
+    uint8_t standby_min;                    /* minutes not in use before STANDBY (0 = never), at most
+                                               SETTINGS_SLEEP_MAX */
+    uint8_t standby_sound;                  /* STANDBY: 0 = muted, 1 = the sound goes on */
+    uint8_t standby_dark;                   /* STANDBY's light: 0 = breathing red, 1 = none */
+    uint8_t playing_off;                    /* 1 = playing does not hold STANDBY off */
+    uint8_t fs_hold;                        /* a footswitch's long press in tenths of a second, one of
+                                               settings_hold_tenths; 0 = the usual 0.7 s */
 };
 
 #define EQ_PROFILES 10                       /* the global EQ's profiles (model/eq_profile.h) */
@@ -64,7 +74,15 @@ extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off),
 #define SETTINGS_CPU_CHOICES 5
 #define SETTINGS_SCENE_VIEWS 3
 #define SETTINGS_STOMP_VIEWS 3
-#define SETTINGS_THEMES 4
+#define SETTINGS_THEMES 7
+#define SETTINGS_SLEEP_MAX 60
+#define SETTINGS_HOLD_CHOICES 5
+extern const uint8_t settings_hold_tenths[SETTINGS_HOLD_CHOICES];    /* 3, 5, 7, 10, 15 */
+/* fs_hold in milliseconds */
+static inline unsigned settings_hold_ms(uint8_t fs_hold)
+{
+    return fs_hold ? fs_hold * 100u : 700u;
+}
 extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720, 792, 816 */
 
 /* The editor in the module of block `id`: whether it is off; off from now on; all of them on again. */

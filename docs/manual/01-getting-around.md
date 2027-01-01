@@ -127,6 +127,30 @@ long. The next control lights it again. A footswitch also does what it always do
 button or a touch only lights the screen and changes nothing. Moving **MASTER** or an expression pedal lights it too,
 and they go on doing their job. The message `Too much for the processor` ([above](#messages)) lights it as well.
 
+### Rest, standby and stage lock
+
+Settings, page 3, `Power` holds the pedal's timers. All are off as the pedal comes.
+
+**Rest** (`Rest after`) turns off the footswitch LEDs as well as the screen, after its time with no control touched.
+The sound is not touched. A footswitch wakes the pedal and does its job on the first press; a knob, a button or a
+touch only wakes it; **MASTER**, an expression pedal or a preset loaded from the computer or over MIDI wake it too.
+
+**Standby** (`Standby after`, or the `Standby` action on a footswitch) is for a break:
+
+- The screen is off and, with `Standby light` on, all the footswitch LEDs breathe slowly in red.
+- With `Standby sound` on `Mute` the pedal makes no sound at all, not even your dry guitar, and stops running the
+  effects. With `Keep playing` it sounds as before.
+- Any control wakes it and does nothing else, **footswitches too**, so you cannot change preset by accident. Press
+  again to use it. An expression pedal wakes it only with a clear move (about a fifth of its travel), so that a
+  noisy reading does not.
+- The timer waits while the pedal is in use: the tuner or a measurement on screen, a loop recording or playing, the
+  drums, USB audio open on the computer and, with `Playing keeps awake` on, the guitar being played. The `Standby`
+  action goes into standby at once, whatever is going on.
+
+**Stage lock** (`Stage lock`) is for the stage: the knobs, the buttons and the touch screen do nothing, so nothing is
+changed by a bump. The footswitches, the expression pedals and **MASTER** work as always. Hold the **MENU knob** to
+unlock. Switching the pedal off unlocks it too.
+
 ## Moving between screens
 
 These work on almost every screen:

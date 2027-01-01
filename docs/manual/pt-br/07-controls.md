@@ -68,6 +68,30 @@ knob não existe, o cartão dela ganha um anel âmbar e um sinal de aviso, com o
 | **knobs 1, 2, 3** | Nada. |
 | Outros botões | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
+### A a D como chaves de cena
+
+O botão `A–D`, à direita de `C + D`, faz **A** a **D** chamarem as cenas 1 a 4 ([Cenas](06-scenes.md)) sem configurar
+cada footswitch. Ele aparece nos modos Presets e Stomp e vale para o modo cujos footswitches o mapa mostra. No modo
+Cenas, **A** a **D** já são as cenas.
+
+![O cartão A–D para cenas](../images/07_map_scenes.png)
+
+- `Hold`: segurar **A** a **D** por 0,7 s chama a cena. O toque faz o que fazia, mas age quando você tira o pé.
+- `Press`: pisar em **A** a **D** chama a cena, e o que o toque fazia deixa de existir. As ações de segurar, quando
+  há, ficam, e então o toque age quando você tira o pé.
+- `this preset` muda o preset em que você está; salve para manter. `every preset` é gravado na hora. Um preset com
+  ações próprias em **A** a **D** fica com elas.
+- `Remove` tira as ações de cena. No modo Presets, remover de todos os presets devolve a **A** a **D** o preset de
+  cada um.
+
+No modo Presets, `Hold` ocupa o lugar de segurar um footswitch para carregar o preset dele. Um footswitch com a
+segunda função em `ALTERNATE` passa para `FREE`, porque um alternado não tem segurar. Aberto pelas Configurações,
+onde o mapa mostra as ações de todos os presets, o cartão tem só as duas opções `every preset`.
+
+Se a `Preset key` tem ações próprias de segurar, elas valem no footswitch do preset em que você está.
+
+Para mudar um footswitch depois, toque no cartão dele ([A tela de um footswitch](#a-tela-de-um-footswitch)).
+
 ### A visualização em lista
 
 ![A visualização em lista](../images/07_map_list.png)
@@ -76,7 +100,8 @@ As mesmas teclas, como linhas, em grupos: `Footswitches` (**A** a **D**, **BANK 
 footswitches externos, `External 1` e `External 2`), `Pairs` (com `Preset key` no modo Presets), `Expression`
 (`Toe switch`, os dois lados do pedal 1 e o pedal 2), `Modulators`, `MIDI` (os control changes que têm ações) e
 `Knobs`. Cada linha mostra as duas primeiras ações dela (`+2` quando há mais) e, à direita, `Every preset` quando
-elas são as ações de todos os presets. A linha de baixo diz `MENU: open · hold CTRL: cards`.
+elas são as ações de todos os presets. A linha de baixo diz `MENU: open · hold CTRL: cards`. Nos modos Presets e Stomp, a linha `A–D`, abaixo de
+`External 2`, abre [A a D como chaves de cena](#a-a-d-como-chaves-de-cena).
 
 A lista é o único caminho para as telas dos footswitches externos.
 
@@ -439,6 +464,7 @@ footswitch tem ações de `Hold`.
 | Função | O que faz |
 |---|---|
 | `Tap tempo` | Marca o andamento. |
+| `Standby` | Põe a pedaleira em [espera](01-getting-around.md#repouso-espera-e-trava-de-palco). Deixe-a sozinha na lista: depois de uma ação que carrega um preset, o resto da lista não roda. |
 | `Tuner` | Abre o afinador ([Afinador](09-tuner.md#o-afinador)). |
 | `Looper` | Abre o looper ([Looper](10-looper.md#o-looper)). |
 | `Drums` | Faz a bateria começar ou parar ([A bateria pelos footswitches](11-drums.md#a-bateria-pelos-footswitches)). |

@@ -133,7 +133,7 @@ def get(url):
             return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, ''
-    except urllib.error.URLError:
+    except (urllib.error.URLError, ConnectionError):
         return 0, ''                                # the receiver is gone (closed after its callback)
 
 

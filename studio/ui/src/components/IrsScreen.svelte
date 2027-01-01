@@ -4,12 +4,14 @@
   pedal keeps of it (1024 samples at 44.1 kHz) and at what the slot loses.
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import T3kSheet from './T3kSheet.svelte';
   import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { irs } from '../lib/irs.svelte';
   import { t3k } from '../lib/t3k.svelte';
+  import { inMobileApp } from '../lib/api';
   import type { IrFile } from '../lib/types';
   import { curvePath, response, topOf } from '../lib/irmath';
   import { num, t, tn } from '../lib/i18n.svelte';
@@ -70,13 +72,12 @@
     <div class="body">
       <div class="slots" role="listbox" aria-label={t('irs.slots_aria')}>
         {#each slots as x, i (x.slot)}
-          <button role="option" aria-selected={x.slot === irs.picked} class="slot" class:empty={!x.used}
-                  class:picked={x.slot === irs.picked} onclick={() => { irs.picked = x.slot; irs.renaming = false; }}
+          <button role="option" aria-selected={x.slot === irs.picked} class={['slot', { empty: !x.used, picked: x.slot === irs.picked }]} onclick={() => { irs.picked = x.slot; irs.renaming = false; }}
                   ondblclick={() => { irs.picked = x.slot; void irs.choose(); }}>
             <span class="num">{x.slot + 1}</span>
             <span class="nm">{x.used ? x.name : t('irs.empty')}</span>
             {#if curves[i]}
-              {@const c = curves[i]!}
+              {const c = $derived(curves[i]!)}
               <svg class="spark" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true">
                 <path d={curvePath(c, 120, 26, topOf(c), 36)} />
               </svg>
@@ -86,12 +87,12 @@
       </div>
 
       {#if s}
-        <section class="detail" class:empty={!s.used} aria-label="IR {s.slot + 1}">
+        <section class={['detail', { empty: !s.used }]} aria-label="IR {s.slot + 1}">
           <div class="headrow">
             <div class="who">
               <span class="label">IR {s.slot + 1}</span>
               {#if irs.renaming}
-                <input class="rename" bind:value={draftName} maxlength="16" spellcheck="false" use:take onkeydown={renameKey}
+                <input class="rename" bind:value={draftName} maxlength="16" spellcheck="false" {@attach fromAction(take)} onkeydown={renameKey}
                        onblur={() => (irs.renaming = false)} aria-label={t('irs.name_aria')} />
                 <p class="hint">{t('irs.rename_hint')}</p>
               {:else}
@@ -122,9 +123,11 @@
             <button class={s.used ? 'warn' : 'primary'} onclick={() => irs.choose()}>
               <Icon name="upload" size={16} stroke={2.1} /> {s.used ? t('irs.replace_wav') : t('irs.write_wav')}
             </button>
+            {#if !inMobileApp}<!-- its page opens on the computer -->
             <button onclick={() => t3k.begin('ir', (f) => irs.offer(f as IrFile))}>
               <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
+            {/if}
           </div>
         </section>
       {/if}
@@ -133,14 +136,14 @@
 </div>
 
 {#if d && fresh}
-  {@const was = slots?.[d.slot]}
+  {const was = $derived(slots?.[d.slot])}
   <div class="veil" role="presentation" onclick={() => !d.busy && (irs.draft = null)}></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ir-title" tabindex="-1" onkeydown={sheetKey}>
     <h3 id="ir-title">{t('irs.confirm_title', { n: d.slot + 1 })}</h3>
     <p class="file"><Icon name="file" size={15} stroke={2} /> {d.file.file} · {d.file.fmt} {d.file.bits} bits · {num(d.file.rate / 1000, 1)} kHz
       · {d.file.channels === 1 ? t('irs.mono') : t('irs.channels', { n: d.file.channels })} · {num(d.file.ms, 1)} ms</p>
     {#if d.file.source}
-      {@const src = d.file.source}
+      {const src = $derived(d.file.source)}
       <p class="source"><img src={t3kMark} alt="TONE3000" />
         <button onclick={() => t3k.open(src.url)}>{t('t3k.source', { title: src.title, creator: src.creator })}</button>
         {#if src.license}<span>· {src.license.toUpperCase()}</span>{/if}</p>
@@ -160,14 +163,14 @@
       <div><dt>{t('irs.peak')}</dt><dd>{num(d.file.peak_db, 1)} dBFS{d.file.normalized ? ` · ${d.file.gain_db >= 0 ? '+' : ''}${num(d.file.gain_db, 1)} dB` : ''}</dd></div>
     </dl>
     <div class="seg" role="radiogroup" aria-label={t('irs.level_aria')}>
-      <button role="radio" aria-checked={!d.normalize} class:on={!d.normalize} onclick={() => irs.normalize(false)}>{t('irs.level_file')}</button>
-      <button role="radio" aria-checked={d.normalize} class:on={d.normalize} onclick={() => irs.normalize(true)}>{t('irs.level_match')}</button>
+      <button role="radio" aria-checked={!d.normalize} class={{ on: !d.normalize }} onclick={() => irs.normalize(false)}>{t('irs.level_file')}</button>
+      <button role="radio" aria-checked={d.normalize} class={{ on: d.normalize }} onclick={() => irs.normalize(true)}>{t('irs.level_match')}</button>
     </div>
     {#if d.file.clipped}<p class="lost">{tn('irs.clipped', d.file.clipped)}</p>{/if}
     <label class="name"><span>{t('irs.name_label')}</span>
-      <input bind:value={d.name} maxlength="16" spellcheck="false" use:take />
+      <input bind:value={d.name} maxlength="16" spellcheck="false" {@attach fromAction(take)} />
     </label>
-    <p class="lost" class:safe={!was?.used}>
+    <p class={['lost', { safe: !was?.used }]}>
       {#if !was?.used}{t('irs.slot_empty')}
       {:else}{t('irs.replaces_before', { n: d.slot + 1 })} <b>{was.name}</b>. {t('irs.replaces_after')}{/if}
     </p>

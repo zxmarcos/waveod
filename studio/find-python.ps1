@@ -1,4 +1,4 @@
-# The newest Python 3.10+ on this computer, for the .bat launchers: the PATH's, the py launcher's and the usual
+# The newest Python 3.11+ on this computer, for the .bat launchers: the PATH's, the py launcher's and the usual
 # install folders, each asked for its version (folder names sort 38 after 313). Prints its path, or nothing.
 $found = @()
 foreach ($name in 'python', 'python3') {
@@ -14,7 +14,7 @@ foreach ($pattern in "$env:LOCALAPPDATA\Programs\Python\Python3*", "$env:Program
     }
 }
 $best = $null
-$bestVersion = [version]'3.10'
+$bestVersion = [version]'3.11'
 foreach ($exe in ($found | Where-Object { $_ -and $_ -notmatch 'WindowsApps' -and (Test-Path $_) } | Select-Object -Unique)) {
     $v = & $exe -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null
     if ($v -and [version]$v -ge $bestVersion) {

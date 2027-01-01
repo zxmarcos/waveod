@@ -64,7 +64,7 @@
       <h1>{t('tab.drums')}</h1>
       <span class="sub">{t('drums.sub')}</span>
     </div>
-    <div class="transport" class:on={st?.playing} aria-live="polite">
+    <div class={['transport', { on: st?.playing }]} aria-live="polite">
       {#if st?.playing}
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
         <span>{t('drums.playing')} <b>{playingSlot ? `M${(st.playing_place ?? 0) + 1} ${playingSlot.name}` : t('drums.bank_rhythm')}</b></span>
@@ -86,7 +86,7 @@
       <ol onkeydown={listKey}>
         {#each st?.slots ?? Array(20).fill(null) as s, k (k)}
           <li>
-            <button data-i={k} class:picked={k === i} class:vacant={!s} class:playing={drums.isPlaying(k)}
+            <button data-i={k} class={[{ picked: k === i, vacant: !s, playing: drums.isPlaying(k) }]}
                     tabindex={k === i ? 0 : -1} onclick={() => drums.pick(k)}
                     ondblclick={() => (s ? drums.toggle(k) : drums.importFor(k))}
                     aria-current={k === i ? 'true' : undefined}>
@@ -135,7 +135,7 @@
           <div><dt>{t('drums.events')}</dt><dd>{t('drums.of', { n: slot.events, max: st.max_events })}</dd></div>
         </dl>
         <div class="actions">
-          <button class="play" class:on={drums.isPlaying(i)} onclick={() => drums.toggle(i)} title={t('drums.space')}>
+          <button class={['play', { on: drums.isPlaying(i) }]} onclick={() => drums.toggle(i)} title={t('drums.space')}>
             <Icon name={drums.isPlaying(i) ? 'stop' : 'play'} size={16} stroke={2.4} />
             {drums.isPlaying(i) ? t('drums.stop') : t('drums.play')}
           </button>

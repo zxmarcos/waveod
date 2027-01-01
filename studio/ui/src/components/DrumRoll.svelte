@@ -32,7 +32,7 @@
 <div class="roll">
   <div class="names" style:padding-top="{RULER}px">
     {#each ROW_ORDER as s (s)}
-      <span class:unused={!used.has(s)} style:--c={SOUND_COLOR(s)} style:height="{ROW}px">{soundName(s)}</span>
+      <span class={{ unused: !used.has(s) }} style:--c={SOUND_COLOR(s)} style:height="{ROW}px">{soundName(s)}</span>
     {/each}
   </div>
   <div class="scroll" bind:this={box}>

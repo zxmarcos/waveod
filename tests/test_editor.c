@@ -334,7 +334,7 @@ int irfs_apply(const char *in_path, const char *ops_path, const char *out_path)
         else if (h[0] == 1)
             irfs_rename(kind, h[2], name);
         else
-            irfs_delete_clone(h[2]);
+            irfs_delete(kind, h[2]);
     }
     fclose(ops);
     FILE *out = fopen(out_path, "wb");

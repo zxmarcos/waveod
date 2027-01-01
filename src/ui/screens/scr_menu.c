@@ -116,7 +116,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         gesture_bind(c, on_card, i);
         s.card[i] = c;
         /* children sit inside the border */
-        s.icon[i] = theme_icon(c, items[i].icon, C_PRIMARY);
+        s.icon[i] = theme_icon(c, items[i].icon, theme_ink(i, C_PRIMARY));
         lv_obj_set_pos(s.icon[i], IN_X - RING - 1, IN_Y - RING - 1);
         int sub_y = CARD_H - RING - IN_Y - LH_12;
         s.name[i] = theme_label(c, &font_value_20, C_PRIMARY, 0);        /* name_set places it */
@@ -216,7 +216,7 @@ static void refresh(struct ui_ctx *ui)
         if (text_w(T(items[i].name), &font_value_20) > CARD_W - 2 * IN_X)
             f = &font_body_16;
     for (int i = 0; i < CARDS; i++) {
-        theme_set_border(s.card[i], i == s.sel ? C_PRIMARY : C_SURFACE);   /* the cursor: the ring only */
+        theme_set_border(s.card[i], i == s.sel ? C_PRIMARY : theme_edge(i, C_SURFACE));   /* the cursor: the ring only */
         name_set(s.name[i], T(items[i].name), f);
     }
     subs(ui);

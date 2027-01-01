@@ -148,7 +148,7 @@
     </header>
 
     {#if studio.placing}
-      {@const pl = studio.placing}
+      {const pl = $derived(studio.placing)}
       <div class="placing" role="status">
         <span><b>{t(pl.op === 'move' ? 'presets.place_move' : 'presets.place_copy', { label: presetLabel(pl.src) })}</b>
           “{studio.presets[pl.src]?.name || t('ctl.unnamed')}”:
@@ -163,15 +163,14 @@
     {/if}
 
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="banks" bind:this={list} onkeydown={key} onscroll={scrolled} class:picking={!!studio.placing}>
+    <div class={['banks', { picking: !!studio.placing }]} bind:this={list} onkeydown={key} onscroll={scrolled}>
       {#each shownBanks as { b, row } (b)}
         <div class="bank">
           <span class="num" aria-hidden="true">{String(b + 1).padStart(2, '0')}</span>
           {#each row as p (p.index)}
-            {@const d = studio.details[p.index]}
-            {@const vacant = isVacant(p)}
-            <button class="card" data-i={p.index} class:vacant class:active={p.active} class:picked={studio.picked === p.index}
-                    class:dim={!matches(p)} class:over={over === p.index} class:from={dragFrom === p.index}
+            {const d = $derived(studio.details[p.index])}
+            {const vacant = $derived(isVacant(p))}
+            <button class={['card', { vacant, active: p.active, picked: studio.picked === p.index, dim: !matches(p), over: over === p.index, from: dragFrom === p.index }]} data-i={p.index}
                     aria-label="{presetLabel(p.index)} {vacant ? t('presets.vacant') : p.name || t('ctl.unnamed')}{p.active ? t('presets.active_suffix') : ''}"
                     aria-current={studio.picked === p.index ? 'true' : undefined}
                     tabindex={studio.picked === p.index || (studio.picked === null && p.index === 0) ? 0 : -1}
@@ -182,14 +181,13 @@
                 <span class="fs">{'ABCD'[p.index % 4]}</span>
                 <span class="name">{vacant ? t('presets.vacant') : p.name || t('ctl.unnamed')}</span>
                 {#if p.active}
-                  <span class="live" title={studio.rig?.dirty ? t('presets.live_dirty') : t('presets.live')}
-                        class:dirty={studio.rig?.dirty}><i></i><span>{t(studio.rig?.dirty ? 'bar.edited' : 'presets.playing')}</span></span>
+                  <span class={['live', { dirty: studio.rig?.dirty }]} title={studio.rig?.dirty ? t('presets.live_dirty') : t('presets.live')}><i></i><span>{t(studio.rig?.dirty ? 'bar.edited' : 'presets.playing')}</span></span>
                 {/if}
               </span>
               <span class="strip" aria-hidden="true">
                 {#if d}
                   {#each d.blocks as blk (blk.slot)}
-                    <i class:off={!blk.on} style:--c={menuInfo(blk.menu).color}></i>
+                    <i class={{ off: !blk.on }} style:--c={menuInfo(blk.menu).color}></i>
                   {/each}
                 {:else if !vacant}
                   <i class="wait"></i><i class="wait"></i><i class="wait"></i>

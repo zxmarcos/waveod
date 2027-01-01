@@ -31,6 +31,12 @@ void test_setting_restore(void)
         case SET_SCENE_EDIT:   st.scene_manual ^= 1; break;
         case SET_SCENE_VIEW:   st.scene_view = 2; break;
         case SET_STOMP_VIEW:   st.stomp_view = 2; break;
+        case SET_SLEEP:        st.sleep_min = 5; break;
+        case SET_STANDBY_MIN:  st.standby_min = 10; break;
+        case SET_STANDBY_SOUND: st.standby_sound = 1; break;
+        case SET_STANDBY_DARK: st.standby_dark = 1; break;
+        case SET_PLAYING_OFF:  st.playing_off = 1; break;
+        case SET_FS_HOLD:      st.fs_hold = 10; break;
         case SET_INPUT_LEVEL:  g.input_level = -7; break;
         case SET_INPUT_MODE:   g.input_mode = INPUT_LINE; break;
         case SET_AUX:          g.aux_level = 80; break;

@@ -1,0 +1,2 @@
+// Signing: your own team goes in Local.xcconfig beside this file, which git ignores.
+#include? "Local.xcconfig"

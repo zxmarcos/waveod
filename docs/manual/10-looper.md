@@ -23,7 +23,7 @@ The top bar shows **‹**, `Looper`, and under it a reminder of what the buttons
   on.
 - **The waveform** of the loop, in the colour of the state. The part already played in this pass is brighter, and a
   white line shows where you are. While the looper is empty it says what to do:
-  `Step on A to record · up to 90 seconds`.
+  `Step on A to record · up to 89 seconds`.
 - **The knob cards**: `Record level`, `Records` (`Before FX` or `After FX`, [below](#before-or-after-the-effects))
   and `Playback` (the loop's level). At 100 / 100 the loop plays back as loud as you played it. `Records` is grey
   while there is a loop: it can only change while the looper is empty.
@@ -48,6 +48,7 @@ The top bar shows **‹**, `Looper`, and under it a reminder of what the buttons
 | **Knob 2** | `Records`: `Before FX` or `After FX`. Only while the looper is empty; otherwise the message `Erase the loop to change where it records`. |
 | **Knob 3** | `Playback` level, 0 to 100. |
 | **MENU knob**: push | Erase the loop, when it is stopped. |
+| **MENU knob**: turn, or tap `Samples` | Open the [samples](#samples-your-own-recordings). |
 | **EXIT** or **‹** | Leave the looper; the loop keeps playing. |
 | **EFX** | The chain ([The chain](04-chain.md#the-chain-screen)); the loop keeps playing. **EXIT** from there goes to the home screen. |
 | Tap a footswitch card | The same as stepping on that footswitch. |
@@ -55,7 +56,7 @@ The top bar shows **‹**, `Looper`, and under it a reminder of what the buttons
 | Tap `Sync`, `Half speed` or `Reverse` | Turn it on or off. |
 | Tap `Records` | Switch between `Before FX` and `After FX` (only while the looper is empty). |
 | Drag `Record level` or `Playback` sideways | Change the level. |
-| **MENU knob**: turn, **CTRL**, **SAVE**, **DRUM**, **GLOBAL**, **EXP**, external footswitches | Nothing while the looper is open. Holding the **D** card does nothing either: tap `Sync` instead. |
+| **CTRL**, **SAVE**, **DRUM**, **GLOBAL**, **EXP**, external footswitches | Nothing while the looper is open. Holding the **D** card does nothing either: tap `Sync` instead. |
 
 The footswitch lights show the looper too: **A** and **B** are red while you record, green while the loop plays
 (blinking when it is stopped), blue while you overdub, and blink red while the empty looper waits for the guitar or
@@ -64,12 +65,32 @@ magenta while `Reverse` is on and **BANK +** yellow while `Half speed` is on.
 
 The levels, `Records` and `Sync` are kept when you leave the screen, and after the pedal restarts.
 
+### Samples: your own recordings
+
+![The samples sheet](images/10_looper_samples.png)
+
+To work on a preset without playing all the time, open the samples: tap `Samples` at the top right of the waveform,
+or turn the MENU knob. Turn it to move the cursor and push to pick, or tap a card. **EXIT** or `Close` shuts the
+sheet, and so does any footswitch, which then does what it always does.
+
+**With the looper empty**, a card (`Mine 1` to `Mine 3`) loads that recording and plays it, before the effects, so what
+you change in the chain is what you hear.
+
+**To keep a recording of yours**, record a loop with `Records` at `Before FX`, open the samples and pick one of the
+`Mine` cards. A card that already holds one asks `Again to replace`: pick it a second time. A recording holds up to
+4 seconds (two bars at 120 BPM, about one and a half at 90); of a longer loop the first 4 seconds are kept. A loop
+recorded `After FX` cannot be kept. Saving takes a few seconds while the screen stands still; the loop keeps
+playing. Recordings are stored slightly compressed and stay after the pedal restarts.
+
+A sample replaces nothing: with a loop in the looper, erase it first (hold **B**). The three recordings sit at the
+end of the effects' memory, so a much larger effect library in a later update could erase them.
+
 ### Before or after the effects
 
 - `Before FX` records your guitar before the effects, and plays it back into the start of the chain. The loop goes
   through the effects, so changing the preset or a block changes how the loop sounds.
 - `After FX` records the pedal's output, with all its effects, in stereo, and plays it back after them. Its loops can
-  be half as long: the empty looper says `Step on A to record · up to 45 seconds` instead of 90.
+  be half as long: the empty looper says `Step on A to record · up to 45 seconds` instead of 89.
 
 Either way the drums are not recorded. When a recording reaches the longest a loop can be, the loop closes and plays.
 

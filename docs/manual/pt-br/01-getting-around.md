@@ -131,6 +131,31 @@ botão ou um toque só acende a tela e não muda nada. Mexer no **MASTER** ou nu
 tela, e eles continuam fazendo o seu trabalho. A mensagem `Too much for the processor` ([acima](#mensagens)) também a
 acende.
 
+### Repouso, espera e trava de palco
+
+Settings, página 3, `Power` reúne os temporizadores da pedaleira. Todos vêm desligados de fábrica.
+
+**Repouso** (`Rest after`) apaga os LEDs dos footswitches além da tela, depois do tempo sem nenhum controle tocado. O
+som não é afetado. Um footswitch acorda a pedaleira e já faz o que faz no primeiro toque; um knob, um botão ou um toque
+na tela só a acorda; o **MASTER**, um pedal de expressão ou um preset carregado pelo computador ou por MIDI também
+acordam.
+
+**Espera** (`Standby after`, ou a ação `Standby` num footswitch) é para uma pausa:
+
+- A tela apaga e, com `Standby light` ligado, todos os LEDs dos footswitches pulsam devagar em vermelho.
+- Com `Standby sound` em `Mute` a pedaleira não faz som nenhum, nem a guitarra limpa, e para de rodar os efeitos. Com
+  `Keep playing` ela soa como antes.
+- Qualquer controle a acorda e não faz mais nada, **os footswitches também**, para você não trocar de preset sem
+  querer. Aperte de novo para usar. Um pedal de expressão só a acorda com um movimento claro (cerca de um quinto do
+  curso), para que uma leitura com ruído não a acorde.
+- O tempo não corre enquanto a pedaleira está em uso: o afinador ou uma medição na tela, um loop gravando ou tocando, a
+  bateria, o áudio USB aberto no computador e, com `Playing keeps awake` ligado, a guitarra sendo tocada. A ação
+  `Standby` entra em espera na hora, seja o que for que esteja acontecendo.
+
+**Trava de palco** (`Stage lock`) é para o palco: os knobs, os botões e a tela sensível ao toque não fazem nada, e um
+esbarrão não muda nada. Os footswitches, os pedais de expressão e o **MASTER** funcionam como sempre. Segure o **knob
+MENU** para destravar. Desligar a pedaleira também destrava.
+
 ## Passando de uma tela para outra
 
 Isto funciona em quase todas as telas:

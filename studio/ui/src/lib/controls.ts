@@ -62,7 +62,7 @@ const FUNCTION_NAMES: [number, string | MsgKey][] = [
   [8, 'ctl.fn_tap'], [7, 'ctl.fn_tuner'], [5, 'ctl.fn_looper'], [6, 'ctl.fn_drum'], [19, 'ctl.fn_drum_prev'],
   [18, 'ctl.fn_drum_next'], [20, 'ctl.fn_exp_ab'], [12, 'ctl.fn_preset_down'], [11, 'ctl.fn_preset_up'],
   [10, 'ctl.fn_bank_down'], [9, 'ctl.fn_bank_up'], [17, 'ctl.fn_bank_menu'], [13, 'A'], [14, 'B'], [15, 'C'], [16, 'D'],
-  [23, 'ctl.fn_mode'], [40, 'ctl.fn_eq_prev'], [41, 'ctl.fn_eq_next'],
+  [23, 'ctl.fn_mode'], [52, 'ctl.fn_standby'], [40, 'ctl.fn_eq_prev'], [41, 'ctl.fn_eq_next'],
   ...Array.from({ length: 10 }, (_, i): [number, MsgKey] => [42 + i, 'ctl.fn_eq_n']),
 ];
 /** a catalog key's text, or the text itself (the names every language writes alike) */

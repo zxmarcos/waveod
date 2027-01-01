@@ -12,6 +12,7 @@
   FORM: a grid of blocks with a side browser (user's choice), pedal identity (DESIGN.md).
 -->
 <script lang="ts">
+  import { inMobileApp } from './lib/api';
   import TopBar from './components/TopBar.svelte';
   import StatusBar from './components/StatusBar.svelte';
   import Browser from './components/Browser.svelte';
@@ -32,6 +33,9 @@
   import GlobalScreen from './components/GlobalScreen.svelte';
   import IrsScreen from './components/IrsScreen.svelte';
   import PerfScreen from './components/PerfScreen.svelte';
+  import MemoryScreen from './components/MemoryScreen.svelte';
+  import ThemeScreen from './components/ThemeScreen.svelte';
+  import AssistantScreen from './components/AssistantScreen.svelte';
   import FirmwareSheet from './components/FirmwareSheet.svelte';
   import PackImport from './components/PackImport.svelte';
   import ControlsEditor from './components/ControlsEditor.svelte';
@@ -46,6 +50,7 @@
   import { look } from './lib/theme.svelte';
   import { updates } from './lib/updates.svelte';
   import UpdateSheet from './components/UpdateSheet.svelte';
+  import RemoteConfirm from './components/RemoteConfirm.svelte';
   import { untrack } from 'svelte';
 
   // the presets list beside the chain only in a window with room for it (PresetRail.svelte, its switch in PresetBar)
@@ -129,6 +134,12 @@
       <IrsScreen />
     {:else if studio.screen === 'perf'}
       <PerfScreen />
+    {:else if studio.screen === 'themes'}
+      <ThemeScreen />
+    {:else if studio.screen === 'memory'}
+      <MemoryScreen />
+    {:else if studio.screen === 'assistant'}
+      <AssistantScreen />
     {:else}
       {#if studio.rail && roomy}<PresetRail />{/if}
       <Browser />
@@ -149,6 +160,7 @@
   {#if studio.pack}<PackImport />{/if}
   <Toast />
   <Dialog />
+  {#if !inMobileApp}<RemoteConfirm />{/if}
 </div>
 
 <style>

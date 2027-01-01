@@ -1,4 +1,4 @@
-"""The pedal's USB-MIDI ports on macOS (CoreMIDI through ctypes, no packages): list_ports() and Port, the same as
+"""The pedal's USB-MIDI ports on macOS and iOS (CoreMIDI through ctypes, no packages): list_ports() and Port, the same as
 htmidi's winmm ones (htmidi picks this module on macOS).
 
 Port opens a CoreMIDI client with an output port to the pedal's destination and an input port connected to its
@@ -13,6 +13,7 @@ restarts (into update mode, for a firmware write) is never seen again by this pr
 import ctypes
 import platform
 import struct
+import sys
 import threading
 import time
 
@@ -21,7 +22,17 @@ from waveod_studio.i18n import tr
 from .htmidi import PORT_HINTS, PortError, _pick          # noqa: F401  (PORT_HINTS: htmidi's, re-exported)
 
 _UTF8 = 0x08000100                              # kCFStringEncodingUTF8
-_ARM = platform.machine().startswith('arm')     # MIDIPacketNext aligns packets to 4 bytes on Arm
+
+
+def _arm():
+    """MIDIPacketNext aligns packets to 4 bytes on Arm. On an iPhone or iPad platform.machine() may name the device's
+    model, so the build's own target is asked there"""
+    if sys.platform == 'ios':
+        return sys.implementation._multiarch.startswith('arm')
+    return platform.machine().startswith('arm')
+
+
+_ARM = _arm()
 GAP = 0.002                                     # the least time between two messages (Port.send)
 
 _cm = _cf = None
