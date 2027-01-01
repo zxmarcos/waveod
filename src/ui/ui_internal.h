@@ -110,6 +110,14 @@ void ui_tab(enum screen_id id);                 /* show a top-level screen */
 void ui_changed(void);                          /* the rig changed: rebuild derived state, redraw */
 /* A control was touched: the screen timeout starts again; 1 when the screen was dark (lit again now). */
 int ui_wake(void);
+/* REST's time passed with no control touched: the footswitch LEDs are off. */
+int ui_asleep(void);
+/* STANDBY: muted (unless set otherwise), the standby light; a control wakes it and does nothing else. */
+int ui_standby(void);
+void ui_standby_request(void);                  /* into it at the next tick (a footswitch action) */
+/* STAGE LOCK: the knobs, the buttons and touch do nothing, the footswitches and pedals play on; MENU held takes it
+   off. Not stored: a power cycle takes it off too. */
+void ui_stage_lock(void);
 void ui_toast(const char *text);
 void ui_load_preset(int index);                 /* switch preset, reset the selections */
 void ui_open_tuner(void);                       /* on top of the current screen */

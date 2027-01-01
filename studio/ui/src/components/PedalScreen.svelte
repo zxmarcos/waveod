@@ -3,8 +3,10 @@
   latency test, the same as GLOBAL › LATÊNCIA), and where its firmware is updated.
 -->
 <script lang="ts">
+  import { inMobileApp } from '../lib/api';
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
+  import RemoteCard from './RemoteCard.svelte';
   import { num as fmtNum, t, tn } from '../lib/i18n.svelte';
   import { pedal, ROUTE_AUX, ROUTE_PRESET, ROUTES, shownRoutes } from '../lib/pedal.svelte';
   import { presetLabel, studio } from '../lib/store.svelte';
@@ -91,7 +93,7 @@
       <div class="row">
         <div class="seg" role="radiogroup" aria-label={t('pedal.route')}>
           {#each routes as r (r.route)}
-            <button role="radio" aria-checked={pedal.route === r.route} class:on={pedal.route === r.route}
+            <button role="radio" aria-checked={pedal.route === r.route} class={{ on: pedal.route === r.route }}
                     onclick={() => (pedal.route = r.route)}>{r.label}</button>
           {/each}
         </div>
@@ -99,7 +101,7 @@
       </div>
 
       {#if l && good}
-        <div class="result" class:unstable={l.status === 3}>
+        <div class={['result', { unstable: l.status === 3 }]}>
           <div class="big"><b>{num(l.ms, 2)}</b><span>ms</span></div>
           <div class="what">
             <p>{ROUTES[l.route]?.label} · {t('pedal.lat_line', { samples: num(l.mean), khz: num(l.rate / 1000, 1) })}{l.status === 3 ? ` · ${t('pedal.unstable')}` : ''}</p>
@@ -124,13 +126,15 @@
       {/if}
     </section>
 
-    <section class="panel flash" class:wide={!!pedal.dump?.summary} aria-label={t('pedal.dump_title')}>
+    {#if !inMobileApp}<RemoteCard />{/if}<!-- the computer's, never a phone's -->
+
+    <section class={['panel flash', { wide: !!pedal.dump?.summary }]} aria-label={t('pedal.dump_title')}>
       <h2>{t('pedal.dump_title')}</h2>
       <p class="text">{t('pedal.dump_text')}</p>
       <div class="row">
         <div class="seg" role="radiogroup" aria-label={t('pedal.dump_what')}>
           {#each DUMPS as [k, label] (k)}
-            <button role="radio" aria-checked={pedal.dumpKind === k} class:on={pedal.dumpKind === k}
+            <button role="radio" aria-checked={pedal.dumpKind === k} class={{ on: pedal.dumpKind === k }}
                     onclick={() => (pedal.dumpKind = k)}>{t(label)}</button>
           {/each}
         </div>
@@ -140,11 +144,11 @@
       </div>
 
       {#if pedal.dump?.summary}
-        {@const areas = pedal.dump.summary}
+        {const areas = $derived(pedal.dump.summary)}
         <h3>{pedal.dump.file}</h3>
         <div class="map" role="img" aria-label={t('pedal.map_aria')}>
           {#each areas as a, n (a.name)}
-            <span class="area" class:hot={hover === n} style:flex={a.end - a.start} title={t('pedal.area_title', { name: a.name, used: kb(a.used), size: kb(a.end - a.start) })}
+            <span class={['area', { hot: hover === n }]} style:flex={a.end - a.start} title={t('pedal.area_title', { name: a.name, used: kb(a.used), size: kb(a.end - a.start) })}
                   onpointerenter={() => (hover = n)} onpointerleave={() => (hover = -1)} role="presentation">
               <i style:width="{Math.max(a.used ? 2 : 0, (100 * a.used) / (a.end - a.start))}%"></i>
             </span>
@@ -156,7 +160,7 @@
             <thead><tr><th>{t('pedal.col_area')}</th><th>{t('pedal.col_range')}</th><th>{t('pedal.col_used')}</th><th>{t('pedal.col_last')}</th></tr></thead>
             <tbody>
               {#each areas as a, n (a.name)}
-                <tr class:empty={!a.used} class:hot={hover === n} onpointerenter={() => (hover = n)} onpointerleave={() => (hover = -1)}>
+                <tr class={{ empty: !a.used, hot: hover === n }} onpointerenter={() => (hover = n)} onpointerleave={() => (hover = -1)}>
                   <td><b>{a.name}</b><small>{a.detail || a.note}</small></td>
                   <td class="mono">{hex(a.start)}–{hex(a.end)}</td>
                   <td class="mono">{kb(a.used)} <em>{Math.round((100 * a.used) / (a.end - a.start))}%</em></td>

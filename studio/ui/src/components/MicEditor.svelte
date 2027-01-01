@@ -6,6 +6,7 @@
   cab, the A/B mix, B's delay and phase below. Every move is sent at once, like a knob.
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import { studio } from '../lib/store.svelte';
   import * as M from '../lib/cabmic';
@@ -155,7 +156,7 @@
 </script>
 
 <div class="veil" role="presentation" onclick={onclose}></div>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mic-title" tabindex="-1" onkeydown={key} use:take>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mic-title" tabindex="-1" onkeydown={key} {@attach fromAction(take)}>
   <header>
     <div class="title">
       <h3 id="mic-title"><span class="kicker">{t('mic.kicker')}</span>{blk?.name ?? ''}</h3>
@@ -170,14 +171,14 @@
     {#if hasB}
       <div class="seg ab" role="radiogroup" aria-label={t('mic.which_aria')}>
         {#each [t('mic.mic_a'), t('mic.mic_b')] as name, n (n)}
-          <button role="radio" aria-checked={which === n} class:on={which === n} class:off={n === 1 && !bOn}
+          <button role="radio" aria-checked={which === n} class={{ on: which === n, off: n === 1 && !bOn }}
                   onclick={() => (which = n as 0 | 1)}>{name}</button>
         {/each}
       </div>
     {/if}
     <div class="seg" role="radiogroup" aria-label={t('mic.type_aria')}>
       {#each typeNames as name, n (n)}
-        <button role="radio" aria-checked={mt === n} class:on={mt === n} onclick={() => set('type', n)}>{name}</button>
+        <button role="radio" aria-checked={mt === n} class={{ on: mt === n }} onclick={() => set('type', n)}>{name}</button>
       {/each}
     </div>
   </div>
@@ -193,12 +194,12 @@
         {#each [48, 34] as r (r)}<circle r={r} class="ring" />{/each}
         <circle r={M.R_CAP} class="cap" />
         {#if showOther}
-          {@const od = dirs[which ? 0 : 1]}
+          {const od = $derived(dirs[which ? 0 : 1])}
           <line x1="0" y1="0" x2={ofr * Math.cos(od)} y2={ofr * Math.sin(od)} class="ray" />
           <circle cx={ofr * Math.cos(od)} cy={ofr * Math.sin(od)} r="6.5" class="mic dim" />
         {/if}
         <line x1="0" y1="0" x2={fr * Math.cos(dir)} y2={fr * Math.sin(dir)} class="ray" />
-        <circle cx={fr * Math.cos(dir)} cy={fr * Math.sin(dir)} r="8" class="mic" class:dim={dimSelf} />
+        <circle cx={fr * Math.cos(dir)} cy={fr * Math.sin(dir)} r="8" class={['mic', { dim: dimSelf }]} />
         <circle cx={fr * Math.cos(dir)} cy={fr * Math.sin(dir)} r="2.6" class="dot" />
       </svg>
     </figure>
@@ -220,7 +221,7 @@
           <line x1={oTipX} y1={oTipY} x2={oTipX + BODY * oux} y2={oTipY + BODY * ouy} class="body other" />
           <line x1={oTipX} y1={oTipY} x2={oTipX + 5 * oux} y2={oTipY + 5 * ouy} class="tip other" />
         {/if}
-        <g class:dim={dimSelf}>
+        <g class={{ dim: dimSelf }}>
           {#if mt === 1}
             <line x1={tipX} y1={tipY} x2={tipX + (BODY + 8) * ux} y2={tipY + (BODY + 8) * uy} class="body slim" />
             <line x1={tipX} y1={tipY} x2={tipX + 18 * ux} y2={tipY + 18 * uy} class="head" />
@@ -257,19 +258,19 @@
           {#each B.source?.options ?? [] as name, n (n)}<option value={n}>{name}</option>{/each}
         </select>
       </label>
-      <label class="val" class:dimmed={!bOn}>
+      <label class={['val', { dimmed: !bOn }]}>
         <span class="n">{t('mic.mix')}</span>
         <b><em>{mixText(B.mix?.value ?? 0)}</em></b>
         <input type="range" min="-100" max="100" step="1" value={B.mix?.value ?? 0} disabled={!bOn} style:--p="{((B.mix?.value ?? 0) + 100) / 2}%"
                oninput={(e) => setB('mix', Number(e.currentTarget.value))} />
       </label>
-      <label class="val" class:dimmed={!bOn}>
+      <label class={['val', { dimmed: !bOn }]}>
         <span class="n">{t('mic.delay')}</span>
         <b><em>{(B.delay?.value ?? 0).toFixed(2)} ms</em></b>
         <input type="range" min="0" max={B.delay?.max ?? 1} step="0.01" value={B.delay?.value ?? 0} disabled={!bOn} style:--p="{((B.delay?.value ?? 0) / (B.delay?.max || 1)) * 100}%"
                oninput={(e) => setB('delay', Number(e.currentTarget.value))} />
       </label>
-      <label class="check" class:dimmed={!bOn}>
+      <label class={['check', { dimmed: !bOn }]}>
         <input type="checkbox" checked={(B.phase?.value ?? 0) >= 0.5} disabled={!bOn}
                onchange={(e) => setB('phase', e.currentTarget.checked ? 1 : 0)} />
         <span>{t('mic.phase')}</span>
@@ -285,7 +286,7 @@
       {#each [-6, 6] as d (d)}<line x1="0" x2={CW} y1={cy(d)} y2={cy(d)} class="grid" />{/each}
       <line x1="0" x2={CW} y1={cy(0)} y2={cy(0)} class="zero" />
       {#if showOther}<path d={otherChange} class="change other" />{/if}
-      <path d={change} class="change" class:dim={dimSelf} />
+      <path d={change} class={['change', { dim: dimSelf }]} />
     </svg>
     <div class="axis"><span style:left="{(cx(100) / CW) * 100}%">100 Hz</span><span style:left="{(cx(1000) / CW) * 100}%">1 kHz</span>
       <span style:left="{(cx(10000) / CW) * 100}%">10 kHz</span><span class="db">+12 dB</span><span class="db low">−12 dB</span></div>

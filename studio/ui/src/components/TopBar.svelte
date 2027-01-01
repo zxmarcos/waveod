@@ -4,10 +4,12 @@
   import { i18n, LANGUAGES, systemLang, t, type Choice, type MsgKey } from '../lib/i18n.svelte';
   import { studio, type Screen } from '../lib/store.svelte';
   import { updates } from '../lib/updates.svelte';
+  import { inMobileApp } from '../lib/api';
   import { look, THEMES, type Theme } from '../lib/theme.svelte';
 
   const THEME_NAMES: Record<Theme, MsgKey> = {
     dark: 'top.theme_dark', midnight: 'top.theme_midnight', carbon: 'top.theme_carbon', light: 'top.theme_light',
+    'dark-rainbow': 'top.theme_dark_rainbow', rainbow: 'top.theme_rainbow', warm: 'top.theme_warm',
   };
 
   // the screens still in the classic app (python -m waveod_studio) while this one grows
@@ -20,6 +22,9 @@
     { id: 'drums', label: 'tab.drums', ready: true },
     { id: 'global', label: 'tab.global', ready: true },
     { id: 'perf', label: 'tab.perf', ready: true },
+    { id: 'themes', label: 'tab.themes', ready: true },
+    { id: 'assistant', label: 'tab.assistant', ready: true },
+    { id: 'memory', label: 'tab.memory', ready: true },
     { id: 'pedal', label: 'tab.pedal', ready: true },
   ];
   const sysName = $derived(LANGUAGES.find((x) => x.code === systemLang())?.name ?? '');
@@ -28,14 +33,14 @@
   const langName = $derived(LANGUAGES.find((x) => x.code === i18n.lang)?.name ?? '');
 </script>
 
-<header class="top">
+<header class={['top', { mobile: inMobileApp }]}>
   <div class="brand">
     <img src={mark} alt="" width="52" height="20" />
     <span class="word">waveod <b>Studio</b></span>
   </div>
   <nav aria-label={t('top.screens')}>
     {#each TABS as tab (tab.id)}
-      <button class:current={tab.id === studio.screen} disabled={!tab.ready || !studio.everConnected}
+      <button class={{ current: tab.id === studio.screen }} disabled={!tab.ready || !studio.everConnected}
               aria-current={tab.id === studio.screen ? 'page' : undefined}
               onclick={() => tab.ready && studio.show(tab.id as Screen)}
               title={tab.ready ? '' : t('top.classic')}>{t(tab.label)}</button>
@@ -140,4 +145,16 @@
     .top { gap: 12px; }
     nav button { padding: 0 10px; }
   }
+  /* inside the mobile app the screens are shown scaled down: the tabs take two rows of six, big enough to touch,
+     and nothing runs off the side */
+  .top.mobile { height: auto; padding: 6px 12px; gap: 14px; }
+  .mobile .brand { display: none; }
+  .mobile nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .mobile nav button {
+    height: 46px; padding: 0 4px; border-radius: 12px; font-size: 18px; background: var(--surface);
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .mobile nav button.current { background: var(--picked); box-shadow: inset 0 0 0 2px var(--accent); }
+  .mobile .lang { height: 46px; }
+  .mobile .theme { width: 46px; margin-right: -6px; }
 </style>

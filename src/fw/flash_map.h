@@ -24,6 +24,10 @@
 #define FLASH_FACTORY_COUNT   120
 #define FLASH_LIBRARY         0x480000u   /* effect library (firmware section 1) */
 #define FLASH_LIBRARY_MAX     0x280000u
+#define FLASH_SAMPLES         0x6BE000u   /* the looper's saved recordings (fw/sample_store.h): the end of the effect
+                                             library's partition, which its data must not reach. A library that
+                                             grows over it takes the recordings, never the other way round */
+#define FLASH_SAMPLES_SIZE    0x42000u
 #define FLASH_IR_LIBRARY      0x700000u   /* cabinet IR directory + data (firmware section 2), up to the Clone slots
                                              past it: the original's section is 0x3F000 bytes, every update's too */
 #define FLASH_IR_LIBRARY_MAX  0x3F000u

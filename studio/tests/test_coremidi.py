@@ -1,9 +1,11 @@
-"""macOS (usb/coremidi.py): the thread that keeps CoreMIDI's device list current, and the packet list a message is
-sent in. Lists ports, opens none. A restart of the pedal and a firmware write cannot be simulated: check those with
-a real one (../../docs/update_troubleshooting.md).
+"""macOS (usb/coremidi.py): the thread that keeps CoreMIDI's device list current, the packet list a message is
+sent in, the packet lists received, and the alignment chosen on iOS. Lists ports, opens none. A restart of the pedal and a firmware write cannot be simulated: check those with
+a real one (specs/001-macos-support/tasks.md, T013, T014).
     python tests/test_coremidi.py
 """
+import ctypes
 import os
+import platform
 import sys
 import threading
 import time
@@ -48,4 +50,39 @@ at, coremidi._cm = coremidi._cm.at, real
 apart = min(b - a for a, b in zip(at, at[1:]))
 spaced = apart >= coremidi.GAP
 print('%s  messages are at least %d ms apart (%.1f ms)' % ('ok  ' if spaced else 'FAIL', coremidi.GAP * 1000, apart * 1000))
-sys.exit(0 if ok and whole and spaced else 1)
+
+
+def received(arm):
+    """two packets of a MIDIPacketList as CoreMIDI lays them out, read back by Port"""
+    one, two = b'\xf0\x01\x02', b'\x03\x04\xf7'          # 3 bytes each: the second header needs padding on Arm
+    first = bytes(8) + len(one).to_bytes(2, 'little') + one
+    if arm:
+        first += bytes(-(4 + len(first)) % 4)
+    data = (2).to_bytes(4, 'little') + first + bytes(8) + len(two).to_bytes(2, 'little') + two
+    buf = ctypes.create_string_buffer(data, len(data) + 8)
+    p = coremidi.Port.__new__(coremidi.Port)
+    p.lock, p.stream, p.partial = threading.Lock(), bytearray(), bytearray()
+    was, coremidi._ARM = coremidi._ARM, arm
+    p._on_packets(ctypes.addressof(buf), None, None)
+    coremidi._ARM = was
+    return p.receive() == [one + two]
+
+
+parsed = received(True) and received(False)
+print('%s  received packets are read with and without 4-byte alignment' % ('ok  ' if parsed else 'FAIL'))
+
+
+def chosen(plat, multiarch, machine):
+    was = sys.platform, sys.implementation._multiarch, platform.machine
+    sys.platform, sys.implementation._multiarch, platform.machine = plat, multiarch, lambda: machine
+    try:
+        return coremidi._arm()
+    finally:
+        sys.platform, sys.implementation._multiarch, platform.machine = was
+
+
+aligned = (chosen('ios', 'arm64-iphoneos', 'iPhone15,4') and chosen('ios', 'arm64-iphonesimulator', 'arm64')
+           and not chosen('ios', 'x86_64-iphonesimulator', 'x86_64') and chosen('darwin', 'darwin', 'arm64')
+           and not chosen('darwin', 'darwin', 'x86_64'))
+print('%s  alignment follows the processor on iOS and macOS' % ('ok  ' if aligned else 'FAIL'))
+sys.exit(0 if ok and whole and spaced and parsed and aligned else 1)

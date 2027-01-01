@@ -86,14 +86,14 @@
 </script>
 
 {#if items.length}
-  <div class="menu" class:placed bind:this={menu} role="menu" tabindex="-1"
+  <div class={['menu', { placed }]} bind:this={menu} role="menu" tabindex="-1"
        aria-label={blk ? blk.name : t('grid.empty_aria', { row: Math.floor(cell / 6) + 1, col: (cell % 6) + 1 })}
        style:left="{left}px" style:top="{top}px" onkeydown={key}>
     {#each items as it, n (n)}
       {#if it === 'line'}
         <hr />
       {:else}
-        <button class="item" class:danger={it.danger} role="menuitem" disabled={it.off} title={it.title}
+        <button class={['item', { danger: it.danger }]} role="menuitem" disabled={it.off} title={it.title}
                 onclick={() => pick(it.run)}>
           <Icon name={it.icon} size={17} stroke={2} />
           <span class="label">{it.label}</span>

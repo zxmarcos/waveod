@@ -71,6 +71,11 @@ O waveod Studio, o app para o seu computador, edita os mesmos presets com o mous
 sozinha: carregar capturas NAM e IRs, instalar efeitos, fazer re-amp, nivelar o volume dos presets e fazer backup.
 Veja [waveod Studio](../../../README.md#waveod-studio) no README principal (em inglês).
 
+## Celular e tablet
+
+O [controle remoto](../../remote.md) (em inglês) permite tocar e editar a pedaleira por um celular ou tablet através
+do waveod Studio. Os guias para compilar os apps: [iPhone e iPad](../../../ios/README.md) e [Android](../../../android/README.md).
+
 ## Sobre este manual
 
 As imagens são as telas da pedaleira (480 × 272) capturadas no simulador para PC do waveod, então batem com o

@@ -1,8 +1,8 @@
 /*
  * Footswitch LEDs (platform/leds.h) on the button / LED shift register chain, as the original drives them
  * (led_set = FUN_00022BB4, pin table 0x47162): virtual pin n is bit (n & 7) of shift_reg_out[n >> 3], the LEDs
- * are active low (0 = lit). controls.c sends shift_reg_out with every key read. Only the main loop writes
- * shift_reg_out (here, audio_set_input_mode and display_backlight, which share byte 3).
+ * are active low (0 = lit). controls.c sends shift_reg_out with every key read. The main loop writes shift_reg_out
+ * (here, audio_set_input_mode and display_backlight, which share byte 3); in standby the tick also sets the LEDs.
  */
 #include "board/qme200/board.h"
 #include "platform/leds.h"
@@ -34,4 +34,12 @@ void leds_set(int led, int colour)
         else
             shift_reg_out[pin >> 3] |= bit;
     }
+}
+
+void leds_flush(void)
+{
+    if (shift_reg_busy)                     /* from the tick during the key read: after it, or the LEDs stay */
+        shift_reg_again = 1;                /* as they were until the next change, which shows as a flicker */
+    else
+        shift_reg_xfer(shift_reg_out, 0);
 }

@@ -89,7 +89,7 @@ static struct {
 /* the buffer is lent (looper_borrow): the interrupt leaves the looper alone */
 static volatile uint8_t lent;
 
-void *looper_borrow(uint32_t *bytes)
+SDRAM_FUNC void *looper_borrow(uint32_t *bytes)
 {
     lent = 1;
     lp.cmd = LOOP_CMD_CLEAR;                /* taken when the buffer comes back: the loop is gone */
@@ -103,7 +103,7 @@ void looper_return(void)
     lent = 0;
 }
 
-void looper_init(void)
+SDRAM_FUNC void looper_init(void)
 {
     memset(&lp, 0, sizeof lp);
     lp.channels = 1;
@@ -112,7 +112,7 @@ void looper_init(void)
     looper_set(100, 100, 0, 1);
 }
 
-void looper_set(int rec_level, int play_level, int post, int undo)
+SDRAM_FUNC void looper_set(int rec_level, int play_level, int post, int undo)
 {
     lp.rec_target = (float)(rec_level < 0 ? 0 : rec_level > 100 ? 100 : rec_level) * REC_SCALE;
     lp.play_target = (float)(play_level < 0 ? 0 : play_level > 100 ? 100 : play_level) * PLAY_SCALE;
@@ -167,7 +167,7 @@ void looper_undo(void)
     lp.undo_req = 1;
 }
 
-void looper_status(struct looper_status *out)
+SDRAM_FUNC void looper_status(struct looper_status *out)
 {
     out->state = lp.state;
     out->place = lp.place;
@@ -184,7 +184,7 @@ void looper_status(struct looper_status *out)
     out->cycle = lp.cycle;
 }
 
-void looper_wave(uint8_t *out, int columns, uint32_t span)
+SDRAM_FUNC void looper_wave(uint8_t *out, int columns, uint32_t span)
 {
     uint32_t c = lp.channels ? lp.channels : 1, n = span * c, len = (lp.state == LOOP_REC ? lp.pos : lp.len) * c;
     int layer = lp.layer && lp.layer_present && !lp.layer_hidden;
@@ -615,6 +615,63 @@ void looper_block(const float *in, int frames)
     clock(frames);
     step();
     merge_background();
+}
+
+/* ---------------------------------------------------------------- loops from outside */
+
+SDRAM_FUNC int16_t *looper_load_begin(uint32_t *max)
+{
+    if (lent || lp.state != LOOP_EMPTY || lp.wait || lp.cmd)
+        return 0;
+    lent = 1;                               /* the interrupt leaves the looper alone (it is not mid-block now) */
+    *max = HALF_SAMPLES;
+    return buffer;
+}
+
+SDRAM_FUNC void looper_load_end(uint32_t frames)
+{
+    if (frames > HALF_SAMPLES)
+        frames = HALF_SAMPLES;
+    if (frames) {
+        lp.cmd = 0;
+        lp.armed = 0;
+        lp.wait = 0;
+        lp.place = LOOP_PRE;
+        lp.channels = 1;
+        lp.layer = lp.want_undo ? buffer + HALF_SAMPLES : 0;
+        lp.max = lp.want_undo ? HALF_SAMPLES : LOOPER_SAMPLES;
+        lp.layer_present = lp.layer_hidden = 0;
+        lp.merging = 0;
+        lp.close_at = 0;
+        lp.beats = 0;
+        lp.excess = lp.carry = 0.0;
+        lp.rev = lp.half = lp.want_rev = lp.want_half = 0;
+        lp.pending = 0;
+        lp.pos = lp.phase = 0;
+        lp.len = lp.end = frames;
+        lp.play_gain = 0.0f;
+        lp.ring_fill = 0;
+        for (uint32_t i = 0; i < frames; i++) {
+            peak(wave_base, i, buffer[i]);
+            peak(wave_layer, i, 0);
+        }
+        if (lp.layer)
+            memset(lp.layer, 0, frames * sizeof *lp.layer);
+        lp.state = LOOP_PLAY;
+    }
+    lent = 0;
+}
+
+SDRAM_FUNC int looper_read(int16_t *out, uint32_t from, uint32_t count)
+{
+    uint8_t st = lp.state;
+    if (lent || (st != LOOP_PLAY && st != LOOP_STOPPED) || lp.channels != 1 || lp.merging ||
+        from > lp.len || count > lp.len - from)
+        return -1;
+    int layer = lp.layer && lp.layer_present && !lp.layer_hidden;
+    for (uint32_t i = 0; i < count; i++)
+        out[i] = sat16(buffer[from + i] + (layer ? lp.layer[from + i] : 0));
+    return 0;
 }
 
 /* ---------------------------------------------------------------- audio */

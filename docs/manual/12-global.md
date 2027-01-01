@@ -8,7 +8,7 @@ test.
 
 ![The settings: the groups at the left, USB audio's settings at the right](images/12_global.png)
 
-Press **GLOBAL** (or tap `Settings` on the [menu screen](01-getting-around.md#the-menu-screen)). The eight groups are
+Press **GLOBAL** (or tap `Settings` on the [menu screen](01-getting-around.md#the-menu-screen)). The nine groups are
 at the left, the selected one highlighted. Its settings are at the right, one per row, with the value at the end of
 the row. Six rows fit; when a group has more, a thin mark at the right edge shows there is more to scroll to.
 
@@ -53,7 +53,7 @@ Changes are heard at once. The pedal stores them when you leave the settings; if
 | **CTRL** | Nothing. |
 | Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
-The groups: `Audio`, `Tuner`, `USB audio`, `MIDI`, `Pedals`, `Presets`, `Display`, `About`.
+The groups: `Audio`, `Tuner`, `USB audio`, `MIDI`, `Pedals`, `Presets`, `Display`, `Power`, `About`.
 
 ### `Audio`
 
@@ -159,13 +159,30 @@ The expression pedals, what is plugged into the EXP 2 jack, and what external fo
 | Setting | What it does |
 |---|---|
 | `Brightness` | The screen's brightness, 10 to 100 % in steps of 10 (`60%` as the pedal comes). |
-| `Screen turns off` | `Never` (as the pedal comes), or `After 1 min`, 5, 10, 30 or 60 minutes: when no control has been touched for that long, the screen goes dark. The next control lights it again; moving **MASTER** or an expression pedal does too. See [When the screen goes dark](01-getting-around.md#when-the-screen-goes-dark). |
 | `Language` | `English`, `Português`, `Español`, `Deutsch` or `Italiano`: the language of the screens. They change at once. |
-| `Theme` | The colours of the screens: `Dark` (as the pedal comes), `Midnight` (a blue-black ground with blue for what is active), `Carbon` (black and white, the only colours the blocks' own) or `Light` (white cards on a light ground). They change at once. |
+| `Theme` | The colours of the screens: `Dark` (as the pedal comes), `Midnight` (a blue-black ground with blue for what is active), `Carbon` (black and white, the only colours the blocks' own), `Light` (white cards on a light ground), `Dark Rainbow` (slate and gold, a colour for each footswitch and knob), `Rainbow` (deep indigo, the same colours also as lines round the cards, and brighter blocks) or `Warm` (brown and tangerine, warm lines round the cards). The colour of a footswitch or knob only tells where it is, never whether it is on. Themes of your own, up to eight, follow these under their names once waveod Studio has stored them; they are made in the Studio, not on the pedal. They change at once. |
+| `Touch mark` | `On` shows a mark where your finger touches, to check the touch screen. `Off` as the pedal comes. |
 | `Scenes screen` | How the Scenes home screen looks: `Cards` (as the pedal comes), `Chain` (a small map of the chain above the four scenes, each block lit while it is on) or `Chain + bank` (the same, with **BANK −** and **BANK +** over scenes 3 and 4). See [The chain views](02-playing-live.md#the-chain-views). |
 | `Stomp screen` | How the Stomp home screen looks: `Cards` (as the pedal comes), `Cards + badges` (the same under the chain's blocks on one line) or `Chain` (the chain drawn as on the chain screen, with the pairs' line, above **A**, **B** and **C** / **D** with **BANK −** and **BANK +** over them). See [The Stomp screen's views](02-playing-live.md#the-stomp-screens-views). |
 | `Touch mark` | `On` shows a mark where your finger touches, to check the touch screen. `Off` as the pedal comes. |
 | `Start-up animation` | `On` (as the pedal comes) plays the logo's animation when the pedal is switched on, about 3 seconds; any control skips it. `Off` shows the home screen at once, with the footswitches and the other controls working from the first moment. The sound is there from the start either way. It takes effect the next time the pedal is switched on. |
+
+### `Power`
+
+![The settings, the Power group](images/12_global_power.png)
+
+| Setting | What it does |
+|---|---|
+| `Screen turns off` | `Never` (as the pedal comes), or `After 1 min`, 5, 10, 30 or 60 minutes: when no control has been touched for that long, the screen goes dark. See [When the screen goes dark](01-getting-around.md#when-the-screen-goes-dark). |
+| `Rest after` | `Off` (as the pedal comes), or 1 to 60 minutes: the screen and the footswitch LEDs go off, the sound plays on. |
+| `Standby after` | `Off` (as the pedal comes), or 1 to 60 minutes with the pedal not in use: standby. |
+| `Standby sound` | `Mute` (as the pedal comes) or `Keep playing`. |
+| `Playing keeps awake` | `On` (as the pedal comes): playing the guitar holds standby off. |
+| `Standby light` | `Breathing red` (as the pedal comes) or `Off`. |
+| `Hold time` | How long a footswitch is held for its `Hold` actions: 0.3, 0.5, 0.7 (as the pedal comes), 1.0 or 1.5 s. The other buttons stay at 0.7 s. |
+| `Stage lock` | Turn the knob to the right, or tap: the knobs, buttons and touch are locked until the **MENU knob** is held. Not stored. |
+
+See [Rest, standby and stage lock](01-getting-around.md#rest-standby-and-stage-lock).
 
 ### `About`
 

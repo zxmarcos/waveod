@@ -46,6 +46,14 @@ static int push(struct input_event *ev, int n, int max, uint8_t type, uint8_t id
     return n;
 }
 
+#define FS_BUTTONS (BTN_FS_A | BTN_FS_B | BTN_FS_C | BTN_FS_D | BTN_BANK_UP | BTN_BANK_DOWN | BTN_EXT1 | BTN_EXT2)
+static unsigned fs_hold = INPUT_HOLD_MS;
+
+void input_set_fs_hold(unsigned ms)
+{
+    fs_hold = ms;
+}
+
 int input_poll(struct input_event *ev, int max)
 {
     if (!in.primed)
@@ -69,7 +77,7 @@ int input_poll(struct input_event *ev, int max)
             } else {
                 n = push(ev, n, max, IN_RELEASE, id, 0, 0);
             }
-        } else if ((raw.buttons & m) && !(in.held & m) && now - in.pressed_at[id] >= INPUT_HOLD_MS) {
+        } else if ((raw.buttons & m) && !(in.held & m) && now - in.pressed_at[id] >= (m & FS_BUTTONS ? fs_hold : INPUT_HOLD_MS)) {
             in.held |= m;
             n = push(ev, n, max, IN_HOLD, id, 0, 0);
         }

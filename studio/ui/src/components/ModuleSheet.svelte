@@ -5,6 +5,7 @@
   (docs/wvfx_package.md, "Installing over another block").
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import { menuInfo } from '../lib/menus';
   import { effects, kb } from '../lib/fx.svelte';
@@ -66,13 +67,13 @@
 </script>
 
 <div class="veil" role="presentation" onclick={onCancel}></div>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="module-sheet-title" tabindex="-1" onkeydown={key} use:take>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="module-sheet-title" tabindex="-1" onkeydown={key} {@attach fromAction(take)}>
   <h3 id="module-sheet-title">{title}</h3>
   <ul>
     {#each picks as p (keyOf(p))}
-      {@const mi = p.menu !== undefined ? menuInfo(p.menu) : null}
-      {@const f = p.error ? null : effects.fate(p)}
-      <li class:bad={!!p.error} style:--c={mi?.color ?? 'var(--error)'} style:--dark={mi?.dark ?? 'var(--error-bg)'}>
+      {const mi = $derived(p.menu !== undefined ? menuInfo(p.menu) : null)}
+      {const f = $derived(p.error ? null : effects.fate(p))}
+      <li class={{ bad: !!p.error }} style:--c={mi?.color ?? 'var(--error)'} style:--dark={mi?.dark ?? 'var(--error-bg)'}>
         <span class="ic">{#if mi}<Icon name={mi.icon} size={18} stroke={2} />{:else}<Icon name="close" size={18} stroke={2} />{/if}</span>
         <div class="txt">
           <b>{p.error ? p.file : p.name}</b>
@@ -88,7 +89,7 @@
             </div>
           {/if}
         </div>
-        {#if f}<span class="state" class:replace={f !== 'new' && f !== 'same'}>{word(p)}</span>{/if}
+        {#if f}<span class={['state', { replace: f !== 'new' && f !== 'same' }]}>{word(p)}</span>{/if}
       </li>
     {/each}
   </ul>

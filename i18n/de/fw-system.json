@@ -75,6 +75,8 @@
   "fw.latency.route_aux": "Out L » aux in",
   "fw.latency.route_preset": "Nur Preset",
   "fw.ui.empty_slot": "Leerer Slot",
+  "fw.ui.stage_locked": "Gesperrt: MENU halten zum Lösen",
+  "fw.ui.stage_unlocked": "Bühnensperre aus",
   "fw.ui.menu_dyn": "Dynamik",
   "fw.ui.menu_fx": "Effekte",
   "fw.ui.menu_wah": "Wah",

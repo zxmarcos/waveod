@@ -39,8 +39,8 @@
     {/each}
   </svg>
   {#each placed as b (b.slot)}
-    {@const m = menuInfo(b.menu)}
-    <span class="cell" class:off={!b.on} style:--c={m.color} style:--dark={m.dark} title="{names(b)}{b.on ? '' : t('grid.off_suffix')}"
+    {const m = $derived(menuInfo(b.menu))}
+    <span class={['cell', { off: !b.on }]} style:--c={m.color} style:--dark={m.dark} title="{names(b)}{b.on ? '' : t('grid.off_suffix')}"
           style:left="{cx(b.cell) - BW / 2}px" style:top="{cy(b.cell) - BH / 2}px">
       {m.tag}
     </span>

@@ -19,15 +19,18 @@ Needs Node.js (npm), PyInstaller, pywebview and sounddevice (re-amping: PortAudi
 WebView2 on Windows (part of Windows 10 and 11), WebKit on macOS and Qt WebEngine, packed, on Linux; the pedal's MIDI
 is winmm, CoreMIDI or ALSA (usb/htmidi.py, usb/coremidi.py, usb/rawmidi.py). A Linux build runs on systems with the
 glibc of the one it was made on, or newer. Work files go to work/studio
-(git-ignored).
+(git-ignored); on macOS the app itself is built
+in a temporary folder.
 """
 import argparse
 import ctypes.util
 import os
+import plistlib
 import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -190,6 +193,20 @@ def build_ui():
     run([npm, 'run', 'build'], cwd=UI)
 
 
+def finish_app(app, v):
+    """the version in Info.plist (PyInstaller has no option for it), then signed again (ad hoc) and verified:
+    PyInstaller only warns when signing fails"""
+    info = os.path.join(app, 'Contents', 'Info.plist')
+    with open(info, 'rb') as f:
+        plist = plistlib.load(f)
+    plist.update(CFBundleShortVersionString=v, CFBundleVersion=v)
+    with open(info, 'wb') as f:
+        plistlib.dump(plist, f)
+    run(['xattr', '-cr', app])
+    run(['codesign', '-s', '-', '--force', '--deep', app])
+    run(['codesign', '--verify', '--deep', '--strict', app])
+
+
 def write(path, text, mode=0o644):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
@@ -297,20 +314,31 @@ def main():
 
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(WORK)
+    # macOS: the app is built outside the checkout, which may be a synced folder (iCloud and others add Finder
+    # metadata, and codesign then refuses the bundle)
+    tmp = tempfile.TemporaryDirectory(prefix='waveod-studio-') if MAC else None
+    dist = os.path.join(tmp.name if tmp else WORK, 'dist')
     sep = os.pathsep
     extra = ['--osx-bundle-identifier', 'waveod.studio'] if MAC else []
     if LINUX:
         extra = ['--add-binary', '%s%s.' % (portaudio(), sep), '--hidden-import', 'webview.platforms.qt']
         for m in ('QtNetwork', 'QtWebChannel', 'QtWebEngineCore', 'QtWebEngineWidgets'):
             extra += ['--hidden-import', 'PySide6.' + m]
+    try:                                        # PyInstaller would leave it out without a word
+        import cryptography                     # noqa: F401 - remote control (waveod_studio/remote)
+    except ImportError:
+        sys.exit('pip install cryptography')
     run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--name', NAME, *extra,
          '--icon', os.path.join(STUDIO, 'packaging', 'waveod-studio.ico'),
          '--paths', STUDIO,
          '--add-data', '%s%swaveod_studio/web' % (os.path.join(PKG, 'web'), sep),
          '--add-data', '%s%swaveod_studio/fonts' % (os.path.join(PKG, 'fonts'), sep),
+         '--add-data', '%s%swaveod_studio' % (os.path.join(PKG, 'catalog.json'), sep),
+         '--add-data', '%s%swaveod_studio' % (os.path.join(PKG, 'themes_builtin.json'), sep),
+         '--add-data', '%s%swaveod_studio/assistant' % (os.path.join(PKG, 'assistant', 'local.json'), sep),
          '--add-binary', '%s%s.' % (clonefit, sep),
          '--exclude-module', 'numpy',          # sounddevice (re-amping) needs it only for its NumPy streams
-         '--distpath', os.path.join(WORK, 'dist'), '--workpath', os.path.join(WORK, 'build'),
+         '--distpath', dist, '--workpath', os.path.join(WORK, 'build'),
          '--specpath', WORK,
          os.path.join(STUDIO, 'packaging', 'launcher.py')])
 
@@ -330,9 +358,11 @@ def main():
     out = os.path.abspath(a.out[0])
     os.makedirs(os.path.dirname(out), exist_ok=True)
     if MAC:                                     # waveod-studio/{waveod-studio.app, LEIA-ME.txt}
-        stage = os.path.join(WORK, 'zip', NAME)
+        stage = os.path.join(tmp.name, 'zip', NAME)
         os.makedirs(stage)
-        os.rename(os.path.join(WORK, 'dist', NAME + '.app'), os.path.join(stage, NAME + '.app'))
+        app = os.path.join(stage, NAME + '.app')
+        os.rename(os.path.join(dist, NAME + '.app'), app)
+        finish_app(app, v)
         with open(os.path.join(stage, 'LEIA-ME.txt'), 'w', encoding='utf-8') as f:
             f.write(README_MAC.format(version='v' + v))
         if os.path.exists(out):
@@ -340,7 +370,7 @@ def main():
         run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', stage, out])
         print('%s: waveod Studio v%s for macOS, %.1f MB' % (out, v, os.path.getsize(out) / 1e6))
         return
-    app = os.path.join(WORK, 'dist', NAME)
+    app = os.path.join(dist, NAME)
     with open(os.path.join(app, 'LEIA-ME.txt'), 'w', encoding='utf-8', newline='\r\n') as f:
         f.write(README.format(version='v' + v))
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:

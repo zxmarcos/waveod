@@ -39,5 +39,8 @@
   "studio.top.theme_dark": "Dark",
   "studio.top.theme_midnight": "Midnight",
   "studio.top.theme_carbon": "Carbon",
-  "studio.top.theme_light": "Light"
+  "studio.top.theme_light": "Light",
+  "studio.top.theme_dark_rainbow": "Dark Rainbow",
+  "studio.top.theme_rainbow": "Rainbow",
+  "studio.top.theme_warm": "Warm"
 }

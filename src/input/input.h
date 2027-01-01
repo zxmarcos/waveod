@@ -17,6 +17,8 @@ struct input_event {
 };
 
 #define INPUT_HOLD_MS 700
+/* The footswitches' long press (A-D, BANK, the external ones); the other buttons stay at INPUT_HOLD_MS. */
+void input_set_fs_hold(unsigned ms);
 
 void input_init(void);
 

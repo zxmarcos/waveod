@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "fw/ir_fs.h"
 #include "editor/editor.h"
 #include <stdint.h>
 
@@ -78,6 +79,12 @@
 #define CMD_WV_EQ_PROFILES  0x1F00002Bu     /* protocol 25: the global EQ's profiles (wv_settings_msgs.c) */
 #define CMD_WV_LEVELS       0x1F00002Eu     /* protocol 29: what each block does to the level (wv_levels_msgs.c) */
 #define CMD_WV_STATUS       0x1F00002Fu     /* protocol 32: what a block shows of itself (wv_status_msgs.c) */
+/* protocol 34: custom themes, and a user IR or Clone slot deleted (wv_theme_msgs.c) */
+#define CMD_WV_THEMES       0x1F000034u
+#define CMD_WV_THEME_GET    0x1F000035u
+#define CMD_WV_THEME_PUT    0x1F000036u
+#define CMD_WV_THEME_SHOW   0x1F000037u
+#define CMD_WV_MEDIA_DELETE 0x1F000038u
 /* protocol 26: the firmware update the application writes itself (wv_fw_msgs.c) */
 #define CMD_WV_FW_BEGIN     0x1F000030u
 #define CMD_WV_FW_DATA      0x1F000031u
@@ -158,6 +165,7 @@ void msg_drum(const struct msg *m);
 void msg_system(const struct msg *m);
 void msg_media(const struct msg *m);
 void media_delete_clone(uint32_t sub, uint32_t n, int flag);
+int media_delete(enum irfs_kind kind, int slot);
 void msg_waveod(const struct msg *m);
 void msg_waveod_rig(const struct msg *m);
 void msg_waveod_settings(const struct msg *m);
@@ -169,6 +177,7 @@ void msg_waveod_fw(const struct msg *m);
 void msg_waveod_capture(const struct msg *m);
 void msg_waveod_capture_rec(const struct msg *m);
 void msg_waveod_fav(const struct msg *m);
+void msg_waveod_themes(const struct msg *m);
 
 /* rig events -> the original's notifications (preset_msgs.c) */
 void preset_rig_event(struct rig *r, enum rig_event ev, int a, int b);

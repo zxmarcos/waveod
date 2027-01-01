@@ -4,6 +4,7 @@ import sys
 
 from waveod_studio import backup, flashmap, nam, pack
 from waveod_studio.i18n import tr
+from waveod_studio.remote import owner
 from waveod_studio.protocol import FLASH_SIZE, LAT_ROUTE_NAMES, LAT_ROUTES, PLACES, Pedal
 from waveod_studio.wvpreset import preset_label
 
@@ -65,6 +66,9 @@ def main(argv):
         data, info = nam.capture(a.model, a.native)
         print(tr('py.cli_nam_info', file=a.model, weights=info['weights'], rate='%g' % info['sample_rate'],
                  runs=info['runs_at'], bytes=info['bytes']))
+    if not owner.claim_studio(wait_for_pedal=5.0):
+        print(tr('py.link_busy'), file=sys.stderr)
+        return 1
     with Pedal(a.port) as p:
         if a.cmd == 'clone':
             for s in p.clones():

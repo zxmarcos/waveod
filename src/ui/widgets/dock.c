@@ -73,6 +73,18 @@ void dock_ring(struct dock *d, int i, int on)
         show(d->cell[i].ring, on);
 }
 
+/* A theme with hues of its own: a plain (accent) bar takes its knob's; the card's line is that hue, or a muted one
+   of a category's bar, so no knob is framed in a colour that is not its own. Quiet: no line. */
+static uint32_t knob_tint(struct dock_cell *c, int i, uint32_t tint, int quiet)
+{
+    int plain = tint == C_ACCENT;
+    uint32_t edge = quiet ? 0 : theme_edge(i, 0);
+    if (edge && !plain)
+        edge = lv_color_to_u32(lv_color_mix(rgb(tint), rgb(C_SURFACE), 150)) & 0xFFFFFF;
+    theme_outline(c->box, edge);
+    return plain ? theme_ink(i, tint) : tint;
+}
+
 static void set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
                     float frac, uint32_t tint, int quiet, int tag_room)
 {
@@ -86,6 +98,7 @@ static void set_tag(struct dock *d, int i, const char *label, const char *tag, u
     theme_set_text(c->value, value);
     theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
     theme_set_color(c->value, quiet ? C_QUIET : C_PRIMARY);
+    tint = knob_tint(c, i, tint, quiet);
     show(c->track, frac >= 0);
     if (frac < 0)
         return;
@@ -121,6 +134,7 @@ void dock_empty(struct dock *d, int i)
     theme_set_text(c->label, "");
     theme_set_text(c->tag, "");
     theme_set_text(c->value, "");
+    theme_outline(c->box, 0);
     show(c->track, 0);
     c->label_set = c->value_set = 0;
 }
@@ -157,6 +171,7 @@ void dock_set_fit(struct dock *d, int i, const char *label, const char *value, f
     kept(c->value, &c->value_set, value);
     theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
     theme_set_color(c->value, quiet ? C_QUIET : C_PRIMARY);
+    tint = knob_tint(c, i, tint, quiet);
     show(c->track, frac >= 0);
     if (frac < 0)
         return;

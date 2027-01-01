@@ -38,9 +38,9 @@
   }
 </script>
 
-<div class="wait" class:overlay role="status" aria-live="polite">
+<div class={['wait', { overlay }]} role="status" aria-live="polite">
   <div class="card">
-    <div class="beacon {tone}" class:still={tone === 'bad'} aria-hidden="true">
+    <div class={[['beacon ', tone].join(''), { still: tone === 'bad' }]} aria-hidden="true">
       <span class="ring"></span><span class="ring two"></span>
       <span class="core"><Icon name="pedal" size={34} stroke={1.8} /></span>
     </div>

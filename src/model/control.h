@@ -74,6 +74,19 @@ int control_keep_out(struct rig *r, int key, int modes, int hold, int alt);
 int control_group_take(struct rig *r, int key, int modes, int hold, int alt, int nothing_only, struct control *out,
                        int max);
 
+/*
+ * A-D as scene switches (CTRL › the footswitch map's A-D button): footswitch A..D's press (or, hold, long press) in
+ * `mode` (one enum control_mode bit) in table c (the preset's or r->global) is scene 1..4 and nothing else; what that
+ * kind of press did in c is taken out of that mode, the other kind stays. A key ALTERNATE there is made FREE (an
+ * ALTERNATE one has no long press). control_map_scenes: all or nothing, -1 = the table has no room.
+ * control_scenes_mapped: all four keys have their scene there. control_unmap_scenes: the scene links of both kinds
+ * taken out again; factory (the global table): preset mode's A-D get their preset back, as from the factory, where
+ * that leaves a press with nothing. How many kinds of press were mapped.
+ */
+int control_map_scenes(const struct rig *r, struct preset_controls *c, int mode, int hold);
+int control_scenes_mapped(const struct preset_controls *c, int mode, int hold);
+int control_unmap_scenes(struct preset_controls *c, int mode, int factory);
+
 /* The links of key's group in table c (the preset's or r->global; hold: the long press group; alt: the second
    function's), CA_NOTHING and links that do nothing included, in table order: how many, the first `max` in out[].
    The key's mode (FREE / ALTERNATE) as r plays it, or (global) as the global table has it (editing it). */

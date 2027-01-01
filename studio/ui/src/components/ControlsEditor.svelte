@@ -316,8 +316,8 @@
     {/if}
     {#if ctl.mods && !ctl.loading}
       <div class="segs views" role="radiogroup" aria-label={t('ctl.keys')}>
-        <button role="radio" aria-checked={!modsView} class:on={!modsView} onclick={() => showMods(false)}>{t('ctl.group_fs')}</button>
-        <button role="radio" aria-checked={modsView} class:on={modsView} onclick={() => showMods(true)}>{t('ctl.group_mods')}</button>
+        <button role="radio" aria-checked={!modsView} class={{ on: !modsView }} onclick={() => showMods(false)}>{t('ctl.group_fs')}</button>
+        <button role="radio" aria-checked={modsView} class={{ on: modsView }} onclick={() => showMods(true)}>{t('ctl.group_mods')}</button>
       </div>
     {/if}
     <span class="grow"></span>
@@ -326,7 +326,7 @@
     {:else if ctl.liveLost}
       <span class="live lost" title={t('ctl.live_lost_hint')}>{t('ctl.live_lost')}</span>
     {/if}
-    <span class="usage" class:full>{t('ctl.usage', { used, max: C.CONTROL_MAX })}</span>
+    <span class={['usage', { full }]}>{t('ctl.usage', { used, max: C.CONTROL_MAX })}</span>
     <button class="pill" onclick={() => ctl.close()} disabled={ctl.busy}>{t('common.cancel')}</button>
     <button class="pill save" onclick={() => ctl.write()} disabled={!ctl.dirty || ctl.busy || ctl.loading} title="Ctrl+S">
       <Icon name="save" size={16} stroke={2.1} /> {ctl.busy ? t('common.writing') : ctl.live ? t('ctl.live_save') : t('ctl.write')}
@@ -336,13 +336,13 @@
   {#if ctl.loading}
     <p class="loading">{t('ctl.loading')}</p>
   {:else if modsView && ctl.mod}
-    {@const m = ctl.mod}
+    {const m = $derived(ctl.mod)}
     <div class="body">
       <nav class="mods" aria-label={t('ctl.group_mods')}>
         {#each MODS as k (k)}
-          {@const mk = ctl.mods![k - C.MOD1]}
-          {@const w = ctl.words(k)}
-          <button class="mrow" class:on={key === k} aria-current={key === k} onclick={() => ctl.setKey(k)}>
+          {const mk = $derived(ctl.mods![k - C.MOD1])}
+          {const w = $derived(ctl.words(k))}
+          <button class={['mrow', { on: key === k }]} aria-current={key === k} onclick={() => ctl.setKey(k)}>
             <span class="mtext">
               <span class="mname">{t('ctl.modulator', { n: k - C.MOD1 + 1 })}</span>
               <span class="msub">{C.MOD_TYPES.find((x) => x.id === mk.type)?.label}{#if modLine(k, mk)}{` · ${modLine(k, mk)}`}{/if}</span>
@@ -363,7 +363,7 @@
           <h2>{C.keyTitle(key)}</h2>
           <div class="segs amber" role="radiogroup" aria-label={t('ctl.mod_type')}>
             {#each C.MOD_TYPES as ty (ty.id)}
-              <button role="radio" aria-checked={m.type === ty.id} class:on={m.type === ty.id}
+              <button role="radio" aria-checked={m.type === ty.id} class={{ on: m.type === ty.id }}
                       onclick={() => ctl.setModType(ty.id)}>{ty.label}</button>
             {/each}
           </div>
@@ -371,7 +371,7 @@
         {#if m.type === 'lfo'}
           <div class="shapes" role="radiogroup" aria-label={t('ctl.lfo_shape')}>
             {#each C.MOD_SHAPES as s (s.id)}
-              <button role="radio" aria-checked={m.shape === s.id} class:on={m.shape === s.id} onclick={() => (m.shape = s.id)}>
+              <button role="radio" aria-checked={m.shape === s.id} class={{ on: m.shape === s.id }} onclick={() => (m.shape = s.id)}>
                 <span class="sthumb"><ModWave {m} mini shape={s.id} /></span>{s.label}
               </button>
             {/each}
@@ -382,11 +382,11 @@
         </div>
         <ModKnobs {m} bpm={ctl.bpm} />
         {#if m.type === 'adsr'}
-          {@const trigs = ctl.triggersOf(key - C.MOD1)}
+          {const trigs = $derived(ctl.triggersOf(key - C.MOD1))}
           <div class="trigs">
             <span class="slabel">{t('ctl.starts')}</span>
             {#each trigs as i (i)}
-              {@const x = ctl.table.links[i]}
+              {const x = $derived(ctl.table.links[i])}
               <button class="tchip" onclick={() => ctl.goTo(i)} title={t('ctl.trigger_go')}>
                 {C.keyName(x.key)}{#if !C.everyMode(x.key)}<em>{C.MODES.filter((md) => x.modes & md.mode).map((md) => md.label).join(', ')}</em>{/if}
               </button>
@@ -419,19 +419,19 @@
 {#snippet overview()}
   <div class="segs modes" role="radiogroup" aria-label={t('ctl.fs_mode')}>
     {#each C.MODES as md (md.mode)}
-      <button role="radio" aria-checked={ctl.mode === md.mode} class:on={ctl.mode === md.mode}
+      <button role="radio" aria-checked={ctl.mode === md.mode} class={{ on: ctl.mode === md.mode }}
               onclick={() => ctl.setMode(md.mode)}>{md.label}</button>
     {/each}
   </div>
   <div class="big">
     {#each BIG as k (k)}
-      {@const w = ctl.words(k)}
-      <button class="card" class:on={key === k} aria-current={key === k} onclick={() => ctl.setKey(k)}>
+      {const w = $derived(ctl.words(k))}
+      <button class={['card', { on: key === k }]} aria-current={key === k} onclick={() => ctl.setKey(k)}>
         <span class="ctop">
-          <i class="led" class:auto={!ctl.colourOf(k)} style:--led={C.COLOUR_CSS[ctl.colourOf(k)]}></i>
+          <i class={['led', { auto: !ctl.colourOf(k) }]} style:--led={C.COLOUR_CSS[ctl.colourOf(k)]}></i>
           <span class="letter">{C.keyName(k)}</span>
         </span>
-        <span class="cname" class:g={w.global} class:none={w.nothing}>{w.nothing ? t('ctl.not_used') : w.name || '–'}</span>
+        <span class={['cname', { g: w.global, none: w.nothing }]}>{w.nothing ? t('ctl.not_used') : w.name || '–'}</span>
         <span class="csub">
           {#if w.more}{t('ctl.and_more', { n: w.more })}{:else if w.global}{t('ctl.src_every')}{/if}
           {#if w.hold}<span class="chold">{w.hold}</span>{/if}
@@ -445,14 +445,14 @@
         <h3>{g.title}</h3>
         <div class="small">
           {#each g.keys as k (k)}
-            {@const w = ctl.words(k)}
-            {@const picked = key === k || (k === C.EXP1A && key === C.EXP1B)}
-            <button class="tile" class:on={picked} aria-current={picked} onclick={() => ctl.setKey(k)}>
+            {const w = $derived(ctl.words(k))}
+            {const picked = $derived(key === k || (k === C.EXP1A && key === C.EXP1B))}
+            <button class={['tile', { on: picked }]} aria-current={picked} onclick={() => ctl.setKey(k)}>
               <span class="tname">
-                {#if k < C.FOOTSWITCH_KEYS}<i class="led" class:auto={!ctl.colourOf(k)} style:--led={C.COLOUR_CSS[ctl.colourOf(k)]}></i>{/if}
+                {#if k < C.FOOTSWITCH_KEYS}<i class={['led', { auto: !ctl.colourOf(k) }]} style:--led={C.COLOUR_CSS[ctl.colourOf(k)]}></i>{/if}
                 {mapName(k)}
               </span>
-              <span class="does" class:g={w.global} class:none={w.nothing}>
+              <span class={['does', { g: w.global, none: w.nothing }]}>
                 {w.nothing ? t('ctl.not_used') : w.name || '–'}{#if w.more}<b>{t('ctl.and_more', { n: w.more })}</b>{/if}
               </span>
             </button>
@@ -531,8 +531,8 @@
 {/snippet}
 
 {#snippet keyRow(w: Row, r: number, withPill: boolean)}
-  {@const its = ctl.items(w)}
-  {@const p = pill(w)}
+  {const its = $derived(ctl.items(w))}
+  {const p = $derived(pill(w))}
   <div class="krow">
     <div class="khead">
       <span class="klabel">{t(ROW_LABEL[w.kind])}</span>
@@ -567,11 +567,11 @@
 {/snippet}
 
 {#snippet chip(w: Row, it: Item)}
-  {@const x = ctl.itemLink(it)}
-  {@const cw = C.chipWords(x, ctl.blocks, ctl.scenes, ctl.mods)}
-  {@const dot = dotOf(x)}
-  {@const picked = !it.global && ctl.sel === it.idx}
-  <span class="chip" class:g={it.global} class:off={!!it.off} class:sel={picked} class:unset={C.unset(x)}>
+  {const x = $derived(ctl.itemLink(it))}
+  {const cw = $derived(C.chipWords(x, ctl.blocks, ctl.scenes, ctl.mods))}
+  {const dot = $derived(dotOf(x))}
+  {const picked = $derived(!it.global && ctl.sel === it.idx)}
+  <span class={['chip', { g: it.global, off: !!it.off, sel: picked, unset: C.unset(x) }]}>
     <button class="cbody" onclick={() => (picked ? ctl.deselect() : ctl.openItem(w, it))} aria-pressed={picked}
             title={it.global ? t('ctl.src_every') : undefined}>
       {#if dot}<i class="cdot" style:--c={dot}></i>{/if}
@@ -586,18 +586,18 @@
 
 <!-- ================================================================ the sheets -->
 {#snippet scopeSheet(w: Row)}
-  {@const src = ctl.sourceOf(w)}
-  {@const words = globalWords(w)}
-  {@const opts = [
+  {const src = $derived(ctl.sourceOf(w))}
+  {const words = $derived(globalWords(w))}
+  {const opts = $derived([
     { v: 'global', title: t('ctl.same'), sub: words ? t('ctl.same_sub', { what: words }) : '' },
     { v: 'preset', title: t('ctl.own_p'), sub: t('ctl.own_sub') },
     { v: 'nothing', title: t('ctl.nothing_p'), sub: t('ctl.nothing_sub') },
-  ]}
+  ])}
   <div class="sheet" role="radiogroup">
     {#each opts as op (op.v)}
       <button class="opt" role="radio" aria-checked={src === op.v}
               onclick={() => { ctl.setSource(w, op.v as Source); sheet = null; }}>
-        <i class="radio" class:on={src === op.v}></i>
+        <i class={['radio', { on: src === op.v }]}></i>
         <span class="otext"><b>{op.title}</b>{#if op.sub}<small>{op.sub}</small>{/if}</span>
       </button>
     {/each}
@@ -605,16 +605,16 @@
 {/snippet}
 
 {#snippet secondSheet()}
-  {@const v = ctl.keyMode}
-  {@const opts = ctl.isGlobal
+  {const v = $derived(ctl.keyMode)}
+  {const opts = $derived(ctl.isGlobal
     ? [{ v: 0, title: t('ctl.off'), sub: t('ctl.second_off_sub') }, { v: 1, title: t('ctl.on'), sub: t('ctl.second_hint') }]
     : [{ v: -1, title: t('ctl.second_same', { v: onOff(ctl.globalKeyMode === 1) }), sub: t('ctl.second_same_sub') },
        { v: 0, title: t('ctl.second_off'), sub: t('ctl.second_off_sub') },
-       { v: 1, title: t('ctl.second_on'), sub: t('ctl.second_hint') }]}
+       { v: 1, title: t('ctl.second_on'), sub: t('ctl.second_hint') }])}
   <div class="sheet" role="radiogroup" aria-label={t('ctl.sh_second', { k: C.keyName(key) })}>
     {#each opts as op (op.v)}
       <button class="opt" role="radio" aria-checked={v === op.v} onclick={() => { ctl.setKeyMode(op.v); sheet = null; }}>
-        <i class="radio" class:on={v === op.v}></i>
+        <i class={['radio', { on: v === op.v }]}></i>
         <span class="otext"><b>{op.title}</b><small>{op.sub}</small></span>
       </button>
     {/each}
@@ -623,7 +623,7 @@
 
 <!-- alt: the second function's (its first swatch: no colour of its own, the first function's) -->
 {#snippet nameSheet(alt: boolean)}
-  {@const none = alt ? t('ctl.as_first') : t('ctl.automatic')}
+  {const none = $derived(alt ? t('ctl.as_first') : t('ctl.automatic'))}
   <div class="sheet" aria-label={t(alt ? 'ctl.name_title2' : 'ctl.name_title', { k: C.keyName(key) })}>
     <label class="nrow">
       <span>{t('ctl.name_row')}</span>
@@ -632,8 +632,8 @@
     </label>
     <div class="swatches" role="radiogroup" aria-label={t(alt ? 'ctl.name_colour2' : 'ctl.name_colour')}>
       {#each C.colourNames() as c, n (n)}
-        <button role="radio" aria-checked={ctl.colourOf(key, alt) === n} class="sw" class:on={ctl.colourOf(key, alt) === n}
-                class:auto={!n} style:--led={C.COLOUR_CSS[n]} title={n ? c : none} aria-label={n ? c : none}
+        <button role="radio" aria-checked={ctl.colourOf(key, alt) === n} class={['sw', { on: ctl.colourOf(key, alt) === n, auto: !n }]}
+ style:--led={C.COLOUR_CSS[n]} title={n ? c : none} aria-label={n ? c : none}
                 onclick={() => ctl.setColour(n, alt)}>{#if !n}<span>{none}</span>{/if}</button>
       {/each}
     </div>
@@ -644,7 +644,7 @@
 <!-- ================================================================ the picked action's destination -->
 {#snippet destination(inPanel: boolean)}
   {#if l}
-    <section class="dest" class:inpanel={inPanel} aria-label={destTitle}>
+    <section class={['dest', { inpanel: inPanel }]} aria-label={destTitle}>
       <div class="dhead">
         <button class="round" onclick={() => ctl.deselect()} title={t('ctl.back_key', { k: C.keyTitle(key) })}
                 aria-label={t('ctl.back_key', { k: C.keyTitle(key) })}>
@@ -657,7 +657,7 @@
         {#if kinds.length > 1}
           <div class="segs" role="radiogroup">
             {#each kinds as k (k)}
-              <button role="radio" aria-checked={dest?.kind === k} class:on={dest?.kind === k} onclick={() => lookKind(k)}>
+              <button role="radio" aria-checked={dest?.kind === k} class={{ on: dest?.kind === k }} onclick={() => lookKind(k)}>
                 {KIND_NAME[k] ? t(KIND_NAME[k] as MsgKey) : 'MIDI'}
               </button>
             {/each}
@@ -669,12 +669,12 @@
       {#if !dest}
         <p class="hint">{t('ctl.hint_tap')}</p>
       {:else if dest.kind === 'block' && dest.block}
-        {@const b = dest.block}
-        {@const acts = blockActs(l, b)}
+        {const b = $derived(dest.block)}
+        {const acts = $derived(blockActs(l, b))}
         <div class="tiles">
           {#each blockDests as d (d.id)}
-            {@const mi = menuInfo(d.block!.menu)}
-            <button class="btile" class:on={d.id === dest.id} style:--c={mi.color} onclick={() => (look = d.id)}>
+            {const mi = $derived(menuInfo(d.block!.menu))}
+            <button class={['btile', { on: d.id === dest.id }]} style:--c={mi.color} onclick={() => (look = d.id)}>
               <span class="btag">{mi.tag}</span><span class="bname">{d.label}</span>
               {#if d.id === applied}<i class="adot"></i>{/if}
             </button>
@@ -685,7 +685,7 @@
           {#if !C.isMod(l.key) && acts.length}
             <div class="segs wide" role="radiogroup">
               {#each acts as a (a)}
-                <button role="radio" aria-checked={actLit(l, a)} class:on={actLit(l, a)} onclick={() => takeAct(b, a)}>{t(ACT_NAME[a])}</button>
+                <button role="radio" aria-checked={actLit(l, a)} class={{ on: actLit(l, a) }} onclick={() => takeAct(b, a)}>{t(ACT_NAME[a])}</button>
               {/each}
             </div>
           {/if}
@@ -711,14 +711,14 @@
           {#if here && l.action === C.BLOCK && !C.isPedal(l.key) && (studio.canToggle || C.isToggle(l))}
             <button class="srow" role="switch" aria-checked={C.isToggle(l)} onclick={() => ctl.flipToggle()}>
               <span class="st"><b>{t('ctl.act_flip')}</b><small>{t(flipSub)}</small></span>
-              <i class="toggle" class:on={C.isToggle(l)}></i>
+              <i class={['toggle', { on: C.isToggle(l) }]}></i>
             </button>
           {/if}
           {@render momentRow()}
           {#if here && l.action === C.BLOCK && !C.isPedal(l.key) && !C.isToggle(l)}
             <button class="srow" role="switch" aria-checked={!!l.arg} onclick={() => ctl.flipReverse()}>
               <span class="st"><b>{t('ctl.reverse')}</b><small>{t(reverseSub)}</small></span>
-              <i class="toggle" class:on={!!l.arg}></i>
+              <i class={['toggle', { on: !!l.arg }]}></i>
             </button>
           {/if}
           {@render exactRow()}
@@ -727,16 +727,16 @@
         <div class="dcard">
           <div class="choices">
             {#each [0, 1, 2, 3] as n (n)}
-              {@const lit = here && l.arg === n}
-              <button class="choice" class:on={lit} onclick={() => ctl.takeScene(n)}>
+              {const lit = $derived(here && l.arg === n)}
+              <button class={['choice', { on: lit }]} onclick={() => ctl.takeScene(n)}>
                 <span class="ctopn">{n + 1}</span><span class="cname2">{C.sceneName(n, ctl.scenes) || t('ctl.scene_n', { n: n + 1 })}</span>
               </button>
             {/each}
           </div>
           <div class="segs wide" role="radiogroup">
-            <button role="radio" aria-checked={here && l.arg === C.SCENE_NEXT} class:on={here && l.arg === C.SCENE_NEXT}
+            <button role="radio" aria-checked={here && l.arg === C.SCENE_NEXT} class={{ on: here && l.arg === C.SCENE_NEXT }}
                     onclick={() => ctl.takeScene(C.SCENE_NEXT)}>{t('ctl.scene_next')}</button>
-            <button role="radio" aria-checked={here && l.arg === C.SCENE_PREV} class:on={here && l.arg === C.SCENE_PREV}
+            <button role="radio" aria-checked={here && l.arg === C.SCENE_PREV} class={{ on: here && l.arg === C.SCENE_PREV }}
                     onclick={() => ctl.takeScene(C.SCENE_PREV)}>{t('ctl.scene_prev')}</button>
           </div>
           {@render momentRow()}
@@ -746,7 +746,7 @@
         <div class="dcard">
           <div class="fns">
             {#each C.functions(studio.canEqProfiles, here ? l.arg : -1) as [fn, name] (fn)}
-              <button class="fn" class:on={here && l.arg === fn} onclick={() => ctl.takeFn(fn)}>{name}</button>
+              <button class={['fn', { on: here && l.arg === fn }]} onclick={() => ctl.takeFn(fn)}>{name}</button>
             {/each}
             <button class="fn rm" onclick={() => ctl.removePicked()}>{t('ctl.remove_row')}</button>
           </div>
@@ -757,8 +757,8 @@
         <div class="dcard">
           <div class="choices">
             {#each [0, 1, 2, 3] as n (n)}
-              {@const lit = here && (l.arg & 3) === n}
-              <button class="choice" class:on={lit} onclick={() => ctl.takeMod(n)}>
+              {const lit = $derived(here && (l.arg & 3) === n)}
+              <button class={['choice', { on: lit }]} onclick={() => ctl.takeMod(n)}>
                 <span class="ctopn">MOD {n + 1}</span>
                 <span class="cname2">{C.MOD_TYPES.find((x) => x.id === ctl.mods?.[n]?.type)?.short ?? '–'}</span>
               </button>
@@ -768,12 +768,12 @@
           {@render exactRow()}
         </div>
       {:else if dest.kind === 'midi'}
-        {@const pc = here && C.isPc(l)}
+        {const pc = $derived(here && C.isPc(l))}
         <div class="dcard">
           <div class="segs wide" role="radiogroup">
-            <button role="radio" aria-checked={here && !C.isPc(l)} class:on={here && !C.isPc(l)} onclick={() => ctl.takeMidi(false)}>{t('ctl.send_cc')}</button>
+            <button role="radio" aria-checked={here && !C.isPc(l)} class={{ on: here && !C.isPc(l) }} onclick={() => ctl.takeMidi(false)}>{t('ctl.send_cc')}</button>
             {#if !C.isPedal(l.key)}
-              <button role="radio" aria-checked={pc} class:on={pc} onclick={() => ctl.takeMidi(true)}>{t('ctl.send_pc')}</button>
+              <button role="radio" aria-checked={pc} class={{ on: pc }} onclick={() => ctl.takeMidi(true)}>{t('ctl.send_pc')}</button>
             {/if}
           </div>
           <p class="hint">{midiText}</p>
@@ -816,24 +816,24 @@
 
 {#snippet momentRow()}
   {#if l && here && ctl.momentOk}
-    {@const hd = C.holdsDown(l)}
+    {const hd = $derived(C.holdsDown(l))}
     <button class="srow" role="switch" aria-checked={l.when === C.MOMENT} onclick={() => ctl.flipMoment()}>
       <span class="st"><b>{t(hd ? 'ctl.moment' : 'ctl.now')}</b><small>{t(hd ? 'ctl.moment_sub' : 'ctl.now_sub')}</small></span>
-      <i class="toggle" class:on={l.when === C.MOMENT}></i>
+      <i class={['toggle', { on: l.when === C.MOMENT }]}></i>
     </button>
   {/if}
 {/snippet}
 
 <!-- a MIDI CC's screen: the value its picked action (none picked: all of them) acts at -->
 {#snippet ccValue()}
-  {@const v = ctl.ccValue}
-  {@const old = !studio.canExact && typeof v !== 'number'}
+  {const v = $derived(ctl.ccValue)}
+  {const old = $derived(!studio.canExact && typeof v !== 'number')}
   <div class="ccvalue">
     <span class="klabel">{t('ctl.exact_value')}</span>
     <div class="segs wide" role="radiogroup" aria-label={t('ctl.exact_value')}>
-      <button role="radio" aria-checked={v === null} class:on={v === null} disabled={v === 'several'}
+      <button role="radio" aria-checked={v === null} class={{ on: v === null }} disabled={v === 'several'}
               onclick={() => ctl.setCcValue(null)}>{t('ctl.value_all')}</button>
-      <button role="radio" aria-checked={typeof v === 'number'} class:on={typeof v === 'number'} disabled={old || v === 'several'}
+      <button role="radio" aria-checked={typeof v === 'number'} class={{ on: typeof v === 'number' }} disabled={old || v === 'several'}
               onclick={() => { if (typeof v !== 'number') ctl.setCcValue(127); }}>{t('ctl.value_one')}</button>
     </div>
     {#if typeof v === 'number'}
@@ -851,7 +851,7 @@
   {#if l && here && C.isMidi(l.key) && (studio.canExact || exact)}
     <button class="srow" role="switch" aria-checked={exact} onclick={() => ctl.flipExact()}>
       <span class="st"><b>{t('ctl.exact')}</b><small>{t('ctl.exact_sub')}</small></span>
-      <i class="toggle" class:on={exact}></i>
+      <i class={['toggle', { on: exact }]}></i>
     </button>
     {#if exact}
       <div class="cells">
@@ -867,7 +867,7 @@
       <span class="clabel">{t('ctl.curve')}</span>
       <div class="segs" role="radiogroup" aria-label={t('ctl.curve')}>
         {#each C.curveNames() as c, n (n)}
-          <button role="radio" aria-checked={l.curve % 3 === n} class:on={l.curve % 3 === n} onclick={() => ctl.setCurve(n)}>{c}</button>
+          <button role="radio" aria-checked={l.curve % 3 === n} class={{ on: l.curve % 3 === n }} onclick={() => ctl.setCurve(n)}>{c}</button>
         {/each}
       </div>
     </div>

@@ -22,11 +22,15 @@
 #define FLASH_LOW_START     0x2A0000u        /* waveod's effect library (FLASH_WV_LIBRARY), its store (FLASH_WV_STORE),
                                                 then the Clone file system */
 #define FLASH_LOW_END       0x440000u
+#define FLASH_SAMPLES_START 0x6BE000u        /* the looper's saved recordings (fw/flash_map.h FLASH_SAMPLES), */
+#define FLASH_SAMPLES_END   0x700000u        /* past the effect library in its partition */
 
 /* 1 when [offset, offset + len) lies in one of the areas above */
 static inline int flash_writable(uint32_t offset, uint32_t len)
 {
     if (offset >= FLASH_WRITABLE_START && offset <= FLASH_SIZE && len <= FLASH_SIZE - offset)
+        return 1;
+    if (offset >= FLASH_SAMPLES_START && offset <= FLASH_SAMPLES_END && len <= FLASH_SAMPLES_END - offset)
         return 1;
     return offset >= FLASH_LOW_START && offset <= FLASH_LOW_END && len <= FLASH_LOW_END - offset;
 }

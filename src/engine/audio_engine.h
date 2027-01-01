@@ -125,6 +125,8 @@ int engine_tuner_gap(void);
 
 /* Copy and reset the peak meters. */
 void engine_stats(struct engine_stats *out);
+/* The input's highest peak since this was last asked (0..1 of full scale): whether someone is playing. */
+float engine_heard(void);
 
 /* Copy without resetting anything (diagnostics). */
 void engine_stats_peek(struct engine_stats *out);

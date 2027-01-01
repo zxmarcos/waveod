@@ -8,7 +8,7 @@ da pedaleira e do teste de latência.
 
 ![Os ajustes: os grupos à esquerda, os ajustes do USB audio à direita](../images/12_global.png)
 
-Aperte **GLOBAL** (ou toque em `Settings` na [tela do menu](01-getting-around.md#a-tela-do-menu)). Os oito grupos ficam
+Aperte **GLOBAL** (ou toque em `Settings` na [tela do menu](01-getting-around.md#a-tela-do-menu)). Os nove grupos ficam
 à esquerda, com o selecionado em destaque. Os ajustes dele ficam à direita, um por linha, com o valor no fim da linha.
 Cabem seis linhas; quando o grupo tem mais, uma marca fina na borda direita mostra que há mais para rolar.
 
@@ -53,7 +53,7 @@ As mudanças são ouvidas na hora. A pedaleira as guarda quando você sai dos aj
 | **CTRL** | Nada. |
 | Outros botões, footswitches | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
-Os grupos: `Audio`, `Tuner`, `USB audio`, `MIDI`, `Pedals`, `Presets`, `Display`, `About`.
+Os grupos: `Audio`, `Tuner`, `USB audio`, `MIDI`, `Pedals`, `Presets`, `Display`, `Power`, `About`.
 
 ### `Audio`
 
@@ -159,13 +159,30 @@ Os pedais de expressão, o que está ligado no jack EXP 2, e o que fazem os foot
 | Ajuste | O que faz |
 |---|---|
 | `Brightness` | O brilho da tela, de 10 a 100 % em passos de 10 (`60%` de fábrica). |
-| `Screen turns off` | `Never` (como vem de fábrica), ou `After 1 min`, 5, 10, 30 ou 60 minutos: quando nenhum controle é tocado por esse tempo, a tela apaga. O próximo controle a acende de novo; mexer no **MASTER** ou num pedal de expressão também. Veja [Quando a tela apaga](01-getting-around.md#quando-a-tela-apaga). |
 | `Language` | `English`, `Português`, `Español`, `Deutsch` ou `Italiano`: o idioma das telas. Elas mudam na hora. |
-| `Theme` | As cores das telas: `Dark` (como vem de fábrica), `Midnight` (fundo preto-azulado, com azul no que está ativo), `Carbon` (preto e branco, só os blocos têm cor) ou `Light` (cartões brancos sobre fundo claro). Elas mudam na hora. |
+| `Theme` | As cores das telas: `Dark` (como vem de fábrica), `Midnight` (fundo preto-azulado, com azul no que está ativo), `Carbon` (preto e branco, só os blocos têm cor), `Light` (cartões brancos sobre fundo claro), `Dark Rainbow` (ardósia e dourado, uma cor para cada footswitch e knob), `Rainbow` (índigo profundo, as mesmas cores também em linhas em volta dos cartões, e blocos mais vivos) ou `Warm` (marrom e tangerina, linhas quentes em volta dos cartões). A cor de um footswitch ou knob só diz onde ele está, nunca se está ligado. Temas seus, até oito, vêm depois destes, com os nomes deles, quando o waveod Studio os grava; eles são criados no Studio, não no pedal. Elas mudam na hora. |
+| `Touch mark` | `On` mostra uma marca onde o dedo toca, para testar a tela sensível ao toque. `Off` como vem de fábrica. |
 | `Scenes screen` | Como é a tela inicial do modo Cenas: `Cards` (como vem de fábrica), `Chain` (um pequeno mapa da cadeia acima das quatro cenas, cada bloco aceso enquanto está ligado) ou `Chain + bank` (o mesmo, com **BANK −** e **BANK +** sobre as cenas 3 e 4). Veja [As visualizações da cadeia](02-playing-live.md#as-visualizações-da-cadeia). |
 | `Stomp screen` | Como é a tela inicial do modo Stomp: `Cards` (como vem de fábrica), `Cards + badges` (o mesmo, sob os blocos da cadeia numa linha) ou `Chain` (a cadeia desenhada como na tela da cadeia, com a linha dos pares, acima de **A**, **B** e **C** / **D** com **BANK −** e **BANK +** sobre eles). Veja [As visualizações da tela Stomp](02-playing-live.md#as-visualizações-da-tela-stomp). |
 | `Touch mark` | `On` mostra uma marca onde o dedo toca, para testar a tela sensível ao toque. `Off` como vem de fábrica. |
 | `Start-up animation` | `On` (como vem de fábrica) mostra a animação do logo quando o pedal é ligado, cerca de 3 segundos; qualquer controle a pula. `Off` mostra a tela inicial na hora, com os footswitches e os outros controles funcionando desde o primeiro instante. O som já sai desde o começo nos dois casos. Vale a partir da próxima vez que o pedal for ligado. |
+
+### `Power`
+
+![Os ajustes, o grupo Power](../images/12_global_power.png)
+
+| Ajuste | O que faz |
+|---|---|
+| `Screen turns off` | `Never` (como vem de fábrica), ou `After 1 min`, 5, 10, 30 ou 60 minutos: quando nenhum controle é tocado por esse tempo, a tela apaga. Veja [Quando a tela apaga](01-getting-around.md#quando-a-tela-apaga). |
+| `Rest after` | `Off` (como vem de fábrica), ou de 1 a 60 minutos: a tela e os LEDs dos footswitches apagam, o som continua. |
+| `Standby after` | `Off` (como vem de fábrica), ou de 1 a 60 minutos sem a pedaleira em uso: espera. |
+| `Standby sound` | `Mute` (como vem de fábrica) ou `Keep playing`. |
+| `Playing keeps awake` | `On` (como vem de fábrica): tocar a guitarra segura a espera. |
+| `Standby light` | `Breathing red` (como vem de fábrica) ou `Off`. |
+| `Hold time` | Quanto tempo se segura um footswitch para as ações `Hold`: 0,3, 0,5, 0,7 (de fábrica), 1,0 ou 1,5 s. Os outros botões continuam em 0,7 s. |
+| `Stage lock` | Gire o knob para a direita, ou toque: os knobs, botões e a tela ficam travados até segurar o **knob MENU**. Não é guardado. |
+
+Veja [Repouso, espera e trava de palco](01-getting-around.md#repouso-espera-e-trava-de-palco).
 
 ### `About`
 

@@ -15,6 +15,7 @@ waveod applies the same operations with `waveod-tests --irfs-apply IN OPS OUT`. 
      whose blocks waveod's slots must never take); both must end the same, and slots 11..24 (their entries and
      their data) must come out of the original untouched. (Slots 25..33 live in another area, which the original
      never reads.)
+  5. user IRs deleted by waveod (protocol 32): the original mounts the result and writes over it.
 Needs the 'unicorn' package (PYTHONPATH) and the host build (tools/wvbuild.py).
 """
 import argparse
@@ -194,6 +195,17 @@ def main():
         stock.apply(ops)
         ours = waveod_apply(ours, ops, tmp)
         ok &= compare('3. %d user IR renames' % len(ops), ours, bytes(stock.flash))
+
+        # user IRs deleted by waveod (the original has no delete): the original mounts the result and carries on
+        ops = [(2, 0, s, b'\0' * 17, b'') for s in rng.sample(range(20), 6)]
+        ours = waveod_apply(ours, ops, tmp)
+        stock.mount(ours)
+        ok &= compare('5. %d user IRs deleted, mounted by the original' % len(ops), ours, bytes(stock.flash))
+        ops = random_ops(rng, a.ops // 2)
+        stock.apply(ops)
+        theirs = bytes(stock.flash)
+        ours = waveod_apply(ours, ops, tmp)
+        ok &= compare('5. %d operations of the original after them' % len(ops), ours, theirs)
 
         # waveod's slots 11..24 under the original, in rounds: waveod writes some of them (and works on the original's
         # slots too), then the original mounts the result and works on its own
