@@ -64,8 +64,50 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 - A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
 
+- Temas próprios: o pedal guarda até oito, lista-os depois dos de fábrica em Ajustes › `Tela` › `Tema` e mostra um
+  tema vindo do computador sem gravá-lo (protocolo do editor 31). Eles são criados no waveod Studio, não no pedal;
+  o editor deles no Studio ainda não está nesta versão.
+- O protocolo do editor pode esvaziar um IR de usuário ou qualquer slot do Clone (protocolo 31).
+- Mais três temas: `Arco-íris escuro`, um escuro cinza-azulado com uma cor própria em cada footswitch, knob e cartão
+  do menu; `Arco-íris`, sobre índigo, também com contornos coloridos e blocos mais vivos; e `Quente`, marrons e
+  tangerina com contornos quentes. Ajustes › `Tela` › `Tema`, e o waveod Studio tem as cores deles.
+
+
+## v0.6.1
+
+Segure um ajuste para voltar ao valor gravado, e o waveod Studio grava o firmware no macOS.
+
 - Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
   opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
+- O waveod Studio no macOS grava o firmware: a pedaleira volta a ser vista depois de reiniciar no modo de
+  atualização, e as mensagens da atualização não são mais descartadas. Veja
+  [solução de problemas](docs/update_troubleshooting.md) (em inglês).
+- O waveod Studio identifica o arquivo de atualização pelo que ele contém (`waveod v0.6.0`, `Sonicake V1.2.2`), sem
+  mostrar `V122` num arquivo do waveod.
+- O app do macOS leva a versão e uma assinatura válida, e as duas interfaces guardam as configurações em
+  `~/Library/Application Support/waveodStudio`.
+- Para rodar pelos fontes, o waveod Studio agora precisa do Python 3.11 ou mais novo.
+- Para quem contribui: os testes do Studio rodam no Windows e no macOS a cada mudança (`python studio/run_tests.py`
+  localmente), e funções novas começam por uma spec (`.specify/memory/constitution.md`, `specs/`).
+
+- Um cartão `Power` numa nova terceira página das configurações, tudo desligado de fábrica. `Rest after` apaga a tela e
+  os LEDs dos footswitches com o som tocando. `Standby after`, ou a nova ação `Standby` de footswitch, também emudece a
+  pedaleira (se você não disser o contrário) e faz os LEDs pulsarem em vermelho; qualquer controle, footswitches
+  também, só a acorda. `Screen turns off` veio de `Display` para cá. O waveod Studio tem os mesmos ajustes. Veja
+  [Repouso, espera e trava de palco](docs/manual/pt-br/01-getting-around.md#repouso-espera-e-trava-de-palco).
+- `Hold time`: o segurar de um footswitch de 0,3 a 1,5 s (0,7 s como antes).
+- `Stage lock`: knobs, botões e toque travados com os footswitches funcionando; segure o knob MENU para destravar.
+- A memória das telas ficou 16 KB menor, para caber isto.
+
+- `A–D` no mapa dos footswitches: um toque faz A a D chamarem as cenas 1 a 4, ao segurar (o toque continua fazendo o
+  que fazia) ou no próprio toque, neste preset ou em todos, e tira de novo. Veja
+  [A a D como chaves de cena](docs/manual/pt-br/07-controls.md#a-a-d-como-chaves-de-cena).
+- O buffer do looper ficou 5 KB menor, para caber isto. Ele continua gravando 179 s, ou 89 s em estéreo.
+
+- Amostras no looper, para acertar um som sem tocar: `Samples` na tela do looper (ou girar o knob MENU) guarda até
+  três gravações da sua
+  guitarra, de 4 segundos cada. O loop mais longo ficou um segundo menor (89 s) para dar lugar. Veja [Amostras](docs/manual/pt-br/10-looper.md#amostras-as-suas-gravações).
+
 
 - waveod Studio no Linux: um AppImage, um `.deb` e um `.rpm` (x86-64), com o MIDI da pedaleira pelo ALSA. Veja
   [Linux](studio/README.md#linux).

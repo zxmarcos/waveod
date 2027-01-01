@@ -64,6 +64,7 @@ Read with the original's formats (`src/fw`), plus waveod's own preset store:
 | Clone captures (own file system) | 0x40A000 | `ir_store.c` |
 | Factory presets | 0x440000 | `presets.c` |
 | Effect library | 0x480000 | `library.c` |
+| Looper recordings (3, `fw/sample_store.h`), the end of the library partition | 0x6BE000 | `sample_store.c` |
 | IR directory + factory cabs | 0x700000 | `ir_store.c` |
 | Clone slots 25..33 (one 8 KB block each; directory in waveod's store) | 0x740000 | `ir_store.c` |
 | User IRs (own file system) | 0x753000 | `ir_store.c` |
@@ -122,6 +123,8 @@ Protocol 24 is for editing the sound from the Studio:
   own editor: {slot, the block's id, the rig's loads, n, n bytes}, at most 256 (`editor/wv_status_msgs.c`).
 - Protocol 33: no new message. The firmware shows the editor a block's module carries
   ([blocks.md](blocks.md#a-module-with-its-own-editor)); a lower number plays the module without it.
+- Protocol 34: custom themes (`0x1F000034`-`0x1F000037`) and a user IR or Clone slot deleted (`0x1F000038`,
+  `editor/wv_theme_msgs.c`).
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
@@ -134,7 +137,7 @@ first one are the original's app, which tells that the bootloader writes only wh
 ## Writing the flash
 
 Only data areas are ever written: waveod's preset store (0x3A3000), the Clone file system (0x40A000), Clone slots
-25..33 (0x740000), the user IR file system (0x753000) and the record store (0x780000, the shared settings only). `platform/flash.h` refuses erase / program anywhere else on both platforms, so
+25..33 (0x740000), the user IR file system (0x753000) the looper recordings (0x6BE000-0x700000) and the record store (0x780000, the shared settings only). `platform/flash.h` refuses erase / program anywhere else on both platforms, so
 the bootloader, the application, the effects and the factory IRs and presets cannot be touched.
 
 The one exception is a firmware update the application writes itself ([update.md](update.md), `fw/fw_update.c`):
@@ -666,6 +669,11 @@ once, after both reads; reverse walks down, an overdub too. Both switch at the b
 the next frame that starts one of its beats in the playing direction (`at_beat`), mid-block. The merge of the
 previous overdub covers what a block reads and writes in either direction. Recording straight into an overdub now
 starts the overdub layer (before, that first overdub went into the layer without being heard or undoable).
+
+Loops can also be put in from outside, mono and PRE, while the looper is empty (`looper_load_begin` / `_end`):
+the saved recordings (`fw/sample_store.c`: IMA ADPCM with a three-sample
+look-ahead encoder, 0x16000 bytes a slot, header written last). A save is refused when the effect library's total
+size reaches the recordings' area.
 
 ## Drum machine
 

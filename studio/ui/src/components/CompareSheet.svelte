@@ -5,6 +5,7 @@
   order; what changed comes first, the blocks alike folded into a count.
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import { menuInfo } from '../lib/menus';
   import { errorText } from '../lib/api';
@@ -82,7 +83,7 @@
 </script>
 
 <div class="veil" role="presentation" onclick={close}></div>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cmp-title" tabindex="-1" onkeydown={key} use:take>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cmp-title" tabindex="-1" onkeydown={key} {@attach fromAction(take)}>
   <header>
     <div class="title">
       <span class="kicker">{t('cmp.kicker')}</span>
@@ -131,12 +132,12 @@
       <h4>{t('cmp.blocks')} <span>{tn('cmp.blocks_changed', changed.length)}</span></h4>
       <ol class="blocks">
         {#each changed as x, k (k)}
-          {@const m = menuInfo(x.menu)}
+          {const m = $derived(menuInfo(x.menu))}
           <li style:--c={m.color}>
             <div class="row">
               <Icon name={m.icon} size={17} stroke={2} />
               <span class="bn">{x.name || m.name}</span>
-              <span class="st" class:only={x.status !== 'changed'}>{status(x)}</span>
+              <span class={['st', { only: x.status !== 'changed' }]}>{status(x)}</span>
             </div>
             {#if x.params.length}
               <table class="params">
@@ -157,7 +158,7 @@
         {#if showSame}
           <ol class="blocks quiet">
             {#each same as x, k (k)}
-              {@const m = menuInfo(x.menu)}
+              {const m = $derived(menuInfo(x.menu))}
               <li style:--c={m.color}><div class="row"><Icon name={m.icon} size={17} stroke={2} /><span class="bn">{x.name || m.name}</span></div></li>
             {/each}
           </ol>

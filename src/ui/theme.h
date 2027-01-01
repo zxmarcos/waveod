@@ -10,7 +10,8 @@
 /* The palette: a colour is a role, and the theme chosen (Settings › Display › Theme, settings.theme) gives each role
    its value. THEME_DARK is the design's own; the values beside the roles are its. C_* reads the table, so it is not
    a constant: a static table of colours keeps roles (enum theme_role) and reads theme_rgb. */
-enum theme_id { THEME_DARK, THEME_MIDNIGHT, THEME_CARBON, THEME_LIGHT, THEME_COUNT };
+enum theme_id { THEME_DARK, THEME_MIDNIGHT, THEME_CARBON, THEME_LIGHT,
+                THEME_DARK_RAINBOW, THEME_RAINBOW, THEME_WARM, THEME_COUNT };
 
 enum theme_role {
     TR_BG,          /* 0x0A0A09 the ground */
@@ -69,12 +70,22 @@ extern const uint32_t *theme_now;           /* the chosen theme's values, by rol
 #define C_MID         theme_rgb(TR_MID)
 #define C_FAINT       theme_rgb(TR_FAINT)
 
-/* The theme from now on (out of range: THEME_DARK). Objects made before keep their colours: theme_recolour gives
-   an object and its children the new theme's value wherever they hold the old one's (ui.c, for the top layer; the
-   screens are built again). */
+/* The theme from now on: a built-in (enum theme_id) or a custom one (WV_THEME_FIRST + place, fw/wv_theme.h); what
+   cannot be shown is THEME_DARK. Objects made before keep their colours: theme_recolour gives an object and its
+   children the new theme's value wherever they hold the one before's (ui.c, for the top layer; the screens are
+   built again). */
 void theme_set(int theme);
-int theme_current(void);
-void theme_recolour(lv_obj_t *obj, int from);
+int theme_current(void);        /* the built-in in use, a custom theme's base */
+uint32_t theme_stamp(void);     /* counts theme_set: for what is redrawn when the colours change */
+void theme_recolour(lv_obj_t *obj);
+
+/* A custom theme shown without storing it (waveod Studio, while one is made): it lasts THEME_PREVIEW_MS unless sent
+   again, and ends when the setting is changed. theme_changed says, once per change, that the UI must apply the
+   theme again: a preview began or ended, or a stored theme was replaced (theme_reload). */
+#define THEME_PREVIEW_MS 30000
+int theme_preview(const uint8_t *rec, unsigned len);    /* len 0: end; 0 = done, -1 = not a theme */
+void theme_reload(void);
+int theme_changed(int setting);
 
 /* layout (480 x 272) */
 #define UI_W          480
@@ -104,6 +115,15 @@ static inline lv_color_t rgb(uint32_t c) { return lv_color_hex(c); }
 uint32_t theme_menu_color(int menu);
 uint32_t theme_menu_dim(int menu);
 uint32_t theme_led_colour(int led);              /* enum led_colour as a screen colour */
+
+/* What Dark Rainbow, Rainbow and Warm add to the colours: a hue by position (a footswitch, a knob, a card), on text
+   and icons (theme_ink) or round a resting card (theme_edge), and in the two with lines a ring round what is lit.
+   A theme without them: def, 0 and nothing done. The hue never says a state. For the screens only: theme_recolour
+   does not know these colours, so not for the top layer. */
+uint32_t theme_ink(int pos, uint32_t def);
+uint32_t theme_edge(int pos, uint32_t def);
+uint32_t theme_lit_ring(uint32_t col);
+void theme_outline(lv_obj_t *o, uint32_t col);  /* a 2 px line inside o, none for col 0 */
 
 /* A plain rectangle with no padding, border, radius or scrolling. */
 lv_obj_t *theme_box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t bg);

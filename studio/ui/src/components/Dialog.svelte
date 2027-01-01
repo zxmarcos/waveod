@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   // The questions the app asks (studio.ask) and the progress of a long task (backup, restore), in the middle of
   // the window over a dimmed page.
   import { studio } from '../lib/store.svelte';
@@ -35,12 +36,12 @@
 {#if d}
   <div class="veil" role="presentation" onclick={() => d.answer(null)}></div>
   <div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text"
-       tabindex="-1" onkeydown={key} use:focusFirst>
+       tabindex="-1" onkeydown={key} {@attach fromAction(focusFirst)}>
     <h3 id="dlg-title">{d.title}</h3>
     <p id="dlg-text">{d.text}</p>
     {#if d.list?.length}
       <ul class="list">
-        {#each d.list as l, i (i)}<li class:warn={l.warn}>{l.text}</li>{/each}
+        {#each d.list as l, i (i)}<li class={{ warn: l.warn }}>{l.text}</li>{/each}
       </ul>
     {/if}
     {#if d.input}
@@ -59,7 +60,7 @@
     <h3>{p.label}</h3>
     <p>{p.total ? t('store.progress', { done: p.done, total: p.total, unit: p.unit ?? 'presets' }) : t('store.progress_wait')}</p>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
-      <span style:transform="scaleX({p.total ? pct / 100 : 0.06})" class:wait={!p.total}></span>
+      <span style:transform="scaleX({p.total ? pct / 100 : 0.06})" class={{ wait: !p.total }}></span>
     </div>
     {#if p.cancel}<div class="actions cancel"><button onclick={() => studio.cancelLong()}>{t('common.cancel')}</button></div>{/if}
   </div>

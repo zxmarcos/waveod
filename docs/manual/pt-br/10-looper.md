@@ -24,7 +24,7 @@ baixo:
 - **Três botões** à direita da mesma linha: `Sync`, `Half speed` e `Reverse`. Eles ficam âmbar quando estão ligados.
 - **A forma de onda** do loop, na cor do estado. A parte já tocada nesta volta fica mais clara, e uma linha branca
   mostra onde você está. Enquanto o looper está vazio, ela diz o que fazer:
-  `Step on A to record · up to 90 seconds`.
+  `Step on A to record · up to 89 seconds`.
 - **Os cartões dos knobs**: `Record level`, `Records` (`Before FX` ou `After FX`,
   [abaixo](#antes-ou-depois-dos-efeitos)) e `Playback` (o nível do loop). Em 100 / 100, o loop toca no mesmo volume em que você tocou. `Records` fica cinza
   enquanto existe um loop: ele só pode mudar enquanto o looper está vazio.
@@ -49,6 +49,7 @@ baixo:
 | **knob 2** | `Records`: `Before FX` ou `After FX`. Só enquanto o looper está vazio; senão, aparece a mensagem `Erase the loop to change where it records`. |
 | **knob 3** | Nível de `Playback`, 0 a 100. |
 | **knob MENU**: apertar | Apagar o loop, quando ele está parado. |
+| **knob MENU**: girar, ou tocar em `Samples` | Abrir as [amostras](#amostras-as-suas-gravações). |
 | **EXIT** ou **‹** | Sair do looper; o loop continua tocando. |
 | **EFX** | A cadeia ([A cadeia](04-chain.md#a-tela-da-cadeia)); o loop continua tocando. **EXIT** a partir dela vai para a tela inicial. |
 | Tocar em um cartão de footswitch | O mesmo que pisar nesse footswitch. |
@@ -56,7 +57,7 @@ baixo:
 | Tocar em `Sync`, `Half speed` ou `Reverse` | Ligar ou desligar o botão. |
 | Tocar em `Records` | Alternar entre `Before FX` e `After FX` (só enquanto o looper está vazio). |
 | Arrastar `Record level` ou `Playback` para o lado | Mudar o nível. |
-| **knob MENU**: girar, **CTRL**, **SAVE**, **DRUM**, **GLOBAL**, **EXP**, footswitches externos | Nada enquanto o looper está aberto. Segurar o cartão do **D** também não faz nada: toque em `Sync`. |
+| **CTRL**, **SAVE**, **DRUM**, **GLOBAL**, **EXP**, footswitches externos | Nada enquanto o looper está aberto. Segurar o cartão do **D** também não faz nada: toque em `Sync`. |
 
 As luzes dos footswitches também mostram o looper: **A** e **B** ficam vermelhos enquanto você grava, verdes enquanto
 o loop toca (piscando quando ele está parado), azuis enquanto você sobrepõe, e piscam em vermelho enquanto o looper
@@ -66,12 +67,32 @@ amarelo enquanto `Half speed` está ligado.
 
 Os níveis, `Records` e `Sync` continuam guardados quando você sai da tela, e também depois que a pedaleira reinicia.
 
+### Amostras: as suas gravações
+
+![O painel de amostras](../images/10_looper_samples.png)
+
+Para mexer num preset sem tocar o tempo todo, abra as amostras: toque em `Samples`, no canto superior direito da forma
+de onda, ou gire o knob MENU. Gire para mover o cursor e aperte para escolher, ou toque num cartão. **EXIT** ou `Close`
+fecha o painel, e qualquer footswitch também, que então faz o que sempre faz.
+
+**Com o looper vazio**, um cartão (`Mine 1` a `Mine 3`) carrega aquela gravação e a toca antes dos efeitos, então o que
+você muda na cadeia é o que você ouve.
+
+**Para guardar uma gravação sua**, grave um loop com `Records` em `Before FX`, abra as amostras e escolha um dos
+cartões `Mine`. Um cartão que já tem uma gravação pede `Again to replace`: escolha-o de novo. Uma gravação guarda até
+4 segundos (dois compassos a 120 BPM, cerca de um e meio a 90); de um loop mais longo ficam os primeiros 4 segundos.
+Um loop gravado `After FX` não pode ser guardado. Salvar leva alguns segundos, com a tela parada; o loop continua
+tocando. As gravações são guardadas com uma leve compressão e continuam depois que a pedaleira reinicia.
+
+Uma amostra não substitui nada: com um loop no looper, apague-o antes (segure **B**). As três gravações ficam no fim da
+memória dos efeitos, então uma biblioteca de efeitos muito maior numa atualização futura pode apagá-las.
+
 ### Antes ou depois dos efeitos
 
 - `Before FX` grava a sua guitarra antes dos efeitos, e a reproduz no começo da cadeia. O loop passa pelos efeitos,
   então mudar o preset ou um bloco muda o som do loop.
 - `After FX` grava a saída da pedaleira, com todos os efeitos, em estéreo, e a reproduz depois deles. Nele, os loops
-  podem durar só a metade: o looper vazio diz `Step on A to record · up to 45 seconds` em vez de 90.
+  podem durar só a metade: o looper vazio diz `Step on A to record · up to 45 seconds` em vez de 89.
 
 De um jeito ou de outro, a bateria não é gravada. Quando uma gravação chega à duração máxima de um loop, o loop fecha
 e toca.

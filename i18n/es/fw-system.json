@@ -75,6 +75,8 @@
   "fw.latency.route_aux": "Out L » aux in",
   "fw.latency.route_preset": "Solo el preset",
   "fw.ui.empty_slot": "Slot vacío",
+  "fw.ui.stage_locked": "Bloqueado: mantén MENU para soltar",
+  "fw.ui.stage_unlocked": "Bloqueo desactivado",
   "fw.ui.menu_dyn": "Dinámica",
   "fw.ui.menu_fx": "Efectos",
   "fw.ui.menu_wah": "Wah",

@@ -75,11 +75,13 @@ footswitch does there, in plain words.
 
 ## waveod Studio
 
-The PC companion for Windows: edit the chain on its 2 x 6 grid, organise and back up presets, share them as preset
+The PC companion for Windows and macOS: edit the chain on its 2 x 6 grid, organise and back up presets, share them as preset
 packs, install effect blocks, convert and load NAM captures, manage IRs and rhythms, set the controls and the
 modulators, set the global options, and profile the CPU cost of every block. Each [release](https://github.com/zxmarcos/waveod/releases) has it ready to run
-(`waveod-studio-vX.Y.Z-windows.zip`: unzip, open `waveod-studio.exe`, no Python needed); from the sources it is
-`python -m waveod_studio --web` (`studio/`).
+(`waveod-studio-vX.Y.Z-windows.zip`: unzip, open `waveod-studio.exe`; `waveod-studio-vX.Y.Z-macos.zip`, Apple
+silicon: see [macOS](studio/README.md#macos); no Python needed); from the sources it is
+`python -m waveod_studio --web` (`studio/`). If a firmware update fails, see
+[troubleshooting](docs/update_troubleshooting.md).
 
 <p align="center">
   <img src="docs/images/studio_grid.png" width="820" alt="waveod Studio: the chain">
@@ -151,6 +153,7 @@ stock code itself, and on the pedal (see [docs/verification.md](docs/verificatio
 | `tools/` | Firmware packer, ARM emulator harness, loader and record store cross-checks, font / table generators |
 | `third_party/lvgl` | LVGL v9.2.2 (git submodule) |
 | `assets/fonts` | Barlow Semi Condensed (SIL Open Font License) |
+| `assets/practice` | Practice loops from Guitar-TECHS (CC BY 4.0), not in the firmware |
 | `assets/logo` | The waveOD logo (boot animation, `tools/mkimages.py`) |
 
 ## Building

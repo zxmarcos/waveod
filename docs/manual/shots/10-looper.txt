@@ -3,3 +3,4 @@
 wait:3000 press:C+D wait:500 shot:10_looper
 wait:3000 tone:220 press:C+D wait:300 press:A wait:2000 press:A wait:700 press:A wait:1000 press:A wait:600 shot:10_looper_playing
 wait:3000 press:DRUM wait:300 press:MENU wait:300 press:EXIT wait:300 tone:220 press:C+D wait:300 hold:D wait:1500 press:A wait:2000 press:A wait:3000 shot:10_looper_sync
+wait:3000 press:C+D wait:500 turn:MENU:1 wait:500 shot:10_looper_samples

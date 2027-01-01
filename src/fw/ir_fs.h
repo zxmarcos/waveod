@@ -29,6 +29,8 @@ int irfs_write(enum irfs_kind kind, int slot, const char *name, const uint8_t *d
 
 int irfs_rename(enum irfs_kind kind, int slot, const char *name);
 
+/* empty a slot (user IRs 0..19, Clone 0..32); emptying an empty one is fine */
+int irfs_delete(enum irfs_kind kind, int slot);
 int irfs_delete_clone(int slot);
 
 /* Counts the writes, renames and deletes: a slot rewritten in place (Clone 25..33) keeps its flash offset, so what

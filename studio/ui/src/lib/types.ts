@@ -664,3 +664,95 @@ export interface Favorite {
   id: number;
   missing: boolean;           // its model is not on the pedal
 }
+
+/** the sound catalogue (studio/waveod_studio/catalog.py) */
+export interface SoundParam {
+  name: string; min: number; max: number; step: number; default: number;
+  options?: string[]; unit?: string; min_text?: string; max_text?: string;
+}
+export interface SoundModel { id: number; name: string; type: string; params: SoundParam[] }
+export interface SoundCatalog {
+  firmware: string; version: string; protocol: number; blocks: number; pedal: boolean;
+  menus: { menu: number; tag: string; user: boolean; params: SoundParam[]; items: SoundModel[] }[];
+  unknown: { menu: number; id: number; name: string }[];
+}
+
+/** the pedal's memory (studio/waveod_studio/api/storage.py) */
+export interface MemoryInfo {
+  presets: { used: number; total: number };
+  modules: { used: number; capacity: number; items: { id: number; name: string; menu: number; size: number }[] } | null;
+  irs: { total: number; items: { slot: number; name: string; size: number }[] } | null;
+  captures: { total: number; items: { slot: number; name: string; kind: number }[] } | null;
+  drums: { total: number; items: { place: number; name: string; bpm: number }[] } | null;
+  favorites: { total: number; items: { key: number; name: string; menu: number }[] } | null;
+  themes: { total: number; items: { place: number; name: string }[] } | null;
+  can_free: boolean;                  // IRs and captures can be deleted (protocol 32)
+}
+export interface MemoryUser { presets: { index: number; label: string; name: string }[]; favorites: string[] }
+export interface MemoryUsage {
+  modules: Record<string, MemoryUser>;
+  irs: Record<string, MemoryUser>;
+  captures: Record<string, MemoryUser>;
+}
+export interface VaultItem {
+  id: string; kind: 'preset' | 'module' | 'drum' | 'favorite' | 'theme' | 'ir' | 'capture'; place: number; name: string; size: number; created: number;
+}
+
+/** a custom theme (studio/waveod_studio/themes.py): colours as #rrggbb in the pedal's order */
+export type ThemeGroup = 'roles' | 'bright' | 'dim' | 'ink' | 'edge';
+export interface PedalTheme extends Record<ThemeGroup, string[]> { name: string; author: string; base: number }
+export interface ThemePalettes {
+  roles: string[]; menus: string[];
+  themes: (Record<ThemeGroup, string[]> & { id: string })[];
+}
+export interface ThemeProblem { what: string; group: string; ratio: number; need: number }
+export interface PedalThemes {
+  supported: boolean; places: number; chosen: number; themes: { place: number; base: number; name: string }[];
+}
+export interface ThemePicture { width: number; height: number; data: string }
+export interface AiLooks { note: string; options: { why: string; theme: PedalTheme }[] }
+
+/** the service for the person's own assistant app (api/assistant.py assistant_service) */
+export type AiAppId = 'code' | 'desktop';
+export interface AiService {
+  on: boolean; clients: string[]; last: { client: string; action: string; at: number } | null;
+  apps: { id: AiAppId; found: boolean; added: boolean; current: boolean }[]; command: string;
+}
+
+/** the AI Assistant (studio/waveod_studio/api/assistant.py) */
+export type AiProvider = 'claude' | 'openai' | 'chatgpt' | 'openrouter' | 'gemini' | 'local';
+export interface AiLocalModel {
+  id: string; name: string; size: number; memory: number; repo: string; licence: string;
+  fits: boolean; recommended: boolean; downloaded: boolean;
+}
+export interface AiLocalJob {
+  model: string; step: 'runtime' | 'download' | 'start' | 'test'; done: number; total: number;
+  state: 'running' | 'done' | 'failed' | 'cancelled'; error: string; seconds: number;
+}
+export interface AiLocal {
+  kind: 'mlx' | 'llama' | null; chip: string; memory: number; disk: number; runtime_size: number;
+  server: string; models: AiLocalModel[]; servers: AiServer[]; setup: AiLocalJob | null;
+}
+export interface AiStatus {
+  providers: { id: AiProvider; key: string; sign_in: boolean; signed_in: boolean }[];
+  app: boolean; command: string; consent: boolean;
+}
+export interface AiBlock {
+  menu: number; tag: string; id: number; model: string; on: boolean;
+  params: { name: string; value: number; text: string }[];
+}
+export interface AiOption { name: string; why: string; tempo: number | null; blocks: AiBlock[] }
+export interface AiSounds { note: string; options: AiOption[] }
+export type AiWay = 'local' | 'online' | 'app';
+/** where a proposal goes: the empty place offered, a place the person picks, or onto the preset playing */
+export type AiHow = 'new' | 'pick' | 'replace' | 'add';
+export interface AiServer {
+  id: string; name: string; port: number; url: string; running: boolean; locked: boolean; has_key: boolean; models: string[];
+}
+export interface AiJob {
+  id: number; kind: 'patches' | 'themes'; state: 'running' | 'done' | 'failed' | 'cancelled';
+  stage: 'connecting' | 'loading' | 'reading' | 'writing' | 'waiting' | 'checking';
+  attempt: number; chars: number; seconds: number; error: string; result: AiSounds | AiLooks | null;
+  where: 'local' | 'online'; provider: AiProvider; model: string;
+}
+export type AiMode = 'new' | 'replace' | 'add';

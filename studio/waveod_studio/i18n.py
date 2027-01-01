@@ -41,11 +41,18 @@ def language():
     return _lang
 
 
+class Text(str):
+    """a message as tr() gives it, with the key it came from (the API's error code: api/errors.py)"""
+    key = ''
+
+
 def tr(key, **params):
     s = STRINGS.get(_lang, {}).get(key) or STRINGS[LANGUAGES[0]].get(key) or key
     for k, v in params.items():
         s = s.replace('{%s}' % k, str(v))
-    return s
+    t = Text(s)
+    t.key = key
+    return t
 
 
 set_language(system_language())

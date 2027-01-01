@@ -30,6 +30,7 @@ static const char help[] =
     "  F1 F2             the external footswitches\n"
     "  PgUp / PgDn       expression pedal 1\n"
     "  F5 F6 F7 F8       theme: Dark, Midnight, Carbon, Light\n"
+    "  Y                 theme: Dark Rainbow, Rainbow, Warm, in turn\n"
     "  N                 a 220 Hz tone on the guitar input, on and off\n"
     "  F9                the window's size: 1x to 4x\n"
     "  F12               a picture of the screen into the --out folder\n"
@@ -103,6 +104,10 @@ static void key_down(WPARAM key, int again)
             host_buttons_set(keys[i].button, 1);
     if (key >= VK_F5 && key <= VK_F8) {
         snprintf(cmd, sizeof cmd, "theme:%d", (int)(key - VK_F5));
+        w.command(cmd);
+    } else if (key == 'Y') {
+        static int next;                        /* the themes past F5-F8 */
+        snprintf(cmd, sizeof cmd, "theme:%d", 4 + next++ % 3);
         w.command(cmd);
     } else if (key == 'N') {
         w.tone = !w.tone;

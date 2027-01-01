@@ -4,7 +4,7 @@ The PC app of the waveod firmware (QME-200 / Sonicake Matribox II Pro). It talks
 (0xF, `../src/editor/wv_msgs.c`) and its own preset format (`../src/fw/wv_preset.h`), so it is not limited by
 what the original PC editor knows.
 
-Self-contained: Python 3.10+ and its standard library only (Tkinter; USB MIDI through the Windows multimedia API
+Self-contained: Python 3.11+ and its standard library only (Tkinter; USB MIDI through the Windows multimedia API
 with ctypes, CoreMIDI on macOS or ALSA on Linux). Releases bring it as an app for Windows, macOS and Linux (`tools/package_studio.py`). The new interface (`--web`, below) adds pywebview. The visual kit, the USB MIDI transport and the firmware updater started as copies of Matribox
 Studio's (MIT licence) and live in `waveod_studio/ui` and `waveod_studio/usb`; the IBM Plex fonts are under the
 SIL Open Font License (`waveod_studio/fonts/OFL.txt`).
@@ -21,7 +21,30 @@ Close the original editor first: the MIDI port is exclusive. The app opens it on
 Command line, without the window: `python -m waveod_studio info | list | backup F | restore F | dump F [--all] |
 latency [L|R|SEND|AUX|PRESET]`.
 
-### Linux
+## macOS
+
+The packaged app is for Apple silicon. It is signed ad hoc and not notarized, so macOS refuses a downloaded copy the
+first time: open **System Settings › Privacy & Security** and choose **Open Anyway**. Settings and update logs are
+in `~/Library/Application Support/waveodStudio` (an older `~/waveodStudio` is moved there).
+
+From the sources, with Python 3.11+ and Node 20+, from the repository root:
+
+    python3 -m venv .venv && source .venv/bin/activate
+    pip install -e "studio[web]"
+    (cd studio/ui && npm install && npm run build)
+    cd studio && python -m waveod_studio --web
+
+To build the app (the NAM converter also needs Apple's command line tools, CMake, Ninja and the repository's
+submodules):
+
+    pip install pyinstaller pywebview sounddevice pillow certifi
+    python tools/wvbuild.py clonefit
+    python tools/package_studio.py waveod-studio-macos.zip --clonefit out/clonefit/clonefit
+
+When changing `usb/coremidi.py`, check with a real pedal: the tests cannot simulate its restart or a firmware
+write (`../docs/update_troubleshooting.md` says what broke before).
+
+## Linux
 
 Three packages for x86-64, with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36...):
 
@@ -35,6 +58,13 @@ The pedal must be in `6 IN / 4 OUT` (GLOBAL › USB AUDIO › CHANNELS): `2 IN /
 where the pedal is refused, add your user to the group `audio`. The window's engine (Chromium) runs in a sandbox that
 Ubuntu 23.10 and later refuse to programs without an AppArmor profile: the .deb installs one, the AppImage runs
 without the sandbox there. waveod Studio's files go to `~/waveodStudio`.
+
+## Tests
+
+    python studio/run_tests.py          # from the repository root; no pedal and no build needed
+
+The same tests run on Windows and macOS for every pull request (`.github/workflows/studio-tests.yml`). Changes
+follow `.specify/memory/constitution.md`; features start with a spec under `specs/`.
 
 ## What it does
 
@@ -85,18 +115,25 @@ without the sandbox there. waveod Studio's files go to `~/waveodStudio`.
 | `waveod_studio/ui/kit.py` | theme, fonts and widgets (canvas-drawn, anti-aliased by `ui/aa.py`) |
 | `waveod_studio/ui/updateview.py` | the firmware update dialog |
 | `waveod_studio/usb/htmidi.py` | the editor protocol's SysEx packets, LZO, Windows MIDI ports (winmm) |
-| `waveod_studio/usb/coremidi.py` | the pedal's MIDI ports on macOS (CoreMIDI through ctypes); `htmidi` uses it there |
+| `waveod_studio/usb/coremidi.py` | the pedal's MIDI ports on macOS (CoreMIDI through ctypes; whole messages with `MIDISend`, 2 ms apart); `htmidi` uses it there |
 | `waveod_studio/usb/rawmidi.py` | the pedal's MIDI ports on Linux (ALSA rawmidi through ctypes); `htmidi` uses it there |
 | `waveod_studio/usb/qmeupdate.py` | firmware upload through the bootloader |
 | `waveod_studio/usb/fastupdate.py` | firmware update written by a pedal that runs waveod (`docs/update.md`) |
 | `waveod_studio/emulated.py` | the emulated pedal (`../tools/emu.py` + `../tools/check_editor.py`'s USB host) |
 | `waveod_studio/shot.py` | window screenshots (`--shot out.png`) |
-| `waveod_studio/webapp.py` | the new interface's window (pywebview) and the calls its page makes |
+| `waveod_studio/webapp.py` | the new interface's window (pywebview) and the connection; the calls its page makes are `api/`'s and its own |
+| `waveod_studio/catalog.py`, `catalog.json` | the sound catalogue: every model and parameter, written by `../tools/gen_catalog.py` |
+| `waveod_studio/themes.py`, `assistant/looks.py` | custom themes (made only in Studio): `.wvtheme` files, the pedal record, the readability check, the assistant's theme proposals; `themes_builtin.json` comes from `tools/gen_themes.py` |
+| `waveod_studio/vault.py` | copies of what Studio deletes from the pedal (in the data folder, `vault/`), for the Memory screen to put back |
+| `waveod_studio/api/` | the operations by subject (drums, favorites, effect library, captures and IRs, sound catalogue, memory, assistant); every one of them is described in `../docs/studio_api.md`, written by `python -m waveod_studio.api.reference` |
+| `waveod_studio/assistant/` | the AI Assistant (each patch goes to an empty place, or to any bank and place picked, asking before one is overwritten): prompt (patches) and answer check, the providers, browser sign-ins, the door and MCP server for the person's own assistant app (`python -m waveod_studio mcp`); keys and tokens only in the computer's keychain (`keychain.py`) |
+| `waveod_studio/assistant/local.py`, `api/local_model.py` | a model on this computer: guided setup (MLX on Apple silicon, llama.cpp on Windows) with pinned, checksummed downloads (`local.json`, from `tools/gen_local_models.py`), or a server the person runs (Ollama, LM Studio, oMLX, mlx-serve, llama.cpp, Jan, KoboldCpp, GPT4All, or by port) |
 | `waveod_studio/reamp.py` | re-amping: a sound file looped into the chain on the pedal's USB playback 3 (sounddevice) |
 | `waveod_studio/level.py` | preset volume levelling: the chain's output read back over USB, BS.1770 loudness, the volumes |
 | `ui/` | the new interface (Svelte 5 + TypeScript + Vite), built into `waveod_studio/web/` |
 | `PRODUCT.md`, `DESIGN.md` | who the app is for and its visual system (the pedal's palette and icons) |
 | `tests/test_emulator.py` | every protocol operation against the firmware in the emulator |
+| `tests/test_api.py` | every operation is in `api/registry.py`, described, and the reference is current (no pedal) |
 | `tests/test_controls_web.py` | the control tables as the new interface sends them (no pedal) |
 | `tests/test_irs.py` | WAV conversion and the user IR file system (no pedal) |
 | `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |
@@ -182,7 +219,8 @@ own update (`usb/fastupdate.py`, `../docs/update.md`) is sent the sections its f
 them itself, in seconds (cancellable until the writing begins). Any other, and one where that did not work, is
 rebooted into its bootloader and sent the four sections with the progress in packets (`usb/qmeupdate.py`, like
 the original editor; cancellable). Either way it logs every message to
-`%APPDATA%\waveodStudio\update-*.log` and lets the connection find the pedal again. The waiting screen offers it
+`update-*.log` in the settings folder (`%APPDATA%\waveodStudio`; on macOS `~/Library/Application Support/waveodStudio`;
+`../docs/update_troubleshooting.md` reads it) and lets the connection find the pedal again. The waiting screen offers it
 too when the pedal does not answer (stuck in its bootloader, another firmware) or runs an older waveod.
 `tests/test_update.py` runs it against a simulated bootloader. **Flash copy** (the same screen, read only): the whole 8 MB or the bootloader into a file, with
 the progress in KB (Cancel stops at the next read); a whole dump, or one saved before (**Open copy…**), is drawn as a
@@ -226,7 +264,7 @@ on the pedal, rename (F2), empty. A MIDI file comes in through a preview of what
 again when the kick / snare kit or the ending (loop or once) changes, with what was left out; nothing is written
 before "Write".
 
-    waveod-studio-web.bat                          # all of the below: finds Python 3.10+, installs pywebview,
+    waveod-studio-web.bat                          # all of the below: finds Python 3.11+, installs pywebview,
                                                    # builds the page when it changed, opens the window
     waveod-studio-web-emu.bat                      # the same on the emulated pedal (out/QME-200_waveod_grid.bin)
     python ..\tools\buildfw.py                     # that firmware from the last commit, with its ELF beside it

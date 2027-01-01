@@ -123,15 +123,15 @@
   <header>
     <span class="mark"><Icon name="levels" size={18} stroke={2} /></span>
     <h2>{t('levels.title')}</h2>
-    <span class="total" class:quiet={phase !== 1}>{total}</span>
+    <span class={['total', { quiet: phase !== 1 }]}>{total}</span>
     <span class="grow"></span>
     {#if shown}
-      {#if shownMenu}<span class="tagchip" class:off={!shown.on} style:--c={shownMenu.color} style:--dark={shownMenu.dark}>{shownMenu.tag}</span>{/if}
+      {#if shownMenu}<span class={['tagchip', { off: !shown.on }]} style:--c={shownMenu.color} style:--dark={shownMenu.dark}>{shownMenu.tag}</span>{/if}
       <span class="who" title={nameOf(shown)}>{nameOf(shown)}</span>
-      <span class="change" class:quiet={phase !== 1 || !read(shown)}>{changeText(shown)}</span>
+      <span class={['change', { quiet: phase !== 1 || !read(shown) }]}>{changeText(shown)}</span>
     {/if}
     {#if selBlock}
-      <button class="pill switch" class:on={selBlock.on} role="switch" aria-checked={selBlock.on}
+      <button class={['pill switch', { on: selBlock.on }]} role="switch" aria-checked={selBlock.on}
               onclick={() => studio.toggle(selBlock.slot)}>
         <Icon name="power" size={16} stroke={2.2} /> {selBlock.on ? t('params.on') : t('params.off')}
       </button>
@@ -139,7 +139,7 @@
   </header>
 
   <div class="body">
-    <div class="chart" class:held={phase === 2} role="group" aria-label={t('levels.chart_aria')}>
+    <div class={['chart', { held: phase === 2 }]} role="group" aria-label={t('levels.chart_aria')}>
       <div class="legend">
         <span><i class="adds"></i>{t('levels.adds')}</span>
         <span><i class="takes"></i>{t('levels.takes')}</span>
@@ -148,22 +148,22 @@
       <div class="plot" bind:clientHeight={plotH}>
         <!-- the scale: 0 in the middle, the full and the half way lines, their numbers at the right -->
         {#each [1, 0.5, 0, -0.5, -1] as m (m)}
-          <i class="line" class:zero={m === 0} style:top="{plotH / 2 - m * half}px"></i>
+          <i class={['line', { zero: m === 0 }]} style:top="{plotH / 2 - m * half}px"></i>
           {#if m === 1 || m === 0 || m === -1}
             <span class="tick" style:top="{plotH / 2 - m * half}px">{m ? dbText(m * full, true).replace('.0', '') : '0'}</span>
           {/if}
         {/each}
         <div class="cols">
           {#each cols as c, i (i)}
-            {@const r = read(c)}
-            <button class="col" class:sel={i === sel} class:off={!c.on} aria-pressed={i === sel} aria-label={about(c)}
+            {const r = $derived(read(c))}
+            <button class={['col', { sel: i === sel, off: !c.on }]} aria-pressed={i === sel} aria-label={about(c)}
                     title={about(c)} onclick={() => pick(i)} onkeydown={(e) => key(e, i)}>
               {#if r && small(c.db!)}
                 <i class="dash" style:top="{plotH / 2 - 1}px"></i>
               {:else if r}
-                {@const h = barH(c.db!)}
-                {@const up = c.db! > 0}
-                <i class="bar" class:up class:cut={Math.abs(c.db!) > full}
+                {const h = $derived(barH(c.db!))}
+                {const up = $derived(c.db! > 0)}
+                <i class={['bar', { up, cut: Math.abs(c.db!) > full }]}
                    style:top="{up ? plotH / 2 - h : plotH / 2 + 1}px" style:height="{h}px"></i>
                 <span class="num" style:top="{up ? plotH / 2 - h - LABEL + 1 : plotH / 2 + h + 3}px">{dbText(c.db!, true)}</span>
               {/if}
@@ -174,13 +174,13 @@
       </div>
       <div class="tags" aria-hidden="true">
         {#each cols as c, i (i)}
-          <span class:sel={i === sel} class:off={!c.on}>{tagOf(c)}</span>
+          <span class={{ sel: i === sel, off: !c.on }}>{tagOf(c)}</span>
         {/each}
       </div>
       {#if grouped}
         <div class="groups" aria-hidden="true">
           {#each runs as run, i (i)}
-            <span style:flex-grow={run.n} class:named={run.group !== 0}>{#if run.group}<b>{groupText(run.group)}</b>{/if}</span>
+            <span style:flex-grow={run.n} class={{ named: run.group !== 0 }}>{#if run.group}<b>{groupText(run.group)}</b>{/if}</span>
           {/each}
         </div>
       {/if}

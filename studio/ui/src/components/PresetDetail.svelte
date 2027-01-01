@@ -60,7 +60,7 @@
       <header>
         <span class="label">{presetLabel(i)}</span>
         {#if live}
-          <span class="live" class:dirty><i></i>{dirty ? t('preset.tag_live_dirty') : t('preset.tag_live')}</span>
+          <span class={['live', { dirty }]}><i></i>{dirty ? t('preset.tag_live_dirty') : t('preset.tag_live')}</span>
         {/if}
         {#if !vacant}
           <span class="origin">{entry.place === 1 ? t('preset.tag_original', { origin: ORIGINS[entry.origin] ? t(ORIGINS[entry.origin]) : '?' }) : 'waveod'}</span>
@@ -72,7 +72,7 @@
                aria-label={t('preset.name_aria')} onkeydown={renameKey} onblur={() => (studio.renaming = false)} />
         <p class="hint">{t('preset.rename_hint')}</p>
       {:else}
-        <h2 class:vacant>{vacant ? t('preset.vacant_title') : entry.name || t('ctl.unnamed')}</h2>
+        <h2 class={{ vacant }}>{vacant ? t('preset.vacant_title') : entry.name || t('ctl.unnamed')}</h2>
       {/if}
 
       {#if vacant}
@@ -95,8 +95,8 @@
           <MiniGrid detail={d} names={nameOf} />
           <ol class="blocks">
             {#each d.blocks as b (b.slot)}
-              {@const m = menuInfo(b.menu)}
-              <li class:off={!b.on} style:--c={m.color}>
+              {const m = $derived(menuInfo(b.menu))}
+              <li class={{ off: !b.on }} style:--c={m.color}>
                 <Icon name={m.icon} size={16} stroke={2} />
                 <span class="bn">{nameOf(b)}</span>
                 <span class="bm">{b.on ? m.name : t('preset.block_off')}</span>
@@ -111,12 +111,12 @@
         {#if d.scenes.own}
           <ul class="scenes">
             {#each d.scenes.names as name, n (n)}
-              <li class:cur={d.scenes.active === n}>
+              <li class={{ cur: d.scenes.active === n }}>
                 <span class="sn">C{n + 1}</span>
                 <span class="sname">{name || t('preset.scene_n', { n: n + 1 })}</span>
                 <span class="marks" aria-label={tn('preset.blocks_on', d.scenes.on[n].length)}>
                   {#each d.blocks as b (b.slot)}
-                    <i class:lit={d.scenes.on[n].includes(b.slot)} style:--c={menuInfo(b.menu).color}></i>
+                    <i class={{ lit: d.scenes.on[n].includes(b.slot) }} style:--c={menuInfo(b.menu).color}></i>
                   {/each}
                 </span>
               </li>

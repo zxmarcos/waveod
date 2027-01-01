@@ -47,6 +47,8 @@ void gpio_init(uint32_t gpio, int pin, int output, int value);
 /* shift_reg.c: buttons in, LEDs / analog switches out */
 void shift_reg_xfer(const uint8_t out[4], uint8_t in[4]);
 extern uint8_t shift_reg_out[4];
+extern volatile uint8_t shift_reg_busy;         /* a transfer is under way: an interrupt must not start one */
+extern volatile uint8_t shift_reg_again;        /* set instead: shift_reg_out is sent again when it ends */
 
 /* lcd.c */
 void lcd_init(void);

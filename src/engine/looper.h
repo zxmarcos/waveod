@@ -89,6 +89,19 @@ void looper_wave(uint8_t *out, int columns, uint32_t span);
 void *looper_borrow(uint32_t *bytes);
 void looper_return(void);
 
+/*
+ * A loop put in from outside (a saved recording, fw/sample_store.h), mono and before the
+ * effects. Only while the looper is empty: looper_load_begin lends the loop's memory (null when it is not),
+ * the caller writes up to *max frames at its start, looper_load_end(frames, play) makes them the loop and plays
+ * it (frames 0: nothing, the looper stays empty).
+ */
+int16_t *looper_load_begin(uint32_t *max);
+void looper_load_end(uint32_t frames);
+
+/* The loop as heard (with the overdub, unless it was taken back), for saving: `count` frames from `from` into
+   out. 0, or -1 when there is no mono loop to read, it is recording or it lies past the loop's end. */
+int looper_read(int16_t *out, uint32_t from, uint32_t count);
+
 /* --- audio interrupt --- */
 
 /* Start of a block: commands and the state machine; `in` (interleaved stereo, pre-chain guitar) feeds the

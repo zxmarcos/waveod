@@ -53,10 +53,8 @@
 #define DASH      "\xE2\x80\x93"
 
 /* the bars' colours by theme: orange adds, blue takes away (a pair that stays apart without red and green) */
-static const uint32_t adds_of[THEME_COUNT] = { 0xF08A3C, 0xF08A3C, 0xF08A3C, 0xC2570A };
-static const uint32_t takes_of[THEME_COUNT] = { 0x5B9BF0, 0x5B9BF0, 0x5B9BF0, 0x2468C2 };
-#define C_ADDS  (adds_of[theme_current()])
-#define C_TAKES (takes_of[theme_current()])
+#define C_ADDS  (theme_current() == THEME_LIGHT ? 0xC2570A : 0xF08A3C)
+#define C_TAKES (theme_current() == THEME_LIGHT ? 0x2468C2 : 0x5B9BF0)
 
 static struct {
     lv_obj_t *panel;

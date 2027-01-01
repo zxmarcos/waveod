@@ -185,7 +185,7 @@
   </svg>
 {:else}
   <div class="wave" bind:clientWidth={w}>
-    <svg bind:this={svg} width={w} height={H} class:edit={m.type === 'seq'} role={m.type === 'seq' ? 'application' : 'img'}
+    <svg bind:this={svg} width={w} height={H} class={{ edit: m.type === 'seq' }} role={m.type === 'seq' ? 'application' : 'img'}
          aria-label={t(m.type === 'seq' ? 'mod.seq_aria' : 'mod.drawing')}
          onpointerdown={down} onpointermove={(e) => { move(e); nodeMove(e); }} onpointerup={() => { up(); nodeUp(); }}
          onpointercancel={() => { up(); nodeUp(); }} onwheel={wheel}>
@@ -198,7 +198,7 @@
 
       <!-- the grid: 0 / 50 / 100 %, the cycles or steps -->
       {#each [0, 0.5, 1] as g (g)}
-        <line class="grid" class:mid={g === 0.5} x1={PL} x2={PL + pw} y1={Y(g)} y2={Y(g)} />
+        <line class={['grid', { mid: g === 0.5 }]} x1={PL} x2={PL + pw} y1={Y(g)} y2={Y(g)} />
         {#if g !== 0.5}<text class="ax" x={PL - 8} y={Y(g) + 4} text-anchor="end">{pct(g)}</text>{/if}
       {/each}
       {#if m.type === 'lfo'}
@@ -229,13 +229,13 @@
         <text class="empty" x={PL + pw / 2} y={PT + ph / 2 + 5} text-anchor="middle">{t('mod.off_hint')}</text>
       {:else if m.type === 'seq'}
         {#each m.step.slice(0, n) as v, i (i)}
-          {@const x = X(i / n) + 3}
-          {@const bw = pw / n - 6}
-          {@const playing = Math.floor(head[0] * n) === i && !still}
-          <rect class="slot" class:sel={selStep === i} x={x} y={PT} width={bw} height={ph} rx="4" />
-          <rect class="bar" class:playing x={x} y={Y(Math.min(v, 100) / 100)} width={bw} height={Math.max(2, (Math.min(v, 100) / 100) * ph)} rx="4" />
+          {const x = $derived(X(i / n) + 3)}
+          {const bw = $derived(pw / n - 6)}
+          {const playing = $derived(Math.floor(head[0] * n) === i && !still)}
+          <rect class={['slot', { sel: selStep === i }]} x={x} y={PT} width={bw} height={ph} rx="4" />
+          <rect class={['bar', { playing }]} x={x} y={Y(Math.min(v, 100) / 100)} width={bw} height={Math.max(2, (Math.min(v, 100) / 100) * ph)} rx="4" />
           {#if bw > 22}<text class="val" x={x + bw / 2} y={Math.max(PT + 12, Y(Math.min(v, 100) / 100) - 6)} text-anchor="middle">{v}</text>{/if}
-          <text class="ax" class:on={playing} x={x + bw / 2} y={H - 6} text-anchor="middle">{i + 1}</text>
+          <text class={['ax', { on: playing }]} x={x + bw / 2} y={H - 6} text-anchor="middle">{i + 1}</text>
         {/each}
         {#if m.glide}<path class="glide" d={W.path(pts, pw, ph, PL, PT)} />{/if}
       {:else}
@@ -247,17 +247,17 @@
         <path class="fill" d={W.path(pts, pw, ph, PL, PT) + ` L${PL + pw} ${PT + ph} L${PL} ${PT + ph} Z`} />
         <path class="line" d={W.path(pts, pw, ph, PL, PT)} />
         {#if m.type === 'lfo' && m.phase}
-          {@const x = X(m.phase / 100 / cycles)}
+          {const x = $derived(X(m.phase / 100 / cycles))}
           <path class="start" d="M{x} {PT + ph + 2} l-5 8 h10 z" />
         {/if}
         {#if ad}
           {#each handles as [i, ms, v] (i)}
-            <circle class="chandle" class:on={drag?.what === 10 + i} cx={X(ms / ad.span)} cy={Y(v)} r="4.5" role="slider"
+            <circle class={['chandle', { on: drag?.what === 10 + i }]} cx={X(ms / ad.span)} cy={Y(v)} r="4.5" role="slider"
                     tabindex="-1" aria-label={t('mod.curve_aria')} aria-valuenow={C.adsrOf(m).curve[i]}
                     onpointerdown={(e) => nodeDown(e, 10 + i)}><title>{t('mod.curve_title')}</title></circle>
           {/each}
           {#each ad.nodes as [ms, v], i (i)}
-            <rect class="node" class:on={drag?.what === i} x={X(ms / ad.span) - 5} y={Y(v) - 5} width="10" height="10" rx="2"
+            <rect class={['node', { on: drag?.what === i }]} x={X(ms / ad.span) - 5} y={Y(v) - 5} width="10" height="10" rx="2"
                   role="slider" tabindex="-1" aria-label={t('mod.node_aria')} aria-valuenow={Math.round(ms)}
                   onpointerdown={(e) => nodeDown(e, i)}><title>{t(i === 0 ? 'mod.node_attack' : i === 1 ? 'mod.node_decay' :
                   i === 2 ? (C.adsrOf(m).trig === 'shot' || C.adsrOf(m).trig === 'pick' ? 'mod.node_hold' : 'mod.node_sustain') : 'mod.node_release')}</title></rect>

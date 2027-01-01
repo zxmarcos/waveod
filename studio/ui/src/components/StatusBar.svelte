@@ -45,7 +45,7 @@
 </script>
 
 <footer class="status" aria-label={t('status.aria')}>
-  <span class="item main" class:ok={tone === 'ok'} class:bad={tone === 'bad'} class:look={tone === 'look'}>
+  <span class={['item main', { ok: tone === 'ok', bad: tone === 'bad', look: tone === 'look' }]}>
     <span class="dot"></span>{state}
   </span>
   {#if connected && l}
@@ -57,28 +57,28 @@
     <span class="item meters" title={t('status.meters_title')}>
       {#each LEVELS.filter((m) => meters.preset || m.name !== 'PRESET') as { name, i } (name)}
         <span class="meter" title={name === 'PRESET' ? t('status.preset_meter_title') : undefined}><span class="lbl">{name}</span><span class="segs">
-          {#each SEGS as k (k)}<i class:on={k < lit[i] || k === pk[i]} class:amber={k >= 16 && k < 21} class:red={k >= 21}></i>{/each}
+          {#each SEGS as k (k)}<i class={{ on: k < lit[i] || k === pk[i], amber: k >= 16 && k < 21, red: k >= 21 }}></i>{/each}
         </span></span>
       {/each}
       <span class="meter"><span class="lbl">DSP</span>
-        <span class="dsp"><span style:width="{dsp}%" class:amber={dsp >= 75 && dsp < 90} class:red={dsp >= 90}></span></span>
+        <span class="dsp"><span style:width="{dsp}%" class={{ amber: dsp >= 75 && dsp < 90, red: dsp >= 90 }}></span></span>
         <span class="pct">{meters.live ? `${dsp}%` : '–'}</span>
       </span>
       {#if mem !== null}
         <span class="meter" title={memTitle}><span class="lbl">MEM</span>
-          <span class="dsp"><span style:width="{mem}%" class:amber={mem >= 75 && mem < 90} class:red={mem >= 90}></span></span>
+          <span class="dsp"><span style:width="{mem}%" class={{ amber: mem >= 75 && mem < 90, red: mem >= 90 }}></span></span>
           <span class="pct">{mem}%</span>
         </span>
       {/if}
       {#if meters.live}
         <span class="meter" title={t('status.cpu_title')}><span class="lbl">CPU</span>
-          <span class="val" class:amber={hot === 1} class:red={hot === 2}>{meters.temp === null ? '–' : `${meters.temp.toFixed(1)} °C`}</span>
+          <span class={['val', { amber: hot === 1, red: hot === 2 }]}>{meters.temp === null ? '–' : `${meters.temp.toFixed(1)} °C`}</span>
           <span class="sep">·</span><span class="val">{meters.mhz} MHz</span>
         </span>
       {/if}
     </span>
   {/if}
-  <button class="reamp" class:on={reamp.playing} class:open={reamp.open} onclick={() => reamp.toggle()}
+  <button class={['reamp', { on: reamp.playing, open: reamp.open }]} onclick={() => reamp.toggle()}
           aria-expanded={reamp.open} title={t('reamp.button_title')}>
     <Icon name={reamp.playing ? 'play' : 'loop'} size={13} stroke={2.2} />
     {t('reamp.button')}

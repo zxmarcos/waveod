@@ -69,7 +69,7 @@ static void store(const struct msg *m, enum irfs_kind kind)
             text_at(m, 0x14, name);
             uint32_t n = m->len > 0x28 ? m->len - 0x28 : 0;
             int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
-            irfs_write(kind, (int)slot, name, m->data + 0x28, n < size ? n : size);
+            ok = irfs_write(kind, (int)slot, name, m->data + 0x28, n < size ? n : size) == 0;
             engine_flash_end(flash);
             rig_rebuild(srv.rig);
         }
@@ -90,6 +90,20 @@ static void rename_slot(const struct msg *m, enum irfs_kind kind)
     engine_flash_end(flash);
     if (kind == IRFS_USER)
         cabir_sources(&srv.rig->cat);       /* MIC B's list names the user IRs */
+}
+
+/* waveod's own delete (protocol 32, wv_theme_msgs.c): any user IR or Clone slot */
+int media_delete(enum irfs_kind kind, int slot)
+{
+    if (slot < 0 || slot >= (kind == IRFS_CLONE ? IR_CLONE_SLOTS : IR_USER_COUNT))
+        return -1;
+    int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
+    int err = irfs_delete(kind, slot);
+    engine_flash_end(flash);
+    if (kind == IRFS_USER)
+        cabir_sources(&srv.rig->cat);       /* MIC B's list names the user IRs */
+    rig_rebuild(srv.rig);
+    return err;
 }
 
 /* FUN_0002D344: Clone capture n deleted, the chain reloaded, the request told back {sub | n, flag} */

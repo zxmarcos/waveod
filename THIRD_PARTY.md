@@ -14,6 +14,7 @@ waveod itself is MIT licensed (`LICENSE`). These parts come from others, under t
 | CMSIS-DSP's real FFT, as the stock Harmony D module runs it | `src/blocks/fx/fft512.h`, `fft_tables.h` | Arm Limited | Apache-2.0 |
 | Barlow Semi Condensed | `assets/fonts`, `studio/ui/src/assets/fonts` | Jeremy Tribby | SIL Open Font License 1.1 (`assets/fonts/src/OFL.txt`) |
 | IBM Plex Sans and Mono | `studio/waveod_studio/fonts` | IBM | SIL Open Font License 1.1 (`studio/waveod_studio/fonts/OFL.txt`) |
+| Practice loops, cut and assembled from Guitar-TECHS (not in the firmware) | `assets/practice` (changes listed in its README) | Hegel Pedroza, Termeh Taheri, Wallace Abreu, Ryan M. Corey, Iran R. Roman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | The stock firmware update V1.2.2 | `blobs/` | Sonicake | Sonicake's (see `blobs/README.md`) |
 
 The ports of the stock effects (`src/blocks/amps`, `drives`, `mods`, `delays`, `reverbs`, `dyn`, `fx`, `wah`,
@@ -45,7 +46,7 @@ terms:
 | Python | the app's interpreter (PyInstaller) | PSF License |
 | pywebview | the window | BSD-3-Clause |
 | Unicorn Engine 2.1.4 | the emulator (the bit-for-bit check) | GPL-2.0; source: https://github.com/unicorn-engine/unicorn/tree/2.1.4 |
-| Capstone 5.0.6 | the disassembler (the delinker) | BSD-3-Clause |
+| Capstone 5.0.9 | the disassembler (the delinker) | BSD-3-Clause |
 
 ## Used, not included
 

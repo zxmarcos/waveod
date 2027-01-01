@@ -83,8 +83,50 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - The menu screen shows the firmware's version at the right end of its top bar (`Firmware: v0.6.0`).
 
+- Custom themes: the pedal keeps up to eight, lists them after the built-in ones in Settings › `Display` › `Theme`
+  and shows a theme from the computer without storing it (editor protocol 31). They are made in waveod Studio, not
+  on the pedal; the Studio's editor for them is not in this version yet.
+- The editor protocol can empty a user IR or any Clone slot (protocol 31).
+- Three more themes: `Dark Rainbow`, a slate dark theme with a colour of its own on each footswitch, knob and menu
+  card; `Rainbow`, on indigo, with coloured outlines as well and brighter blocks; and `Warm`, browns and tangerine
+  with warm outlines. Settings › `Display` › `Theme`, and waveod Studio has their colours.
+
+
+## v0.6.1
+
+Hold a setting to go back to its saved value, and waveod Studio writes firmware on macOS.
+
 - Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through
   every choice. See [the manual](docs/manual/12-global.md#going-back-to-the-saved-value).
+- waveod Studio on macOS can write firmware: the pedal is seen again after it restarts into update mode, and the
+  update's messages are no longer dropped. See [troubleshooting](docs/update_troubleshooting.md).
+- waveod Studio names an update file by what it holds (`waveod v0.6.0`, `Sonicake V1.2.2`), no longer showing
+  `V122` for a waveod file.
+- The macOS app carries the version and a valid signature, and both interfaces keep settings in
+  `~/Library/Application Support/waveodStudio`.
+- waveod Studio now needs Python 3.11 or newer when run from the sources.
+- For contributors: the Studio's tests run on Windows and macOS for every change (`python studio/run_tests.py`
+  locally), and features start with a spec (`.specify/memory/constitution.md`, `specs/`).
+
+- A `Power` card on a new third page of Settings, everything off as the pedal comes. `Rest after` turns the screen and
+  the footswitch LEDs off with the sound playing on. `Standby after`, or the new `Standby` footswitch action, also
+  mutes the pedal (unless told not to) and breathes the LEDs red; any control, footswitches too, only wakes it.
+  `Screen turns off` moved here from `Display`. waveod Studio has the same settings. See
+  [Rest, standby and stage lock](docs/manual/01-getting-around.md#rest-standby-and-stage-lock).
+- `Hold time`: a footswitch's long press from 0.3 to 1.5 s (0.7 s as before).
+- `Stage lock`: knobs, buttons and touch locked while the footswitches play on; hold the MENU knob to unlock.
+- The screens' memory is 16 KB smaller, room for the above.
+
+- `A–D` on the footswitch map: one tap makes A to D recall scenes 1 to 4, on a long press (a press keeps doing what it
+  did) or on the press itself, in this preset or in every preset, and takes it out again. See
+  [A to D as scene switches](docs/manual/07-controls.md#a-to-d-as-scene-switches).
+- The looper buffer is 5 KB shorter, room for this. It still records 179 s, or 89 s in stereo.
+
+- Looper samples, to work on a sound without playing: `Samples` on the looper screen (or a turn of the MENU knob)
+  keeps up to three recordings of
+  your own guitar, 4 seconds each. The looper's longest loop is a second shorter (89 s)
+  to make room. See [Samples](docs/manual/10-looper.md#samples-your-own-recordings).
+
 
 - waveod Studio on Linux: an AppImage, a `.deb` and a `.rpm` (x86-64), with the pedal's MIDI on ALSA. See
   [Linux](studio/README.md#linux).

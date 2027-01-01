@@ -34,6 +34,7 @@
 #include "ui/images/icons.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
+#include "fw/wv_theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/fs_keys.h"
 #include "ui/widgets/list_col.h"
@@ -42,6 +43,31 @@
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
+/* The built-in themes, then the custom ones waveod Studio stored: picked here, made only there. */
+static uint8_t theme_step(uint8_t theme, int d)
+{
+    uint8_t list[THEME_COUNT + WV_THEMES];
+    int n = 0, at = 0;
+    for (int i = 0; i < THEME_COUNT + WV_THEMES; i++) {
+        int v = i < THEME_COUNT ? i : WV_THEME_FIRST + i - THEME_COUNT;
+        if (i >= THEME_COUNT && !wv_theme_get(i - THEME_COUNT))
+            continue;
+        if (v == theme)
+            at = n;
+        list[n++] = (uint8_t)v;
+    }
+    return list[((at + d) % n + n) % n];
+}
+
+static void theme_name(uint8_t theme, char *out, unsigned size)
+{
+    const uint8_t *r = theme >= WV_THEME_FIRST ? wv_theme_get(theme - WV_THEME_FIRST) : 0;
+    if (r)
+        lv_snprintf(out, size, "%.*s", r[2], (const char *)r + 3);
+    else
+        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_THEME_DARK + (theme < THEME_COUNT ? theme : 0)));
+}
+
 #ifndef WAVEOD_VERSION
 #define WAVEOD_VERSION "dev"
 #endif
@@ -49,7 +75,7 @@
 #define BODY_Y    (UI_TOPBAR_H + 2)
 #define RAIL_W    130                       /* the groups' card */
 #define RAIL_PAD  3
-#define RAIL_ROW  27
+#define RAIL_ROW  24
 #define ICON      22
 #define ICON_X    6
 #define RAIL_TX   (ICON_X + ICON + 6)
@@ -73,7 +99,8 @@ enum row {
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
     R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
-    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_TUNER_STRUM, R_AUTO_CAB, R_VOLUMES, R_BOOT_ANIM, R_STOMP_VIEW, R_COUNT
+    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_TUNER_STRUM, R_AUTO_CAB, R_VOLUMES, R_BOOT_ANIM, R_STOMP_VIEW, R_SLEEP,
+    R_DEEP, R_DEEP_SOUND, R_AWAKE, R_DEEP_LIGHT, R_HOLD, R_LOCK, R_COUNT
 };
 
 /* the settings' names (Pedal 1 / 2 and the clocks' line: title()) */
@@ -124,6 +151,13 @@ static const uint16_t titles[R_COUNT] = {
     [R_BANK_SELECT] = MSG_SETTINGS_BANK_SELECT,
     [R_AUTO_CAB] = MSG_SETTINGS_AUTO_CAB,
     [R_STANDBY] = MSG_SETTINGS_STANDBY,
+    [R_SLEEP] = MSG_SETTINGS_SLEEP,
+    [R_DEEP] = MSG_SETTINGS_STANDBY_AFTER,
+    [R_DEEP_SOUND] = MSG_SETTINGS_STANDBY_SOUND,
+    [R_AWAKE] = MSG_SETTINGS_PLAYING_AWAKE,
+    [R_DEEP_LIGHT] = MSG_SETTINGS_STANDBY_LIGHT,
+    [R_HOLD] = MSG_SETTINGS_HOLD_TIME,
+    [R_LOCK] = MSG_SETTINGS_STAGE_LOCK,
     [R_VOLUMES] = MSG_SETTINGS_VOLUMES,
 };
 
@@ -140,7 +174,7 @@ static const char *title(int row, char *buf, unsigned size)
 
 /* the groups: name, icon, settings from the top (-1 ends) */
 #define GROUP_ROWS 8
-enum group { G_AUDIO, G_TUNER, G_USB, G_MIDI, G_PEDALS, G_PRESETS, G_DISPLAY, G_ABOUT, GROUPS };
+enum group { G_AUDIO, G_TUNER, G_USB, G_MIDI, G_PEDALS, G_PRESETS, G_DISPLAY, G_POWER, G_ABOUT, GROUPS };
 static const struct group_def {
     uint16_t name;                          /* enum i18n_msg */
     const lv_image_dsc_t *icon;
@@ -156,8 +190,10 @@ static const struct group_def {
         R_CONTROLS, -1 } },
     [G_PRESETS] = { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE,
         R_BANK_SELECT, R_AUTO_CAB, -1 } },
-    [G_DISPLAY] = { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_THEME,
-        R_SCENE_VIEW, R_STOMP_VIEW, R_CURSOR, R_BOOT_ANIM } },
+    [G_DISPLAY] = { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_LANGUAGE, R_THEME,
+        R_SCENE_VIEW, R_STOMP_VIEW, R_CURSOR, R_BOOT_ANIM, -1 } },
+    [G_POWER] = { MSG_SETTINGS_CARD_POWER, &icon_g_latency, { R_STANDBY, R_SLEEP, R_DEEP, R_DEEP_SOUND, R_AWAKE,
+        R_DEEP_LIGHT, R_HOLD, R_LOCK } },
     [G_ABOUT] = { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_VERSION, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_DIAG,
         R_CLOCKS, R_SAFETY_TEST, -1 } },
 };
@@ -173,6 +209,27 @@ static int standby_choice(unsigned s)
 {
     int i = 0;
     while (i < STANDBY_CHOICES - 1 && standby_s[i] < s)
+        i++;
+    return i;
+}
+
+/* SLEEP in minutes (settings.sleep_min): never, then up to SETTINGS_SLEEP_MAX */
+static const uint8_t sleep_min[] = { 0, 1, 5, 10, 30, SETTINGS_SLEEP_MAX };
+#define SLEEP_CHOICES ((int)(sizeof sleep_min / sizeof sleep_min[0]))
+
+/* as standby_choice: the editor may have written a time between two choices */
+static int sleep_choice(unsigned m)
+{
+    int i = 0;
+    while (i < SLEEP_CHOICES - 1 && sleep_min[i] < m)
+        i++;
+    return i;
+}
+
+static int hold_choice(uint8_t fs_hold)
+{
+    int tenths = (int)settings_hold_ms(fs_hold) / 100, i = 0;
+    while (i < SETTINGS_HOLD_CHOICES - 1 && settings_hold_tenths[i] < tenths)
         i++;
     return i;
 }
@@ -396,6 +453,36 @@ static void change(struct ui_ctx *ui, int row, int d)
         if (d)
             g->standby = standby_s[clamp(standby_choice(g->standby) + d, 0, STANDBY_CHOICES - 1)];
         break;
+    case R_SLEEP:                           /* ui.c switches the backlight and the LEDs off */
+        if (d)
+            st->sleep_min = sleep_min[clamp(sleep_choice(st->sleep_min) + d, 0, SLEEP_CHOICES - 1)];
+        break;
+    case R_DEEP:
+        if (d)
+            st->standby_min = sleep_min[clamp(sleep_choice(st->standby_min) + d, 0, SLEEP_CHOICES - 1)];
+        break;
+    case R_DEEP_SOUND:
+        if (d)
+            st->standby_sound = !st->standby_sound;
+        break;
+    case R_AWAKE:
+        if (d)
+            st->playing_off = !st->playing_off;
+        break;
+    case R_DEEP_LIGHT:
+        if (d)
+            st->standby_dark = !st->standby_dark;
+        break;
+    case R_HOLD:
+        if (d) {
+            int to = settings_hold_tenths[clamp(hold_choice(st->fs_hold) + d, 0, SETTINGS_HOLD_CHOICES - 1)];
+            st->fs_hold = (uint8_t)(to == 7 ? 0 : to);
+        }
+        break;
+    case R_LOCK:                            /* on at once; off by MENU held (ui.c) */
+        if (d > 0)
+            ui_stage_lock();
+        break;
     case R_BRIGHTNESS:
         st->brightness = (uint8_t)clamp(st->brightness + 10 * d, 10, 100);
         settings_apply(st);
@@ -443,7 +530,7 @@ static void change(struct ui_ctx *ui, int row, int d)
         break;
     case R_THEME:                           /* ui_tick builds every screen again in its colours */
         if (d) {
-            st->theme = (uint8_t)((st->theme + THEME_COUNT + d % THEME_COUNT) % THEME_COUNT);
+            st->theme = theme_step(st->theme, d);
             settings_apply(st);
         }
         break;
@@ -624,11 +711,32 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
             lv_snprintf(out, size, T(MSG_SETTINGS_MINUTES), g->standby / 60);
         return standby_choice(g->standby) / (float)(STANDBY_CHOICES - 1);
     case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;
+    case R_SLEEP:
+        if (!st->sleep_min)
+            lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF));
+        else
+            lv_snprintf(out, size, T(MSG_SETTINGS_MINUTES), st->sleep_min);
+        return sleep_choice(st->sleep_min) / (float)(SLEEP_CHOICES - 1);
+    case R_DEEP:
+        if (!st->standby_min)
+            lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF));
+        else
+            lv_snprintf(out, size, T(MSG_SETTINGS_MINUTES), st->standby_min);
+        return sleep_choice(st->standby_min) / (float)(SLEEP_CHOICES - 1);
+    case R_DEEP_SOUND:  lv_snprintf(out, size, "%s", T(st->standby_sound ? MSG_SETTINGS_KEEP_PLAYING : MSG_SETTINGS_MUTE)); return -1;
+    case R_AWAKE:       lv_snprintf(out, size, "%s", T(st->playing_off ? MSG_FSKEYS_OFF : MSG_FSKEYS_ON)); return -1;
+    case R_DEEP_LIGHT:  lv_snprintf(out, size, "%s", T(st->standby_dark ? MSG_FSKEYS_OFF : MSG_SETTINGS_BREATHING_RED)); return -1;
+    case R_HOLD: {
+        unsigned ms = settings_hold_ms(st->fs_hold);
+        lv_snprintf(out, size, "%u.%u s", ms / 1000, ms % 1000 / 100);
+        return hold_choice(st->fs_hold) / (float)(SETTINGS_HOLD_CHOICES - 1);
+    }
+    case R_LOCK:        lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF)); return -1;
     case R_BOOT_ANIM:   lv_snprintf(out, size, "%s", T(st->boot_anim_off ? MSG_FSKEYS_OFF : MSG_FSKEYS_ON)); return -1;
     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "waveod"); return -1;
     case R_LANGUAGE:    sentence(out, size, i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
     case R_THEME:
-        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_THEME_DARK + (st->theme < THEME_COUNT ? st->theme : 0)));
+        theme_name(st->theme, out, size);
         return -1;
     case R_SPILL:
         if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
@@ -710,6 +818,8 @@ static const uint8_t restorable[R_COUNT] = {
     [R_CURSOR] = SET_CURSOR, [R_LANGUAGE] = SET_LANGUAGE, [R_THEME] = SET_THEME, [R_BOOT_ANIM] = SET_BOOT_ANIM,
     [R_CAB_ENGINE] = SET_CAB_ENGINE, [R_SPILL] = SET_SPILL, [R_SCENE_EDIT] = SET_SCENE_EDIT,
     [R_SCENE_VIEW] = SET_SCENE_VIEW, [R_STOMP_VIEW] = SET_STOMP_VIEW,
+    [R_SLEEP] = SET_SLEEP, [R_DEEP] = SET_STANDBY_MIN, [R_DEEP_SOUND] = SET_STANDBY_SOUND,
+    [R_AWAKE] = SET_PLAYING_OFF, [R_DEEP_LIGHT] = SET_STANDBY_DARK, [R_HOLD] = SET_FS_HOLD,
 };
 
 /* the settings as the flash has them (read into the caller's stack: no room to keep a copy) */
@@ -975,7 +1085,8 @@ static void refresh(struct ui_ctx *ui)
     for (int i = 0; i < GROUPS; i++) {
         int on = i == s.sel;
         theme_set_bg(s.group[i], on ? C_ACCENT_BG : C_SURFACE);
-        theme_set_icon(s.icon[i], groups[i].icon, on ? C_ACCENT : C_SECOND);
+        theme_set_icon(s.icon[i], groups[i].icon, on ? C_ACCENT : theme_ink(i, C_SECOND));
+        theme_outline(s.group[i], on ? 0 : theme_edge(i, 0));
         theme_set_color(s.name[i], on ? C_ACCENT : C_PRIMARY);
     }
     list_col_clamp(&s.top, VIS, group_rows(s.sel));

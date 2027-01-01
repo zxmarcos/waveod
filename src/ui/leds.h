@@ -4,6 +4,7 @@
  *     while the key's state is on; functions as the original shows them, FUN_0003C484); LED 6 always shows the
  *     EXP 1 group;
  *   - the tuner and a warning on screen (the overload screen 0x0F): all off;
+ *   - SLEEP's time passed with no control touched (ui/idle_plan.h): all off, LED 6 too, until the next control;
  *   - the looper screen: A and B show the looper, D its AUTO REC;
  *   - the bank screen (WAIT): all six blink cyan together, the playing preset's key white.
  * Blinking works like led_config / led_tick (FUN_00022B14 / FUN_00022B44): a toggle every 30000 / rate ms,

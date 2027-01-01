@@ -153,7 +153,8 @@ static void refresh_pills(struct ui_ctx *ui)
             lit = control_state(r, k, mode, 0) == 1;
         }
         theme_set_bg(p->box, lit ? C_ACCENT_BG : C_SURFACE);
-        theme_set_color(p->key, lit ? C_ACCENT : C_SECOND);
+        theme_set_color(p->key, lit ? C_ACCENT : theme_ink(k, C_SECOND));
+        theme_outline(p->box, lit ? theme_lit_ring(C_ACCENT) : theme_edge(k, 0));
         theme_set_text(p->name, text);
         theme_set_color(p->name, lit ? C_PRIMARY : quiet ? C_QUIET : C_SECOND);
     }
