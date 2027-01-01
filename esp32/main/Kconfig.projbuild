@@ -1,0 +1,10 @@
+menu "waveod box"
+
+    config WV_SETUP_PASSWORD
+        string "Password of the setup hotspot (boards without a screen)"
+        default ""
+        help
+            At least 8 characters. Keep it in your local sdkconfig, never in the repository. Empty: the box makes one
+            at random and writes it to the serial log when the hotspot opens.
+
+endmenu

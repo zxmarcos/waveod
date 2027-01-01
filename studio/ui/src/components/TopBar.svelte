@@ -8,6 +8,7 @@
 
   const THEME_NAMES: Record<Theme, MsgKey> = {
     dark: 'top.theme_dark', midnight: 'top.theme_midnight', carbon: 'top.theme_carbon', light: 'top.theme_light',
+    'dark-rainbow': 'top.theme_dark_rainbow', rainbow: 'top.theme_rainbow', warm: 'top.theme_warm',
   };
 
   // the screens still in the classic app (python -m waveod_studio) while this one grows
@@ -20,6 +21,9 @@
     { id: 'drums', label: 'tab.drums', ready: true },
     { id: 'global', label: 'tab.global', ready: true },
     { id: 'perf', label: 'tab.perf', ready: true },
+    { id: 'themes', label: 'tab.themes', ready: true },
+    { id: 'assistant', label: 'tab.assistant', ready: true },
+    { id: 'memory', label: 'tab.memory', ready: true },
     { id: 'pedal', label: 'tab.pedal', ready: true },
   ];
   const sysName = $derived(LANGUAGES.find((x) => x.code === systemLang())?.name ?? '');
@@ -35,7 +39,7 @@
   </div>
   <nav aria-label={t('top.screens')}>
     {#each TABS as tab (tab.id)}
-      <button class:current={tab.id === studio.screen} disabled={!tab.ready || !studio.everConnected}
+      <button class={{ current: tab.id === studio.screen }} disabled={!tab.ready || !studio.everConnected}
               aria-current={tab.id === studio.screen ? 'page' : undefined}
               onclick={() => tab.ready && studio.show(tab.id as Screen)}
               title={tab.ready ? '' : t('top.classic')}>{t(tab.label)}</button>

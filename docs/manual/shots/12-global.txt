@@ -3,9 +3,10 @@
 # latency test after a test with a cable
 wait:3000 press:GLOBAL turn:K1:2 wait:300 shot:12_global
 wait:3000 press:GLOBAL turn:K1:6 wait:300 shot:12_global_display
-wait:3000 press:GLOBAL turn:K1:7 wait:300 shot:12_global_about
-wait:3000 press:GLOBAL turn:K1:7 turn:MENU:2 wait:200 turn:K2:1 wait:600 shot:12_global_turbo
+wait:3000 press:GLOBAL turn:K1:8 wait:300 shot:12_global_about
+wait:3000 press:GLOBAL turn:K1:8 turn:MENU:2 wait:200 turn:K2:1 wait:600 shot:12_global_turbo
 wait:3000 tone:220 press:GLOBAL turn:MENU:6 press:MENU turn:MENU:3 press:EFX turn:K3:6 wait:1500 shot:12_eq
 wait:3000 press:GLOBAL turn:MENU:6 press:MENU wait:300 press:SAVE wait:600 shot:12_eq_profiles
 wait:3000 tap:24,20 wait:400 tap:305,218 wait:600 shot:12_volumes
 wait:3000 loop:L:20 press:GLOBAL turn:MENU:7 press:MENU wait:300 press:MENU wait:5000 shot:12_latency
+wait:3000 press:GLOBAL turn:K1:7 wait:300 shot:12_global_power

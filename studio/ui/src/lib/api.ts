@@ -4,15 +4,68 @@
 
 import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, EqProfiles, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
-  BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
+  BackupInfo, CatalogItem, SoundCatalog, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
-  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels, BlockStatus,
+  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult, Levels, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, ThemeProblem, BlockStatus,
+  LiveState, RemoteAction, RemoteChanges, RemoteConfirm, RemoteLayout, RemoteLevel, RemotePairing, RemoteStatus,
 } from './types';
 import type { EditorFile, EditorInfo } from './editors';
 
 export interface Backend {
+  // remote control from a phone: its switch, pairing and the paired phones
+  remoteStatus(): Promise<RemoteStatus>;
+  remoteSet(changes: RemoteChanges): Promise<RemoteStatus>;
+  remotePairStart(): Promise<void>;
+  remotePairState(): Promise<RemotePairing>;
+  remotePairAnswer(allow: boolean, code: string): Promise<boolean>;
+  remotePairCancel(): Promise<void>;
+  remoteDeviceSet(id: string, level: RemoteLevel): Promise<RemoteStatus>;
+  remoteDeviceRemove(id: string): Promise<RemoteStatus>;
+  remoteConfirmState(): Promise<RemoteConfirm | null>;
+  remoteConfirmAnswer(id: string, allow: boolean): Promise<boolean>;
   // the page's own preferences (kept between runs) and its language, for the backend's messages
   prefs(): Promise<Record<string, unknown>>;
+  aiStatus(): Promise<AiStatus>;
+  aiSetKey(provider: AiProvider, key: string): Promise<AiStatus>;
+  aiSignIn(provider: AiProvider): Promise<AiStatus>;
+  aiCancelSignIn(): Promise<void>;
+  aiDisconnect(provider: AiProvider): Promise<AiStatus>;
+  aiModels(provider: AiProvider): Promise<{ models: { id: string; name: string }[]; default: string }>;
+  aiStart(kind: 'patches' | 'themes', provider: AiProvider, model: string, request: string): Promise<AiJob>;
+  aiProgress(): Promise<AiJob | null>;
+  aiCancel(): Promise<AiJob | null>;
+  aiLocalServer(server: string, port: number, key: string | null): Promise<AiLocal>;
+  aiApply(option: AiOption, index: number, mode: AiMode, discard: boolean): Promise<{ index: number; skipped: string[] }>;
+  aiSave(index: number): Promise<void>;
+  aiLocal(): Promise<AiLocal>;
+  aiLocalSetup(model: string): Promise<AiLocalJob>;
+  aiLocalProgress(): Promise<AiLocalJob | null>;
+  aiLocalCancel(): Promise<void>;
+  aiLocalRemove(): Promise<AiLocal>;
+  aiApp(on: boolean): Promise<AiStatus>;
+  aiService(): Promise<AiService>;
+  aiConnect(app: AiAppId, on: boolean): Promise<AiService>;
+  aiOffered(since: number): Promise<(AiSounds & { serial: number }) | null>;
+  aiOpen(page: 'keys' | 'usage' | 'server', provider: string): Promise<void>;
+  themePalettes(): Promise<ThemePalettes>;
+  themeProblems(theme: PedalTheme): Promise<ThemeProblem[]>;
+  themeDerive(theme: PedalTheme): Promise<PedalTheme>;
+  themeOpen(): Promise<PedalTheme | null>;
+  themeSave(theme: PedalTheme): Promise<string | null>;
+  themePedal(): Promise<PedalThemes>;
+  themeRead(place: number): Promise<PedalTheme>;
+  themeInstall(theme: PedalTheme, place: number): Promise<PedalThemes>;
+  themeRemove(place: number): Promise<PedalThemes>;
+  themeUse(value: number): Promise<PedalThemes>;
+  themePreview(theme: PedalTheme): Promise<void>;
+  themePreviewEnd(): Promise<void>;
+  themePicture(): Promise<ThemePicture>;
+  irDelete(slot: number): Promise<void>;
+  captureDelete(slot: number): Promise<void>;
+  memory(): Promise<MemoryInfo>;
+  memoryUsage(): Promise<MemoryUsage>;
+  vaultList(): Promise<VaultItem[]>;
+  vaultRestore(id: string): Promise<{ kind: VaultItem['kind']; place: number }>;
   setPrefs(changes: Record<string, unknown>): Promise<void>;
   setLanguage(code: string): Promise<void>;
   status(): Promise<LinkStatus>;
@@ -152,8 +205,67 @@ export interface Backend {
 }
 
 interface PyApi {
+  remote_status(): Promise<RemoteStatus>;
+  remote_set(changes: RemoteChanges): Promise<RemoteStatus>;
+  remote_pair_start(): Promise<null>;
+  remote_pair_state(): Promise<RemotePairing>;
+  remote_pair_answer(allow: boolean, code: string): Promise<boolean>;
+  remote_pair_cancel(): Promise<null>;
+  remote_device_set(device_id: string, level: RemoteLevel): Promise<RemoteStatus>;
+  remote_device_remove(device_id: string): Promise<RemoteStatus>;
+  remote_confirm_state(): Promise<RemoteConfirm | null>;
+  remote_confirm_answer(id: string, allow: boolean): Promise<boolean>;
+  live_state(): Promise<LiveState>;
+  layouts(): Promise<{ layouts: RemoteLayout[] }>;
+  layout_save(layout: RemoteLayout): Promise<RemoteLayout>;
+  layout_delete(id: string): Promise<null>;
+  run_action(action: RemoteAction): Promise<null>;
   prefs(): Promise<Record<string, unknown>>;
   set_prefs(changes: Record<string, unknown>): Promise<null>;
+  sound_catalog(): Promise<SoundCatalog>;
+  assistant_status(): Promise<AiStatus>;
+  assistant_local(): Promise<AiLocal>;
+  assistant_local_setup(model_id: string): Promise<AiLocalJob>;
+  assistant_local_progress(): Promise<AiLocalJob | null>;
+  assistant_local_cancel(): Promise<null>;
+  assistant_local_remove(): Promise<AiLocal>;
+  assistant_set_key(provider: AiProvider, key: string): Promise<AiStatus>;
+  assistant_sign_in(provider: AiProvider): Promise<AiStatus>;
+  assistant_cancel_sign_in(): Promise<null>;
+  assistant_disconnect(provider: AiProvider): Promise<AiStatus>;
+  assistant_models(provider: AiProvider): Promise<{ models: { id: string; name: string }[]; default: string }>;
+  assistant_patches(provider: AiProvider, model: string, request: string): Promise<AiSounds>;
+  assistant_start(kind: 'patches' | 'themes', provider: AiProvider, model: string, request: string): Promise<AiJob>;
+  assistant_progress(): Promise<AiJob | null>;
+  assistant_cancel(): Promise<AiJob | null>;
+  assistant_local_server(server: string, port: number, key: string | null): Promise<AiLocal>;
+  assistant_apply(option: AiOption, index: number, mode: AiMode, discard: boolean): Promise<{ index: number; skipped: string[] }>;
+  assistant_save(index: number): Promise<null>;
+  assistant_app(on: boolean): Promise<AiStatus>;
+  assistant_service(): Promise<AiService>;
+  assistant_connect(app: AiAppId, on: boolean): Promise<AiService>;
+  assistant_offered(since: number): Promise<(AiSounds & { serial: number }) | null>;
+  assistant_open(page: 'keys' | 'usage' | 'server', provider: string): Promise<null>;
+  theme_palettes(): Promise<ThemePalettes>;
+  theme_problems(theme: PedalTheme): Promise<ThemeProblem[]>;
+  theme_derive(theme: PedalTheme): Promise<PedalTheme>;
+  theme_open(): Promise<PedalTheme | null>;
+  theme_save(theme: PedalTheme): Promise<string | null>;
+  theme_pedal(): Promise<PedalThemes>;
+  theme_read(place: number): Promise<PedalTheme>;
+  theme_install(theme: PedalTheme, place: number): Promise<PedalThemes>;
+  theme_remove(place: number): Promise<PedalThemes>;
+  theme_use(value: number): Promise<PedalThemes>;
+  theme_preview(theme: PedalTheme): Promise<null>;
+  theme_preview_end(): Promise<null>;
+  theme_picture(): Promise<ThemePicture>;
+  assistant_themes(provider: AiProvider, model: string, request: string): Promise<AiLooks>;
+  ir_delete(slot: number): Promise<null>;
+  capture_delete(slot: number): Promise<null>;
+  memory(): Promise<MemoryInfo>;
+  memory_usage(): Promise<MemoryUsage>;
+  vault_list(): Promise<VaultItem[]>;
+  vault_restore(id: string): Promise<{ kind: VaultItem['kind']; place: number }>;
   set_language(code: string): Promise<null>;
   status(): Promise<LinkStatus>;
   retry(): Promise<null>;
@@ -286,7 +398,58 @@ function waitForPywebview(ms: number): Promise<PyApi | null> {
 
 class PyBackend implements Backend {
   constructor(private api: PyApi) {}
+  remoteStatus() { return this.api.remote_status(); }
+  remoteSet(changes: RemoteChanges) { return this.api.remote_set(changes); }
+  async remotePairStart() { await this.api.remote_pair_start(); }
+  remotePairState() { return this.api.remote_pair_state(); }
+  remotePairAnswer(allow: boolean, code: string) { return this.api.remote_pair_answer(allow, code); }
+  async remotePairCancel() { await this.api.remote_pair_cancel(); }
+  remoteDeviceSet(id: string, level: RemoteLevel) { return this.api.remote_device_set(id, level); }
+  remoteDeviceRemove(id: string) { return this.api.remote_device_remove(id); }
+  remoteConfirmState() { return this.api.remote_confirm_state(); }
+  remoteConfirmAnswer(id: string, allow: boolean) { return this.api.remote_confirm_answer(id, allow); }
   prefs() { return this.api.prefs(); }
+  aiStatus() { return this.api.assistant_status(); }
+  aiSetKey(provider: AiProvider, key: string) { return this.api.assistant_set_key(provider, key); }
+  aiSignIn(provider: AiProvider) { return this.api.assistant_sign_in(provider); }
+  async aiCancelSignIn() { await this.api.assistant_cancel_sign_in(); }
+  aiDisconnect(provider: AiProvider) { return this.api.assistant_disconnect(provider); }
+  aiModels(provider: AiProvider) { return this.api.assistant_models(provider); }
+  aiStart(kind: 'patches' | 'themes', provider: AiProvider, model: string, request: string) { return this.api.assistant_start(kind, provider, model, request); }
+  aiProgress() { return this.api.assistant_progress(); }
+  aiCancel() { return this.api.assistant_cancel(); }
+  aiLocalServer(server: string, port: number, key: string | null) { return this.api.assistant_local_server(server, port, key); }
+  aiApply(option: AiOption, index: number, mode: AiMode, discard: boolean) { return this.api.assistant_apply(option, index, mode, discard); }
+  async aiSave(index: number) { await this.api.assistant_save(index); }
+  aiLocal() { return this.api.assistant_local(); }
+  aiLocalSetup(model: string) { return this.api.assistant_local_setup(model); }
+  aiLocalProgress() { return this.api.assistant_local_progress(); }
+  async aiLocalCancel() { await this.api.assistant_local_cancel(); }
+  aiLocalRemove() { return this.api.assistant_local_remove(); }
+  aiApp(on: boolean) { return this.api.assistant_app(on); }
+  aiService() { return this.api.assistant_service(); }
+  aiConnect(app: AiAppId, on: boolean) { return this.api.assistant_connect(app, on); }
+  aiOffered(since: number) { return this.api.assistant_offered(since); }
+  async aiOpen(page: 'keys' | 'usage' | 'server', provider: string) { await this.api.assistant_open(page, provider); }
+  themePalettes() { return this.api.theme_palettes(); }
+  themeProblems(theme: PedalTheme) { return this.api.theme_problems(theme); }
+  themeDerive(theme: PedalTheme) { return this.api.theme_derive(theme); }
+  themeOpen() { return this.api.theme_open(); }
+  themeSave(theme: PedalTheme) { return this.api.theme_save(theme); }
+  themePedal() { return this.api.theme_pedal(); }
+  themeRead(place: number) { return this.api.theme_read(place); }
+  themeInstall(theme: PedalTheme, place: number) { return this.api.theme_install(theme, place); }
+  themeRemove(place: number) { return this.api.theme_remove(place); }
+  themeUse(value: number) { return this.api.theme_use(value); }
+  async themePreview(theme: PedalTheme) { await this.api.theme_preview(theme); }
+  async themePreviewEnd() { await this.api.theme_preview_end(); }
+  themePicture() { return this.api.theme_picture(); }
+  async irDelete(slot: number) { await this.api.ir_delete(slot); }
+  async captureDelete(slot: number) { await this.api.capture_delete(slot); }
+  memory() { return this.api.memory(); }
+  memoryUsage() { return this.api.memory_usage(); }
+  vaultList() { return this.api.vault_list(); }
+  vaultRestore(id: string) { return this.api.vault_restore(id); }
   async setPrefs(changes: Record<string, unknown>) { await this.api.set_prefs(changes); }
   async setLanguage(code: string) { await this.api.set_language(code); }
   status() { return this.api.status(); }

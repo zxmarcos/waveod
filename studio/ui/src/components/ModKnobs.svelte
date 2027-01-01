@@ -130,7 +130,7 @@
 {#if knobs.length}
   <div class="knobs">
     {#each knobs as k, i (i)}
-      <div class="slot" class:dim={k.dim} title={k.dim ? t('mod.synced_title') : undefined}>
+      <div class={['slot', { dim: k.dim }]} title={k.dim ? t('mod.synced_title') : undefined}>
         <Knob param={k.p} color={k.dim ? 'var(--dim)' : 'var(--accent)'} onchange={k.set} onreset={k.reset} onhold={() => {}}
               typed={k.typed} />
       </div>

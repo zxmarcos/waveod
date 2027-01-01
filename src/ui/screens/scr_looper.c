@@ -11,6 +11,10 @@
  *   knob 1 / knob 3  record / playback level, knob 2  before / after the effects (while the looper is empty)
  *   MENU press       erase the loop (stopped)
  *   EFX              the chain tab (the loop plays on)
+ * The samples sheet (the "Samples" pill on the waveform, or a turn of the MENU knob): the player's own
+ * recordings (fw/sample_store.h). With the looper empty a
+ * card loads it and plays; with a loop, one of the three own cards saves it (twice over a filled one). The
+ * footswitches close the sheet and act as always.
  * The screen, top to bottom: the state and the time (with SYNC the loop's length in beats; what the line has no room
  * for goes to the waveform's corner) and the switches Sync, Half speed and Reverse; the loop's waveform with the
  * playback position, in the state's colour (red recording, amber overdubbing, green playing), brighter where this
@@ -21,7 +25,9 @@
  * Redraw: the waveform invalidates only the columns that changed and the position mark's old and new place.
  */
 #include "dsp/pitch.h"
+#include "engine/audio_engine.h"
 #include "engine/looper.h"
+#include "fw/sample_store.h"
 #include "model/globals.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
@@ -29,6 +35,7 @@
 #include "ui/widgets/dock.h"
 #include "ui/widgets/fs_keys.h"
 #include "ui/widgets/list_col.h"
+#include "ui/widgets/sheet.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 #include "platform/sdram.h"
@@ -56,6 +63,13 @@
 #define LH_12     14
 #define REC_SPAN  (8u * 44100u)                     /* while recording the waveform spans at least 8 s, then grows */
 #define DRAG_PX   8
+#define PICKS     SAMPLE_SLOTS                      /* the sheet's cards: the recordings */
+#define PICK_CLOSE PICKS                            /* the cursor on Close, and taps outside */
+#define PICK_COLS 3
+#define PICK_W    ((UI_W - 2 * SHEET_PAD - (PICK_COLS - 1) * UI_GAP) / PICK_COLS)
+#define PICK_H    54
+#define PICK_SHEET (SHEET_BODY_Y + PICK_H + SHEET_BOTTOM)
+_Static_assert(SAMPLE_SLOTS == PICK_COLS, "one row");
 #define C_PICKED_TEXT C_BG                          /* a switch that is on: dark text on amber */
 
 enum { SW_SYNC, SW_HALF, SW_REV, SWITCHES };
@@ -71,6 +85,12 @@ static struct {
     uint8_t down;                           /* footswitches held (bit per A..D) */
     int leaving;                            /* C + D pressed together */
     int drag_start;
+    lv_obj_t *open;                         /* the "Samples" pill on the waveform */
+    lv_obj_t *open_text;
+    struct sheet pick;
+    lv_obj_t *card[PICKS], *name[PICKS], *note[PICKS];
+    uint32_t frames[PICKS];                 /* the loops' lengths (0 = none there), read when the sheet opens */
+    int sel, confirm;                       /* the MENU knob's cursor; the filled slot asked about, or -1 */
     /* the waveform as drawn: per column its half height | 0x80 where this pass has played; the position's column */
     uint8_t drawn[COLS], peaks[COLS];
     uint8_t height[256];                    /* a peak's half height in px, on a dB scale */
@@ -156,6 +176,7 @@ static void toggle(struct ui_ctx *ui, int sw)
 static void footswitch(struct ui_ctx *ui, int k, int type)
 {
     if (type == IN_PRESS) {
+        sheet_close(&s.pick);
         s.down |= (uint8_t)(1u << k);
         s.held &= (uint8_t)~(1u << k);
         if ((s.down & 0xc) == 0xc) {
@@ -193,6 +214,146 @@ static void footswitch(struct ui_ctx *ui, int k, int type)
         }
     }
     ui->rev++;
+}
+
+/* ---------------------------------------------------------------- samples */
+
+static void pick_open(struct ui_ctx *ui)
+{
+    struct looper_status st;
+    looper_status(&st);
+    if (st.state == LOOP_REC || st.state == LOOP_DUB || st.wait || st.armed)
+        return;
+    for (int i = 0; i < PICKS; i++)
+        s.frames[i] = sample_frames(i);
+    s.sel = 0;
+    s.confirm = -1;
+    sheet_open(&s.pick);
+    ui->rev++;
+}
+
+static void seconds(uint32_t frames, char *out, unsigned size)
+{
+    uint32_t tenths = frames / 4410;
+    lv_snprintf(out, size, "%u.%u s", (unsigned)(tenths / 10), (unsigned)(tenths % 10));
+}
+
+/* a recording into the empty looper */
+static void load(int n)
+{
+    if (!s.frames[n]) {
+        ui_toast(T(MSG_LOOPER_SAMPLE_NONE));
+        return;
+    }
+    uint32_t max, frames;
+    int16_t *to = looper_load_begin(&max);
+    if (!to)
+        return;
+    frames = sample_load(n, to, max);
+    looper_load_end(frames);
+    sheet_close(&s.pick);
+}
+
+/* the loop into slot n: its first four seconds */
+static void keep(int n, const struct looper_status *st)
+{
+    if (st->place == LOOP_POST) {
+        ui_toast(T(MSG_LOOPER_SAMPLE_PRE_ONLY));
+        return;
+    }
+    int16_t probe;
+    if (looper_read(&probe, 0, 1))              /* before anything is erased */
+        return;
+    if (s.frames[n] && s.confirm != n) {
+        s.confirm = n;
+        return;
+    }
+    uint32_t frames = st->len < SAMPLE_FRAMES_MAX ? st->len : SAMPLE_FRAMES_MAX;
+    looper_arm(0);
+    int flash = engine_flash_begin();           /* the audio plays on: nothing in it reads the flash */
+    int err = sample_save(n, looper_read, frames);
+    engine_flash_end(flash);
+    if (err) {
+        ui_toast(T(MSG_LOOPER_SAMPLE_FAILED));
+    } else if (frames < st->len) {
+        char t[64];
+        char len[16];
+        seconds(frames, len, sizeof len);
+        lv_snprintf(t, sizeof t, T(MSG_LOOPER_SAMPLE_CUT), len);
+        ui_toast(t);
+    } else {
+        ui_toast(T(MSG_LOOPER_SAMPLE_SAVED));
+    }
+    sheet_close(&s.pick);
+}
+
+static void pick(struct ui_ctx *ui, int n)
+{
+    struct looper_status st;
+    looper_status(&st);
+    if (n == PICK_CLOSE)
+        sheet_close(&s.pick);
+    else if (st.state == LOOP_EMPTY)
+        load(n);
+    else if (st.state == LOOP_PLAY || st.state == LOOP_STOPPED)
+        keep(n, &st);
+    ui->rev++;
+}
+
+static void on_pick(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP) {
+        s.sel = g->tag;
+        pick(ui, g->tag);
+    }
+}
+
+static void on_open(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP)
+        pick_open(ui);
+}
+
+static void pick_refresh(const struct looper_status *st)
+{
+    if (!sheet_shown(&s.pick))
+        return;
+    int empty = st->state == LOOP_EMPTY;
+    sheet_set(&s.pick, PICK_SHEET, T(empty ? MSG_LOOPER_SAMPLE_LOAD : MSG_LOOPER_SAMPLE_SAVE), T(MSG_TOP_CLOSE),
+              s.sel == PICK_CLOSE);
+    for (int i = 0; i < PICKS; i++) {
+        int filled = s.frames[i] != 0;
+        char name[48], note[48];
+        lv_snprintf(name, sizeof name, T(MSG_LOOPER_SAMPLE_MINE), i + 1);
+        if (s.confirm == i)
+            lv_snprintf(note, sizeof note, "%s", T(MSG_LOOPER_SAMPLE_REPLACE));
+        else if (filled)
+            seconds(s.frames[i], note, sizeof note);
+        else
+            lv_snprintf(note, sizeof note, "%s", T(MSG_LOOPER_SAMPLE_EMPTY));
+        int usable = !empty || filled;
+        theme_set_text(s.name[i], name);
+        theme_set_text(s.note[i], note);
+        theme_set_color(s.name[i], usable ? C_PRIMARY : C_QUIET);
+        theme_set_color(s.note[i], s.confirm == i ? C_ACCENT : C_SECOND);
+        sheet_card_paint(s.card[i], C_RAISED, i == s.sel);
+    }
+}
+
+static void pick_create(void)
+{
+    sheet_create(&s.pick, on_pick, PICK_CLOSE);
+    for (int i = 0; i < PICKS; i++) {
+        int x = SHEET_PAD + i % PICK_COLS * (PICK_W + UI_GAP), y = SHEET_BODY_Y + i / PICK_COLS * (PICK_H + UI_GAP);
+        s.card[i] = sheet_card(s.pick.box, x, y, PICK_W, PICK_H, R_CARD);
+        s.name[i] = theme_label(s.card[i], &font_body_16, C_PRIMARY, 0);
+        theme_one_line(s.name[i], PICK_W - 16);
+        lv_obj_set_pos(s.name[i], 6, 6);
+        s.note[i] = theme_label(s.card[i], &font_label_14, C_SECOND, 0);
+        theme_one_line(s.note[i], PICK_W - 16);
+        lv_obj_set_pos(s.note[i], 6, 27);
+        gesture_bind(s.card[i], on_pick, i);
+    }
 }
 
 /* ---------------------------------------------------------------- touch */
@@ -379,6 +540,12 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_bg_opa(s.corner, LV_OPA_COVER, 0);
     lv_obj_set_style_pad_right(s.corner, 4, 0);
     lv_obj_set_pos(s.corner, INSET, 6);
+    s.open = theme_box(s.wave, 0, 0, 80, PILL_H, C_SURFACE);
+    lv_obj_set_style_radius(s.open, R_ROUND, 0);
+    s.open_text = theme_label(s.open, &font_label_14, C_SECOND, 0);
+    lv_obj_align(s.open_text, LV_ALIGN_CENTER, 0, 0);
+    gesture_bind(s.open, on_open, 0);
+    pick_create();
     memset(s.drawn, 0, sizeof s.drawn);
     s.span = 0;
     s.head = -1;
@@ -405,19 +572,15 @@ static void enter(struct ui_ctx *ui)
     s.down = 0;
     s.held = 0;
     s.leaving = 0;
+    sheet_close(&s.pick);
     s.row_set = s.cards_set = s.dock_set = ~0u;     /* (no hash: set everything on the first refresh) */
 }
 
 static void leave(struct ui_ctx *ui)
 {
+    sheet_close(&s.pick);
     if (globals_save(ui->globals, &ui->rig->src))
         ui_toast(T(MSG_LOOPER_SAVE_FAILED));
-}
-
-static void seconds(uint32_t frames, char *out, unsigned size)
-{
-    uint32_t tenths = frames / 4410;
-    lv_snprintf(out, size, "%u.%u s", (unsigned)(tenths / 10), (unsigned)(tenths % 10));
 }
 
 /* the switches right-aligned on the row; returns the left edge of the first */
@@ -464,7 +627,7 @@ static void cards(const struct looper_status *st)
 {
     int a = st->state == LOOP_EMPTY ? 0 : st->state == LOOP_PLAY ? 1 : 2;      /* A records, overdubs, plays */
     int on = looper_auto(), layer = st->layer;
-    uint32_t h = (uint32_t)(a | layer << 2 | on << 4 | st->state << 5) ^ (uint32_t)i18n_lang << 12 ^ (uint32_t)theme_current() << 16;
+    uint32_t h = (uint32_t)(a | layer << 2 | on << 4 | st->state << 5) ^ (uint32_t)i18n_lang << 12 ^ (uint32_t)theme_stamp() << 16;
     if (h == s.cards_set)
         return;
     s.cards_set = h;
@@ -486,7 +649,7 @@ static void cards(const struct looper_status *st)
 /* the knobs: the levels, and where it records (only while empty) */
 static void knobs(const struct globals *g, int post, int fixed)
 {
-    uint32_t h = (uint32_t)(g->loop_rec | g->loop_play << 8 | post << 16 | fixed << 17) ^ (uint32_t)i18n_lang << 20 ^ (uint32_t)theme_current() << 24;
+    uint32_t h = (uint32_t)(g->loop_rec | g->loop_play << 8 | post << 16 | fixed << 17) ^ (uint32_t)i18n_lang << 20 ^ (uint32_t)theme_stamp() << 24;
     if (h == s.dock_set)
         return;
     s.dock_set = h;
@@ -540,6 +703,18 @@ static void refresh(struct ui_ctx *ui)
     else if (st.state == LOOP_EMPTY && !st.wait)
         lv_snprintf(hint, sizeof hint, T(MSG_LOOPER_PRESS_A), (int)((st.max + 22050) / 44100));
     theme_set_text(s.hint, hint);           /* (centred once, in create) */
+    {                                       /* the samples pill, top right of the waveform */
+        const char *w = T(MSG_LOOPER_SAMPLES);
+        int pw = 2 * PILL_PAD + text_w(w, &font_label_14);
+        lv_obj_set_width(s.open, pw);
+        lv_obj_set_pos(s.open, WAVE_W - pw - 6, 6);
+        theme_set_text(s.open_text, w);
+        if (st.state == LOOP_REC || st.state == LOOP_DUB)
+            lv_obj_add_flag(s.open, LV_OBJ_FLAG_HIDDEN);
+        else
+            lv_obj_clear_flag(s.open, LV_OBJ_FLAG_HIDDEN);
+    }
+    pick_refresh(&st);
 
     int post = st.state == LOOP_EMPTY ? g->loop_post : st.place == LOOP_POST;
     knobs(g, post, st.state != LOOP_EMPTY);
@@ -566,6 +741,29 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     if (k >= 0) {
         footswitch(ui, k, ev->type);
         return 1;
+    }
+    int turn = ui_turned(ev, ENC_MENU);
+    if (turn) {
+        if (!sheet_shown(&s.pick)) {
+            pick_open(ui);
+        } else {
+            int n = s.sel + turn;
+            s.sel = n < 0 ? 0 : n > PICK_CLOSE ? PICK_CLOSE : n;
+            s.confirm = -1;
+            ui->rev++;
+        }
+        return 1;
+    }
+    if (sheet_shown(&s.pick)) {
+        if (ui_pressed(ev, BTN_MENU)) {
+            pick(ui, s.sel);
+            return 1;
+        }
+        if (ui_pressed(ev, BTN_EXIT)) {
+            sheet_close(&s.pick);
+            ui->rev++;
+            return 1;
+        }
     }
     for (int i = 0; i < 3; i++) {
         int d = ui_turned(ev, ENC_KNOB1 + i);

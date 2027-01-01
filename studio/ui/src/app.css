@@ -1,5 +1,5 @@
 /* waveod Studio: the pedal's identity (DESIGN.md). Tokens first, then the few global rules.
-   Colours are the pedal's theme roles (src/ui/theme.c: Dark here, the other three below); one typeface, Barlow Semi Condensed, as on the pedal. */
+   Colours are the pedal's theme roles (src/ui/theme.c: Dark here, the others below); one typeface, Barlow Semi Condensed, as on the pedal. */
 
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('./assets/fonts/BarlowSemiCondensed-Medium.ttf'); font-weight: 400 500; }
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('./assets/fonts/BarlowSemiCondensed-SemiBold.ttf'); font-weight: 600; }
@@ -139,6 +139,72 @@
   --veil: rgba(40, 38, 34, 0.34);
   --float-shadow: 0 12px 32px rgba(40, 38, 34, 0.22), 0 2px 6px rgba(40, 38, 34, 0.14);
   color-scheme: light;
+}
+:root[data-theme='dark-rainbow'] {
+  --bg: #0e121a;
+  --sunk: #151a24;
+  --surface: #1f2633;
+  --deep: #232b38;
+  --raised: #323c4e;
+  --picked: #414c61;
+  --edge: #4c586e;
+  --faint: #6a768c;
+  --quiet: #7c879c;
+  --mid: #939fb4;
+  --second: #adb8ca;
+  --primary: #f5f8fc;
+  --accent: #ffc857;
+  --accent-bg: #3a2e12;
+  --accent-low: #5f4c27;
+  --on-fill: #1b1303;
+  --ok: #6ee7a0;
+  --error: #ff5a67;
+  --problem: #ddbb80;
+  --problem-bg: #2e2412;
+}
+:root[data-theme='rainbow'] {
+  --bg: #0d0920;
+  --sunk: #140f30;
+  --surface: #1d1740;
+  --deep: #221b46;
+  --raised: #30285e;
+  --picked: #41377a;
+  --edge: #4c4286;
+  --faint: #70689e;
+  --quiet: #837ab0;
+  --mid: #9c93c8;
+  --second: #bfb6e6;
+  --primary: #fcfaff;
+  --accent: #ffd23f;
+  --accent-bg: #3d3010;
+  --accent-low: #5e4e24;
+  --on-fill: #1c1402;
+  --ok: #5ceb8b;
+  --error: #ff4d5e;
+  --problem: #e5c083;
+  --problem-bg: #302312;
+}
+:root[data-theme='warm'] {
+  --bg: #120c0a;
+  --sunk: #1c1310;
+  --surface: #2a1e18;
+  --deep: #30231d;
+  --raised: #3f2e25;
+  --picked: #4f3b30;
+  --edge: #5a4438;
+  --faint: #7d675a;
+  --quiet: #94806f;
+  --mid: #a99282;
+  --second: #cfb6a3;
+  --primary: #fff5ea;
+  --accent: #ff9f5c;
+  --accent-bg: #40210f;
+  --accent-low: #613e28;
+  --on-fill: #1f0e03;
+  --ok: #93d977;
+  --error: #ff4a5c;
+  --problem: #e3c27a;
+  --problem-bg: #33270d;
 }
 
 * { box-sizing: border-box; }

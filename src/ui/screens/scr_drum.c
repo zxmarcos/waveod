@@ -469,7 +469,7 @@ static void knobs(const struct ui_ctx *ui, int bpm)
     int user = drum_user_selected(), p = globals_drum_pattern(g), sync = g->drum_sync, global = ui->rig->global_bpm;
     uint32_t h = (uint32_t)(user + 1) | (uint32_t)p << 5 | (uint32_t)s.user_view << 12 | (uint32_t)bpm << 13 |
                  (uint32_t)g->drum_volume << 22;
-    h ^= (uint32_t)(sync | global << 1) << 29 ^ (uint32_t)(i18n_lang | theme_current() << 4) * 2654435761u ^ (uint32_t)g->drum_genre * 40503u;
+    h ^= (uint32_t)(sync | global << 1) << 29 ^ (uint32_t)(i18n_lang | theme_stamp() << 4) * 2654435761u ^ (uint32_t)g->drum_genre * 40503u;
     if (h == s.dock_set)
         return;
     s.dock_set = h;

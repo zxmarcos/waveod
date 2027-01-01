@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   // A firmware .bin on its way into the pedal: what it is, what an update rewrites and keeps, and an explicit "I
   // understand" before the pedal is rebooted into its bootloader and written.
   import Icon from './Icon.svelte';
@@ -17,7 +18,7 @@
 </script>
 
 <div class="veil" role="presentation" onclick={() => (pedal.fw = null)}></div>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fw-title" tabindex="-1" onkeydown={key} use:take>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fw-title" tabindex="-1" onkeydown={key} {@attach fromAction(take)}>
   <h3 id="fw-title">{t('fw.title')}</h3>
   <p class="file"><Icon name="file" size={15} stroke={2} /> {f.file} · {f.version} · {mb(f.size)}</p>
   <ul class="secs">

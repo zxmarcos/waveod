@@ -1,0 +1,400 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1adbd96..2a2487f 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -78,6 +78,9 @@ if(WAVEOD_FW)
+     set_target_properties(waveod PROPERTIES OUTPUT_NAME waveod.elf LINK_DEPENDS "${FW_LD}")
+     target_include_directories(waveod PRIVATE ${APP_INCLUDES} config/freestanding)
+     target_compile_options(waveod PRIVATE ${FW_OPT} -flto ${COMMON_FLAGS} ${FW_FLAGS})
++    # the editor protocol runs in the main loop only: small code, for the SDRAM it frees
++    file(GLOB SMALL_SRC ${CMAKE_SOURCE_DIR}/src/editor/*.c)
++    set_source_files_properties(${SMALL_SRC} PROPERTIES COMPILE_OPTIONS "-Os")
+     target_link_options(waveod PRIVATE -flto -Wl,--lto-O3 -Wl,-O3 -T "${FW_LD}" -Wl,--gc-sections
+                         -Wl,--entry=reset_handler -Wl,-Map=${CMAKE_BINARY_DIR}/waveod.map)
+     target_link_libraries(waveod PRIVATE lvgl "${BUILTINS}")
+diff --git a/cmake/sources.cmake b/cmake/sources.cmake
+index 405845d..878db53 100644
+--- a/cmake/sources.cmake
++++ b/cmake/sources.cmake
+@@ -38,6 +38,7 @@ set(WAVEOD_APP_SOURCES
+     editor/wv_settings_msgs.c
+     editor/wv_bench_msgs.c
+     editor/wv_fav_msgs.c
++    editor/wv_theme_msgs.c
+     editor/wv_fw_msgs.c
+     editor/wv_levels_msgs.c
+     editor/wv_capture_msgs.c
+diff --git a/src/editor/wv_fav_msgs.c b/src/editor/wv_fav_msgs.c
+index bdbebb2..dca7424 100644
+--- a/src/editor/wv_fav_msgs.c
++++ b/src/editor/wv_fav_msgs.c
+@@ -143,8 +143,14 @@ static void apply(const struct msg *m)
+     reply(m->cmd, out, 8);
+ }
+ 
++void msg_waveod_themes(const struct msg *);
++
+ void msg_waveod_fav(const struct msg *m)
+ {
++    if (m->cmd >= 0x1F000070) {
++        msg_waveod_themes(m);
++        return;
++    }
+     switch (m->cmd) {
+     case CMD_WV_FAVORITES: list(m); break;
+     case CMD_WV_FAV_GET: get(m); break;
+diff --git a/src/editor/wv_msgs.c b/src/editor/wv_msgs.c
+index d03a0e2..6839f80 100644
+--- a/src/editor/wv_msgs.c
++++ b/src/editor/wv_msgs.c
+@@ -843,6 +843,7 @@ void msg_waveod(const struct msg *m){
+     case CMD_WV_FAV_GET:
+     case CMD_WV_FAV_PUT:
+     case CMD_WV_FAV_OF:
++    case 0x1F000070: case 0x1F000071: case 0x1F000072: case 0x1F000073: case 0x1F000074:
+     case CMD_WV_FAV_APPLY: msg_waveod_fav(m); break;
+     default: msg_waveod_rig(m); break;
+     }
+diff --git a/src/fw/ir_fs.c b/src/fw/ir_fs.c
+index a30310d..3358b2d 100644
+--- a/src/fw/ir_fs.c
++++ b/src/fw/ir_fs.c
+@@ -451,3 +451,20 @@ int irfs_delete_clone(int slot)
+     e[0] = 0;
+     return flash_program(entry_at(f, cur, (unsigned)slot % f->per), e, f->esize) ? -1 : 0;
+ }
++
++int irfs_delete_user(int slot)
++{
++    generation++;
++    struct fs *f = &user_fs;
++    if (!slot_ok(f, slot))
++        return -1;
++    unsigned cur = f->current[(unsigned)slot / f->per];
++    if (cur == 0xff)
++        return 0;
++    uint8_t e[ENTRY_MAX];
++    read_bytes(entry_at(f, cur, (unsigned)slot % f->per), e, f->esize);
++    if (e[0] == 0xff)
++        return 0;
++    e[0] = 0;
++    return flash_program(entry_at(f, cur, (unsigned)slot % f->per), e, f->esize) ? -1 : 0;
++}
+diff --git a/src/fw/ir_fs.h b/src/fw/ir_fs.h
+index e985209..b147195 100644
+--- a/src/fw/ir_fs.h
++++ b/src/fw/ir_fs.h
+@@ -30,6 +30,7 @@ int irfs_write(enum irfs_kind kind, int slot, const char *name, const uint8_t *d
+ int irfs_rename(enum irfs_kind kind, int slot, const char *name);
+ 
+ int irfs_delete_clone(int slot);
++int irfs_delete_user(int slot);
+ 
+ /* Counts the writes, renames and deletes: a slot rewritten in place (Clone 25..33) keeps its flash offset, so what
+    was loaded from a slot is checked against this too. */
+diff --git a/src/model/settings.c b/src/model/settings.c
+index cf979e1..08fd109 100644
+--- a/src/model/settings.c
++++ b/src/model/settings.c
+@@ -123,7 +123,7 @@ void settings_load(struct settings *s, const struct preset_source *src)
+     s->ctl_list = o.ctl_list == 1;
+     s->cpu_clock = o.cpu_clock < SETTINGS_CPU_CHOICES ? o.cpu_clock : 0;
+     s->scene_view = o.scene_view < SETTINGS_SCENE_VIEWS ? o.scene_view : 0;
+-    s->theme = o.theme < SETTINGS_THEMES ? o.theme : 0;
++    s->theme = o.theme < SETTINGS_THEMES || (o.theme >= 128 && o.theme < 136) ? o.theme : 0;
+     s->tuner_mono = o.tuner_mono == 1;
+     for (int j = 0; j < SETTINGS_JACKS; j++)
+         if (j != JACK_INPUT && j != JACK_AUX)
+diff --git a/src/ui/screens/scr_settings.c b/src/ui/screens/scr_settings.c
+index 55add4a..2fc17a7 100644
+--- a/src/ui/screens/scr_settings.c
++++ b/src/ui/screens/scr_settings.c
+@@ -47,6 +47,35 @@
+ #include <string.h>
+ #include "platform/sdram.h"
+ #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
++#include "fw/wv_store.h"
++
++/* the built-in themes, then the custom ones stored (settings.theme 128 + place) */
++static SDRAM_FUNC uint8_t theme_step(uint8_t theme, int d)
++{
++    uint8_t list[THEME_COUNT + 8];
++    unsigned len;
++    int n = 0, at = 0;
++    for (int i = 0; i < THEME_COUNT + 8; i++) {
++        int v = i < THEME_COUNT ? i : 128 + i - THEME_COUNT;
++        if (i >= THEME_COUNT && !theme_record_ok(wvs_get(WVS_MAP, 233 + i - THEME_COUNT, &len), len))
++            continue;
++        if (v == theme)
++            at = n;
++        list[n++] = (uint8_t)v;
++    }
++    return list[((at + d) % n + n) % n];
++}
++
++static SDRAM_FUNC void theme_name(uint8_t theme, char *out, unsigned size)
++{
++    unsigned len;
++    const uint8_t *r = theme >= 128 && theme < 136 ? wvs_get(WVS_MAP, 233 + theme - 128, &len) : 0;
++    if (r && theme_record_ok(r, len))
++        lv_snprintf(out, size, "%.*s", r[2], (const char *)r + 3);
++    else
++        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_THEME_DARK + (theme < THEME_COUNT ? theme : 0)));
++}
++
+ 
+ #ifndef WAVEOD_VERSION
+ #define WAVEOD_VERSION "dev"
+@@ -463,7 +492,7 @@ static void change(struct ui_ctx *ui, int row, int d)
+         break;
+     case R_THEME:                           /* ui_tick builds every screen again in its colours */
+         if (d) {
+-            st->theme = (uint8_t)((st->theme + THEME_COUNT + d % THEME_COUNT) % THEME_COUNT);
++            st->theme = theme_step(st->theme, d);
+             settings_apply(st);
+         }
+         break;
+@@ -645,7 +674,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
+     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "waveod"); return -1;
+     case R_LANGUAGE:    sentence(out, size, i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
+     case R_THEME:
+-        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_THEME_DARK + (st->theme < THEME_COUNT ? st->theme : 0)));
++        theme_name(st->theme, out, size);
+         return -1;
+     case R_SPILL:
+         if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
+diff --git a/src/ui/theme.c b/src/ui/theme.c
+index 8c7f22e..ed21e29 100644
+--- a/src/ui/theme.c
++++ b/src/ui/theme.c
+@@ -4,6 +4,7 @@
+ #include "src/core/lv_obj_private.h"            /* an object's local styles, for theme_recolour */
+ #include "src/core/lv_obj_style_private.h"
+ #include <string.h>
++#include "fw/wv_store.h"
+ 
+ /* The colour tables, in the SDRAM: the main loop's, and the ITCM is nearly full */
+ #if defined(__arm__)
+@@ -118,21 +119,65 @@ SDRAM_TABLE static const uint32_t rainbow_dim[LIB_MAX_MENUS] = {
+     [MENU_LOOP] = 0x242B5B, [MENU_SND] = 0x242B5B, [MENU_RTN] = 0x242B5B, [MENU_VOL] = 0x303400,
+ };
+ 
++/* a custom theme: record {u8 version, u8 base, u8 name length, name[17], 3 bytes per colour: roles, bright, dim,
++   ink, edge}; one is expanded into RAM */
++#define CUSTOM_COLOURS (TR_COUNT + 2 * LIB_MAX_MENUS + 2 * HUES)
++#define CUSTOM_RECORD  (20 + 3 * CUSTOM_COLOURS)
++static uint32_t custom[CUSTOM_COLOURS];
++static uint8_t custom_base;
++
++SDRAM_FUNC int theme_record_ok(const uint8_t *r, unsigned len)
++{
++    return r && len == CUSTOM_RECORD && r[0] == 1 && r[1] < THEME_COUNT && r[2] <= 17;
++}
++
++SDRAM_FUNC void theme_load(const uint8_t *r)
++{
++    custom_base = r[1];
++    for (int i = 0; i < CUSTOM_COLOURS; i++)
++        custom[i] = (uint32_t)r[20 + 3 * i] << 16 | (uint32_t)r[21 + 3 * i] << 8 | r[22 + 3 * i];
++}
++
++#define ID(t) ((t) >= THEME_COUNT ? custom_base : (t))
+ static const uint32_t *bright_of(int theme)
+ {
+-    return theme == THEME_LIGHT ? light_bright : theme == THEME_RAINBOW ? rainbow_bright : menu_bright;
++    return theme >= THEME_COUNT ? custom + TR_COUNT
++           : theme == THEME_LIGHT ? light_bright : theme == THEME_RAINBOW ? rainbow_bright : menu_bright;
+ }
+ 
+ static const uint32_t *dim_of(int theme)
+ {
+-    return theme == THEME_LIGHT ? light_dim : theme == THEME_DARK_RAINBOW ? slate_dim
++    return theme >= THEME_COUNT ? custom + TR_COUNT + LIB_MAX_MENUS
++           : theme == THEME_LIGHT ? light_dim : theme == THEME_DARK_RAINBOW ? slate_dim
+            : theme == THEME_RAINBOW || theme == THEME_WARM ? rainbow_dim : menu_dark;    /* warm: brown hides menu_dark */
+ }
+ 
++static const uint32_t *roles_of(int theme)
++{
++    return theme >= THEME_COUNT ? custom : themes[theme];
++}
++
++static const uint32_t *ink_of(int theme)
++{
++    return theme >= THEME_COUNT ? custom + TR_COUNT + 2 * LIB_MAX_MENUS : inks[theme];
++}
++
++static const uint32_t *edge_of(int theme)
++{
++    return theme >= THEME_COUNT ? custom + TR_COUNT + 2 * LIB_MAX_MENUS + HUES : edges[theme];
++}
++
+ void theme_set(int theme)
+ {
+-    theme_id = (uint8_t)(theme >= 0 && theme < THEME_COUNT ? theme : THEME_DARK);
+-    theme_now = themes[theme_id];
++    unsigned n = 0;
++    const uint8_t *r = theme >= 128 && theme < 136 ? wvs_get(WVS_MAP, 233 + theme - 128, &n) : 0;
++    if (theme_record_ok(r, n)) {
++        theme_load(r);
++        theme_id = THEME_COUNT;
++    } else {
++        theme_id = (uint8_t)(theme >= 0 && theme < THEME_COUNT ? theme : THEME_DARK);
++    }
++    theme_now = roles_of(theme_id);
+ }
+ 
+ int theme_current(void)
+@@ -162,22 +207,22 @@ uint32_t theme_led_colour(int led)
+ 
+ SDRAM_FUNC uint32_t theme_ink(int pos, uint32_t def)
+ {
+-    return pos >= 0 && inks[theme_id][0] ? inks[theme_id][pos % HUES] : def;
++    return pos >= 0 && ink_of(theme_id)[0] ? ink_of(theme_id)[pos % HUES] : def;
+ }
+ 
+ SDRAM_FUNC uint32_t theme_edge(int pos, uint32_t def)
+ {
+-    return pos >= 0 && edges[theme_id][0] ? edges[theme_id][pos % HUES] : def;
++    return pos >= 0 && edge_of(theme_id)[0] ? edge_of(theme_id)[pos % HUES] : def;
+ }
+ 
+ SDRAM_FUNC uint32_t theme_lit_ring(uint32_t col)
+ {
+-    return edges[theme_id][0] ? col : 0;
++    return edge_of(theme_id)[0] ? col : 0;
+ }
+ 
+ SDRAM_FUNC void theme_outline(lv_obj_t *o, uint32_t col)
+ {
+-    if (!edges[theme_id][0])
++    if (!edge_of(theme_id)[0])
+         return;
+     lv_opa_t opa = col ? LV_OPA_COVER : LV_OPA_TRANSP;
+     if (lv_obj_get_style_outline_width(o, 0) != 2) {
+@@ -194,7 +239,7 @@ SDRAM_FUNC void theme_outline(lv_obj_t *o, uint32_t col)
+ static uint32_t recoloured(uint32_t c, int from)
+ {
+     for (int r = 0; r < TR_COUNT; r++)
+-        if (themes[from][r] == c)
++        if (roles_of(from)[r] == c)
+             return theme_now[r];
+     const uint32_t *b = bright_of(from), *d = dim_of(from);
+     for (int m = 0; m < LIB_MAX_MENUS; m++) {
+@@ -213,7 +258,7 @@ SDRAM_FUNC void theme_recolour(lv_obj_t *obj, int from)    /* main loop: SDRAM (
+         LV_STYLE_SHADOW_COLOR, LV_STYLE_TEXT_COLOR, LV_STYLE_LINE_COLOR, LV_STYLE_ARC_COLOR,
+         LV_STYLE_IMAGE_RECOLOR, LV_STYLE_BG_IMAGE_RECOLOR,
+     };
+-    if (from < 0 || from >= THEME_COUNT || from == theme_id)
++    if (from < 0 || from > THEME_COUNT || (from == theme_id && from < THEME_COUNT))
+         return;
+     for (uint32_t i = 0; i < obj->style_cnt; i++) {
+         if (!obj->styles[i].is_local)
+diff --git a/src/ui/theme.h b/src/ui/theme.h
+index a908fa4..2dfbe4e 100644
+--- a/src/ui/theme.h
++++ b/src/ui/theme.h
+@@ -134,3 +134,6 @@ void theme_set_text(lv_obj_t *label, const char *text);
+ void theme_set_color(lv_obj_t *obj, uint32_t color);    /* text colour */
+ void theme_set_bg(lv_obj_t *obj, uint32_t color);
+ void theme_set_border(lv_obj_t *obj, uint32_t color);
++
++int theme_record_ok(const uint8_t *r, unsigned len);
++void theme_load(const uint8_t *r);
+diff --git a/src/editor/wv_theme_msgs.c b/src/editor/wv_theme_msgs.c
+new file mode 100644
+index 0000000..b8201b7
+--- /dev/null
++++ b/src/editor/wv_theme_msgs.c
+@@ -0,0 +1,91 @@
++#include "editor/server.h"
++#include "engine/audio_engine.h"
++#include "fw/bytes.h"
++#include "fw/ir_fs.h"
++#include "fw/wv_store.h"
++#include "ui/theme.h"
++#include "model/rig.h"
++#include <string.h>
++#include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
++
++static uint8_t out[8 + 512];               /* OCRAM */
++
++static void w32(unsigned at, uint32_t v)
++{
++    for (int i = 0; i < 4; i++)
++        out[at + i] = (uint8_t)(v >> (8 * i));
++}
++
++static void list(const struct msg *m)
++{
++    unsigned at = 1, len;
++    out[0] = 0;
++    for (int k = 0; k < 8; k++) {
++        const uint8_t *r = wvs_get(WVS_MAP, 233 + k, &len);
++        if (!theme_record_ok(r, len))
++            continue;
++        out[at++] = (uint8_t)k;
++        memcpy(out + at, r + 1, 19);       /* base, name */
++        at += 19;
++        out[0]++;
++    }
++    reply(m->cmd, out, at);
++}
++
++static void get(const struct msg *m)
++{
++    uint32_t k = msg_word(m, 2);
++    unsigned len = 0;
++    const uint8_t *r = k < 8 ? wvs_get(WVS_MAP, 233 + (int)k, &len) : 0;
++    if (!theme_record_ok(r, len))
++        len = 0;
++    w32(0, k);
++    w32(4, len);
++    if (len)
++        memcpy(out + 8, r, len);
++    reply(m->cmd, out, 8 + len);
++}
++
++static void put(const struct msg *m, int store)
++{
++    uint32_t k = msg_word(m, 2), n = msg_word(m, 3);
++    int err = -1;
++    const uint8_t *r = m->data + 16;
++    if (k < 8 && 16 + n <= m->len && (!n || theme_record_ok(r, n))) {
++        if (!store) {
++            theme_load(r);
++            err = 0;
++        } else {
++            int flash = engine_flash_begin();
++            err = wvs_put(WVS_MAP, 233 + (int)k, r, n);
++            engine_flash_end(flash);
++        }
++    }
++    w32(0, k);
++    w32(4, (uint32_t)err);
++    reply(m->cmd, out, 8);
++}
++
++/* {u32 kind (0 user IR, 1 Clone), u32 slot} -> {u32 slot, i32 error} */
++static void media_delete(const struct msg *m)
++{
++    uint32_t kind = msg_word(m, 2), slot = msg_word(m, 3);
++    int flash = engine_flash_begin();
++    int err = kind == 0 ? irfs_delete_user((int)slot) : irfs_delete_clone((int)slot);
++    engine_flash_end(flash);
++    rig_rebuild(srv.rig);
++    w32(0, slot);
++    w32(4, (uint32_t)err);
++    reply(m->cmd, out, 8);
++}
++
++__attribute__((noinline)) void msg_waveod_themes(const struct msg *m)
++{
++    switch (m->cmd) {
++    case 0x1F000070: list(m); break;
++    case 0x1F000071: get(m); break;
++    case 0x1F000072: put(m, 1); break;
++    case 0x1F000073: put(m, 0); break;
++    case 0x1F000074: media_delete(m); break;
++    }
++}

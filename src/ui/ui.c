@@ -1,4 +1,8 @@
 #include "ui/ui.h"
+#include "model/settings.h"
+#include "usb/usb_audio.h"
+#include "input/input.h"
+#include "engine/audio_engine.h"
 #include "app/capture_job.h"
 #include "model/modulation.h"
 #include "platform/display.h"
@@ -15,6 +19,7 @@
 #include "model/expression.h"
 #include "ui/gesture.h"
 #include "ui/i18n.h"
+#include "ui/idle_plan.h"
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
@@ -101,14 +106,24 @@ static void display_init(void)
     lv_display_set_flush_cb(disp, flush);
 }
 
-/* ---------------------------------------------------------------- screen timeout */
+/* ---------------------------------------------------------------- screen timeout and sleep */
 
-/* GLOBAL › DISPLAY › SCREEN TIMEOUT (globals.standby, the original's Display Time): with no control touched for
-   that long the backlight goes off. The next control lights it again; a footswitch also does what it does (the
-   song goes on), the other controls only wake the screen (the knob turn or touch that wakes it changes nothing). */
+/* GLOBAL › POWER › SCREEN TIMEOUT (globals.standby, the original's Display Time): with no control touched for
+   that long the backlight goes off. REST (settings.sleep_min) turns the footswitch LEDs off with it
+   (ui/idle_plan.h). The next control lights them again; a footswitch also does what it does (the song goes on), the
+   other controls only wake the pedal (the knob turn or touch that wakes it changes nothing). STANDBY
+   (settings.standby_min, or a footswitch action) also mutes and breathes the LEDs red: there every control,
+   footswitches too, only wakes. */
 static struct {
     uint32_t at;                    /* the last control */
     uint8_t dark;
+    uint8_t asleep;                 /* dark, and the footswitch LEDs off too (leds.c) */
+    uint8_t standby;
+    uint8_t want_standby;           /* asked for by a footswitch action */
+    uint8_t muted;                  /* standby muted the engine */
+    uint8_t locked;                 /* stage lock */
+    uint32_t busy_at;               /* when the pedal was last seen in use (standby_busy) */
+    uint32_t checked_at;
     uint32_t eaten;                 /* buttons whose press woke the screen: their release / hold go nowhere */
     float master;                   /* MASTER where it was last seen */
     int16_t exp[2];                 /* the expression pedals' values (12 bit) where they were last seen */
@@ -116,14 +131,78 @@ static struct {
 
 #define FOOTSWITCHES (BTN_FS_A | BTN_FS_B | BTN_FS_C | BTN_FS_D | BTN_BANK_UP | BTN_BANK_DOWN | BTN_EXT1 | BTN_EXT2)
 #define MASTER_MOVE  0.02f          /* of the range: more than the reading's noise */
-/* 12-bit counts. The value a resting pedal sends to the preset still moves EXP_STEP counts now and then (its noise:
-   +-5 counts after the filter, bursts some seconds apart), so every value sent cannot be a touch: that lit the dark
-   screen again and again. 64 counts are about 3 % of a calibrated travel. */
-#define EXP_MOVE     64
+/* A resting pedal's value still moves (its noise), so not every value sent is a touch: idle_pedal_moved. */
+#define BUSY_MS      100            /* how often standby_busy looks */
 
-int ui_wake(void)
+int ui_asleep(void)
+{
+    return idle.asleep;
+}
+
+SDRAM_FUNC int ui_standby(void)
+{
+    return idle.standby;
+}
+
+SDRAM_FUNC void ui_standby_request(void)
+{
+    idle.want_standby = 1;
+}
+
+SDRAM_FUNC void ui_stage_lock(void)
+{
+    idle.locked = 1;
+    lv_indev_enable(0, false);
+    ui_tab(ui_mode_tab());
+    ui_toast(T(MSG_UI_STAGE_LOCKED));
+}
+
+/* quieter than this is the input's noise, not playing: -34 dB of full scale */
+#define PLAYING_PEAK 0.02f
+
+/* something STANDBY would cut short: the tuner and the measurements, a loop running, the drums, USB audio, or (unless
+   set otherwise) playing */
+SDRAM_FUNC static int standby_busy(void)
+{
+    if (ctx.current == SCR_TUNER || ctx.current == SCR_LATENCY || ctx.current == SCR_CAPTURE || drums_playing())
+        return 1;
+    struct looper_status ls;
+    looper_status(&ls);
+    if (ls.armed || (ls.state != LOOP_EMPTY && ls.state != LOOP_STOPPED))
+        return 1;
+    struct usb_audio_stats usb;
+    usb_audio_stats(&usb);
+    if (usb.rec_alt || usb.play_alt)
+        return 1;
+    return engine_heard() > PLAYING_PEAK && !ctx.settings->playing_off;
+}
+
+SDRAM_FUNC static void standby_enter(void)
+{
+    idle.standby = 1;
+    idle.asleep = 1;
+    for (int n = 0; n < 2; n++)             /* a pedal wakes it by moving from where it is now */
+        if (pedals.value[n] >= 0)
+            idle.exp[n] = pedals.value[n];
+    if (!idle.dark) {
+        idle.dark = 1;
+        display_backlight(0);
+    }
+    if (!ctx.settings->standby_sound) {
+        engine_set_mute(1);
+        idle.muted = 1;
+    }
+}
+
+SDRAM_FUNC int ui_wake(void)
 {
     idle.at = time_ms();
+    idle.asleep = 0;
+    idle.standby = 0;
+    if (idle.muted) {                       /* the tuner's own mute stays */
+        idle.muted = 0;
+        engine_set_mute(ctx.current == SCR_TUNER && ctx.settings->tuner_mute);
+    }
     if (!idle.dark)
         return 0;
     idle.dark = 0;
@@ -132,12 +211,20 @@ int ui_wake(void)
 }
 
 /* An event that only wakes the screen (or belongs to a press that did): the screens never see it. */
-static int idle_input(const struct input_event *ev)
+SDRAM_FUNC static int idle_input(const struct input_event *ev)
 {
     uint32_t b = ev->type == IN_TURN ? 0 : 1u << ev->id;
     if (b & idle.eaten) {
         if (ev->type == IN_RELEASE)
             idle.eaten &= ~b;
+        return 1;
+    }
+    if (idle.standby) {                     /* only a press or a turn wakes it, and does nothing else: the switch
+                                               that put it there may still be down */
+        if (ev->type != IN_PRESS && ev->type != IN_TURN)
+            return 0;
+        idle.eaten |= b;
+        ui_wake();
         return 1;
     }
     if (!ui_wake() || (b & FOOTSWITCHES))
@@ -147,7 +234,25 @@ static int idle_input(const struct input_event *ev)
     return 1;
 }
 
-static void idle_tick(uint32_t now)
+/* 1 = the stage lock takes it: all but the footswitches. MENU held takes the lock off. */
+SDRAM_FUNC static int locked_input(const struct input_event *ev)
+{
+    uint32_t b = ev->type == IN_TURN ? 0 : 1u << ev->id;
+    if (b & FOOTSWITCHES)
+        return 0;
+    if (ev->type == IN_HOLD && b == BTN_MENU) {
+        idle.locked = 0;
+        idle.eaten |= b;                    /* its release */
+        lv_indev_enable(0, true);
+        ui_toast(T(MSG_UI_STAGE_UNLOCKED));
+    } else if (ev->type == IN_PRESS || ev->type == IN_TURN) {
+        if (b != BTN_MENU)
+            ui_toast(T(MSG_UI_STAGE_LOCKED));
+    }
+    return 1;
+}
+
+SDRAM_FUNC static void idle_tick(uint32_t now)
 {
     float master = input_pot(POT_MASTER);
     if (master - idle.master > MASTER_MOVE || idle.master - master > MASTER_MOVE) {
@@ -158,15 +263,31 @@ static void idle_tick(uint32_t now)
         int v = pedals.value[n], d = v - idle.exp[n];
         if (v < 0 || (n == 1 && ctx.globals->exp2_jack != EXP2_PEDAL))
             continue;
-        if (d > EXP_MOVE || d < -EXP_MOVE) {
+        float travel = expression_position(ctx.globals, n, v) - expression_position(ctx.globals, n, idle.exp[n]);
+        if (idle_pedal_moved(idle.standby, d, travel)) {
             idle.exp[n] = (int16_t)v;
             ui_wake();
         }
     }
-    /* signed: ui_wake above (or the pedal read before this, in the same tick) stamps idle.at after `now` was read,
-       and the unsigned difference came out as ~49 days: every pedal move that woke the screen put it out again */
-    int32_t after = (int32_t)ctx.globals->standby * 1000;
-    if (!idle.dark && after && (int32_t)(now - idle.at) >= after) {
+    /* ui_wake above (or the pedal read before this, in the same tick) stamps idle.at after `now` was read: the time
+       is signed (idle_off), else it came out as ~49 days and every pedal move that woke the screen put it out again */
+    unsigned after = ctx.settings->standby_min;
+    if (after && !idle.standby && now - idle.checked_at >= BUSY_MS) {
+        idle.checked_at = now;
+        if (standby_busy())
+            idle.busy_at = now;
+    }
+    int32_t quiet = (int32_t)(now - idle.at), used = (int32_t)(now - idle.busy_at);
+    if (idle.want_standby || (!idle.standby && idle_standby(used < quiet ? used : quiet, after))) {
+        idle.want_standby = 0;
+        standby_enter();
+    }
+    if (idle.standby)
+        return;
+    unsigned off = idle_off((int32_t)(now - idle.at), ctx.globals->standby, ctx.settings->sleep_min);
+    if ((off & IDLE_LEDS) && !idle.asleep)
+        idle.asleep = 1;
+    if ((off & IDLE_SCREEN) && !idle.dark) {
         idle.dark = 1;
         display_backlight(0);
     }
@@ -782,7 +903,7 @@ const uint8_t ui_functions[] = {
     FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT, FSF_EXP_AB, FSF_PRESET_DOWN,
     FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP, FSF_BANK_MENU, FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2,
     FSF_PRESET_D, FSF_MODE, FSF_EQ_PREV, FSF_EQ_NEXT, FSF_EQ_1, FSF_EQ_1 + 1, FSF_EQ_1 + 2, FSF_EQ_1 + 3, FSF_EQ_1 + 4,
-    FSF_EQ_1 + 5, FSF_EQ_1 + 6, FSF_EQ_1 + 7, FSF_EQ_1 + 8, FSF_EQ_10,
+    FSF_EQ_1 + 5, FSF_EQ_1 + 6, FSF_EQ_1 + 7, FSF_EQ_1 + 8, FSF_EQ_10, FSF_STANDBY,
 };
 const int ui_function_count = (int)(sizeof ui_functions / sizeof ui_functions[0]);
 
@@ -890,12 +1011,11 @@ static void relang(void)
 
 /* The theme changed. What lives on the top layer is made once (the bar, the sheets, the toast, the notices): its
    colours are turned into the new theme's where they stand. */
-_Static_assert(THEME_COUNT == SETTINGS_THEMES, "settings.theme holds an enum theme_id");
+_Static_assert(THEME_COUNT == SETTINGS_THEMES, "settings.theme holds an enum theme_id or a custom place");
 static void retheme(void)
 {
-    int from = theme_current();
     theme_set(ctx.settings->theme);
-    theme_recolour(lv_layer_top(), from);
+    theme_recolour(lv_layer_top());
     top_bar_retheme();
     rebuild();
 }
@@ -992,6 +1112,8 @@ void ui_input(const struct input_event *ev)
         boot_skip();
         return;
     }
+    if (idle.locked && locked_input(ev))
+        return;
     int used = alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev) ||
                efx_chain(ev);
     if (ev->type != IN_TURN && (1u << ev->id) == BTN_MENU) {    /* ui_menu_down: held once, released once */
@@ -1063,10 +1185,10 @@ SDRAM_FUNC void ui_tick(void)                               /* main loop: SDRAM 
         gesture_cursor_set(ctx.settings->touch_cursor);
         if (ctx.settings->language != i18n_lang)
             relang();
-        if (ctx.settings->theme != theme_current())
-            retheme();
         ui_changed();
     }
+    if (theme_changed(ctx.settings->theme))     /* the setting, or a theme from waveod Studio */
+        retheme();
     if (ctx.rig->gen != rig_gen || globals_generation() != globals_gen) {      /* changed elsewhere (the editor) */
         rig_gen = ctx.rig->gen;
         globals_gen = globals_generation();
@@ -1103,6 +1225,7 @@ SDRAM_FUNC void ui_tick(void)                               /* main loop: SDRAM 
         pedal_moved = 1;                        /* the screen wakes only on a real move (idle_tick) */
     }
     idle_tick(now);
+    input_set_fs_hold(settings_hold_ms(ctx.settings->fs_hold));
     /* a moving pedal changes its parameters every 5 ms; the screen follows at most every PEDAL_DRAW_MS so that
        drawing does not slow the loop that reads the pedal */
     if (pedal_moved && now - pedal_drawn >= PEDAL_DRAW_MS) {

@@ -53,6 +53,29 @@ const standby: Row = { name: 'standby', get title() { return t('global.standby')
                          return [[0, t('global.never')], ...[1, 5, 10, 30, 60].map((n) => [n * 60, t('global.minutes', { n })])] as [number, string][];
                        } } };
 
+/** sleep (setting 51, minutes, 0 = never): the screen and the footswitch LEDs off, the pedal's choices */
+const sleep: Row = { name: 'sleep', get title() { return t('global.sleep'); },
+                     get hint() { return t('global.sleep_hint'); }, optional: true,
+                     control: { kind: 'list', get options() {
+                       return [[0, t('global.off')], ...[1, 5, 10, 30, 60].map((n) => [n, t('global.minutes', { n })])] as [number, string][];
+                     } } };
+
+/** standby (settings 52..56): the pedal's GLOBAL > POWER card */
+const minutes = () => [[0, t('global.off')], ...[1, 5, 10, 30, 60].map((n) => [n, t('global.minutes', { n })])] as [number, string][];
+const standbyAfter: Row = { name: 'standby_after', get title() { return t('global.standby_after'); },
+                            get hint() { return t('global.standby_after_hint'); }, optional: true,
+                            control: { kind: 'list', get options() { return minutes(); } } };
+const standbySound: Row = { name: 'standby_sound', get title() { return t('global.standby_sound'); }, optional: true,
+                            control: choice('global.standby_mute', 'global.standby_keep') };
+const playingOff: Row = { name: 'playing_off', get title() { return t('global.playing_awake'); }, optional: true,
+                          control: toggle('global.on', 'global.off') };
+const standbyDark: Row = { name: 'standby_dark', get title() { return t('global.standby_light'); }, optional: true,
+                           control: choice('global.breathing_red', 'global.off') };
+const holdTime: Row = { name: 'fs_hold', get title() { return t('global.hold_time'); }, optional: true,
+                        control: { kind: 'list', get options() {
+                          return [[3, '0.3 s'], [5, '0.5 s'], [0, '0.7 s'], [10, '1.0 s'], [15, '1.5 s']] as [number, string][];
+                        } } };
+
 /** the SCENES tab: the cards, or the chain's map over the scene keys (setting 42) */
 const sceneView: Row = { name: 'scene_view', get title() { return t('global.scene_view'); }, optional: true,
                          control: choice('global.scene_cards', 'global.scene_chain', 'global.scene_chain_bank') };
@@ -144,12 +167,20 @@ export const CARDS: Card[] = [
   ]),
   card('screen', 'global.card_screen', 'screen', [
     row('brightness', 'global.brightness', { kind: 'range', unit: '%' }),
-    standby,
     row('cursor', 'global.cursor', toggle('global.on_f', 'global.off_f')),
     sceneView,
     stompView,
     bootAnim,
     language,
+  ]),
+  card('power', 'global.card_power', 'screen', [
+    standby,
+    sleep,
+    standbyAfter,
+    standbySound,
+    playingOff,
+    standbyDark,
+    holdTime,
   ]),
   card('exp', 'global.card_exp', 'pedal', [
     row('exp1', '=EXP 1', { kind: 'exp', pedal: 1 }),

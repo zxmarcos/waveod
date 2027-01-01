@@ -6,17 +6,18 @@ nesse modo, como o editor faz na página de atualização. Também dá para lig�
 footswitches. O bootloader nunca é regravado, então uma atualização que falhe pode ser repetida.
 
 A atualização roda num thread com a própria porta MIDI (a aba Pedal solta a dela antes). Cada mensagem vai
-para um log em %APPDATA%\\MatriboxStudio\\update-*.log.
+para um log na pasta de paths.data_dir() (update-*.log).
 """
 import os, queue, threading, time
 import tkinter as tk
 from tkinter import filedialog
 
+from waveod_studio import paths
 from waveod_studio.ui import aa
 from waveod_studio.usb import htmidi
 from waveod_studio.usb import qmeupdate as U
 
-LOG_DIR = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'waveodStudio')
+LOG_DIR = paths.data_dir()
 
 
 class UpdateDialog:
@@ -123,7 +124,7 @@ class UpdateDialog:
                 self.img = U.Image.load(path)
                 s = self.img.sections
                 self.file_info.configure(fg=T['muted'], text='%s · %s  ·  app %s · efeitos %s · IRs %s · presets %s' % (
-                    self.img.version, U.fmt_size(len(self.img.raw)), U.fmt_size(len(s[U.LOC_MCU])),
+                    self.img.name, U.fmt_size(len(self.img.raw)), U.fmt_size(len(s[U.LOC_MCU])),
                     U.fmt_size(len(s[U.LOC_DSP])), U.fmt_size(len(s[U.LOC_IR])), U.fmt_size(len(s[U.LOC_BANK]))))
             except (OSError, U.FirmwareError) as ex:
                 self.file_info.configure(text='Não dá para gravar: %s' % ex, fg=T['red'])

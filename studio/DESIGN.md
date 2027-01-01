@@ -126,10 +126,12 @@ The colours are **roles**, CSS variables in `ui/src/app.css`, never hex values i
 
 ## Themes
 
-The pedal's four themes, with the same roles: Dark (above), Midnight (blue-black, sky-blue accent), Carbon (black
+The pedal's seven themes, with the same roles: Dark (above), Midnight (blue-black, sky-blue accent), Carbon (black
 and white, colour only in the blocks) and Light (white cards on a warm grey, a deep amber accent, the blocks from the
-firmware's light tables). `html[data-theme]` picks one; `lib/theme.svelte.ts` keeps the choice in the Studio's
-preferences, and `?theme=` sets it for screenshots. A component that uses only roles works in all four.
+firmware's light tables), Dark Rainbow
+(slate, gold accent), Rainbow (indigo, brighter blocks) and Warm (brown, tangerine accent). The pedal's hues by
+position and its warm lines are the pedal's screens only. `html[data-theme]` picks one; `lib/theme.svelte.ts` keeps the choice in the Studio's
+preferences, and `?theme=` sets it for screenshots. A component that uses only roles works in all seven.
 
 ## Typography
 
@@ -183,6 +185,6 @@ Flat: no borders, depth from the steps of grey. Only floating layers (sheets, di
 
 - Do use the pedal's words (Every preset, Only while held, Output EQ, My rhythms) and its icons.
 - Do show every refusal from the pedal as a toast that says why.
-- Do write colours as roles, so the four themes keep working.
+- Do write colours as roles, so the themes keep working.
 - Don't add colour to chrome; don't glow; don't use gradient text or glass.
 - Don't copy another editor's icons or exact look.

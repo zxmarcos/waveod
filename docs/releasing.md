@@ -29,6 +29,8 @@ Everything happens in this repository (github.com/zxmarcos/waveod):
    its "not in a release yet" line, a one-line summary of the version first), or write that section if there is
    none. Write the same section in `CHANGELOG.pt-BR.md`, with the same heading: the website's build stops when a
    version lacks its translation.
+   Build the release image with `tools/portfw.py` and regenerate Studio's sound catalogue from it, so it names
+   what this release plays: `python tools/gen_catalog.py FIRMWARE.bin` (needs unicorn; the ELF beside it).
 2. Commit ("Release vX.Y.Z") and tag: `git tag -a vX.Y.Z -m "waveod vX.Y.Z"`.
 3. Build the release from the tag, apart from the working tree:
    `python tools/buildfw.py out/waveod-vX.Y.Z-app.bin --rev vX.Y.Z --base blobs/QME-200_FW_USB_V1.2.2.bin`

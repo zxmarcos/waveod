@@ -38,7 +38,7 @@ elsewhere in the flash (0x40A000-0x440000) and survive.
   qmeupdate.py jump  [--port P]              reboot the pedal (app) into update mode
   qmeupdate.py flash FW.bin [--port P] [--jump] [--trace FILE] [--yes]
 """
-import math, os, struct, sys, time
+import math, os, re, struct, sys, time
 
 from waveod_studio.i18n import tr
 from waveod_studio.i18n_lazy import Texts
@@ -77,6 +77,15 @@ MSG_NAK = sysex(0x03, 0x7E)
 
 
 # ------------------------------------------------------------------------------------------------ image
+def product_name(app, version):
+    """what to call an update file for people, from its application section and header version ("V122"): waveod's
+    files are built on Sonicake's and keep that header, but carry their own version as a string ("v0.6.0")"""
+    if b'waveod' in app:
+        own = re.search(rb'\0(v\d+\.\d+\.\d+(?:\+[\w.]+)?)\0', app)
+        return 'waveod ' + own.group(1).decode() if own else 'waveod'
+    return 'Sonicake %s%s' % (version[:1], '.'.join(version[1:]))
+
+
 class FirmwareError(ValueError):
     pass
 
@@ -104,6 +113,7 @@ class Image:
                 raise FirmwareError(tr('py.fw_section', section=LOC_NAMES[loc]))
             self.sections[loc] = data[0x30 + off:0x30 + off + size]
         self.version = '%s%d%d%d' % ('V' if self.release == 3 else 'B', data[0x0B], data[0x0A], data[0x21])
+        self.name = product_name(self.sections[LOC_MCU], self.version)     # to show; version goes to the pedal
         self.raw = data
 
     @classmethod

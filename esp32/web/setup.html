@@ -1,0 +1,228 @@
+<!doctype html>
+<!-- A box without a screen is set up here, on its own hotspot (plan.md, "Headless boards"). -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>waveod box</title>
+<style>
+body { margin:0; background:#120c0a; color:#fff5ea; font:16px system-ui, sans-serif }
+main { max-width:560px; margin:0 auto; padding:12px }
+h1 { font-size:22px } h2 { font-size:18px; margin-top:24px }
+button, input, select { font:inherit; color:#fff5ea; background:#3f2e25; border:0; border-radius:8px; padding:12px; min-height:46px }
+input { width:100%; box-sizing:border-box; margin-bottom:8px }
+button.main { background:#ff9f5c; color:#1f0e03 }
+button.warn { background:#ff4a5c; color:#1f0e03 }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px }
+.row > span { flex:1; min-width:120px; overflow-wrap:anywhere }
+.note { color:#b5a597 }
+button:disabled { opacity:.4 }
+a.big { display:block; text-align:center; text-decoration:none; font-weight:bold; font-size:20px; background:#ff9f5c; color:#1f0e03; border-radius:8px; padding:18px }
+[hidden] { display:none !important }
+</style>
+</head>
+<body>
+<main id="all">
+  <h1 data-t="setup_title"></h1>
+
+  <p id="back" hidden><a href="/" data-t="back_pedal" style="color:#ff9f5c"></a></p>
+  <section id="setup">
+  <h2 data-t="step_password"></h2>
+  <p class="note" data-t="password_note"></p>
+  <form id="secret">
+    <input id="boxpassword" type="password" minlength="8" maxlength="64" required autocomplete="new-password">
+    <button id="save" class="main"></button>
+    <span id="saved" class="note"></span>
+  </form>
+
+  <h2 data-t="step_wifi"></h2>
+  <p id="joined" class="note"></p>
+  <p><button id="scan" data-t="choose_wifi"></button></p>
+  <form id="join">
+    <div id="found" class="row"></div>
+    <input id="ssid" maxlength="32" required autocomplete="off">
+    <input id="password" type="password" maxlength="64" autocomplete="off">
+    <button id="joinit" class="main" data-t="setup_join" disabled></button>
+  </form>
+
+  </section>
+
+  <section id="use" hidden>
+    <h2 data-t="step_open"></h2>
+    <p id="switch"></p>
+    <p><a id="open" class="big" data-t="open_box"></a></p>
+    <p id="hint" class="note"></p>
+  </section>
+
+  <section id="more">
+  <h2 data-t="pair_app"></h2>
+  <p><button id="pair" data-t="pair_device"></button></p>
+  <p id="code" class="note"></p>
+  <div id="ask" class="row" hidden>
+    <span id="asking"></span>
+    <button id="allow" class="main" data-t="allow"></button>
+    <button id="refuse" data-t="refuse"></button>
+  </div>
+  <div id="devices"></div>
+
+  <p style="margin-top:32px"><button id="update" data-t="update"></button></p>
+  <p><a id="updating" href="/update" style="color:#ff9f5c" hidden></a></p>
+
+  <p class="row">
+    <button id="done" class="main" data-t="setup_done"></button>
+    <label><span data-t="power_save"></span>
+      <select id="power">
+        <option value="0" data-t="never"></option>
+        <option value="1">1 min</option>
+        <option value="5">5 min</option>
+        <option value="15">15 min</option>
+        <option value="30">30 min</option>
+      </select>
+    </label>
+    <button id="reset" class="warn" data-t="reset"></button>
+  </p>
+  </section>
+  <p id="over" class="note" data-t="setup_closed" hidden></p>
+  <p id="version" class="note"></p>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let T = {}, waiting = -1, shown = '', listed = '', scans = 0, asked = -1, over = false, looked = false, secret = false;
+const hotspot = location.hostname === '192.168.4.1';
+const t = (key, values) => Object.entries(values || {}).reduce((s, [k, v]) => s.replace('{' + k + '}', v), T[key] || key);
+const send = (name, ...args) =>
+  fetch('/setup/do', { method: 'POST', body: JSON.stringify({ name, args }) }).then(poll).catch(() => {});
+
+function el(tag, text) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/* built again only when the list changes, so that a choice being made is left alone */
+function devices(list) {
+  const now = JSON.stringify(list.map(d => [d.id, d.name, d.level]));
+  if (now === shown) return;
+  shown = now;
+  $('devices').replaceChildren(...(list.length ? list.map(d => {
+    const row = el('div'), level = el('select'), remove = el('button', t('remove'));
+    row.className = 'row';
+    for (const [value, key] of [['play', 'level_play'], ['edit', 'level_edit']]) {
+      const o = el('option', t(key));
+      o.value = value;
+      level.append(o);
+    }
+    level.value = d.level;
+    level.onchange = () => send('device_level', d.id, level.value);
+    remove.onclick = () => send('device_remove', d.id);
+    row.append(el('span', d.name), level, remove);
+    return row;
+  }) : [el('p', t('no_devices'))]));
+}
+
+function draw(s, networks) {
+  const address = s.ip || '...';
+  $('joined').textContent = s.ip ? t('setup_joined', { name: s.ssid, address: s.ip })
+                                 : s.ssid ? t('joining', { name: s.ssid }) : '';
+  const p = s.pair;
+  $('code').textContent = p.left && p.code < 0 ? t('setup_code', { address, code: String(p.web).padStart(6, '0') }) + ' (' + p.left + ' s)' : '';
+  /* on the network, with a password set: the box is ready to be used from there */
+  $('use').hidden = !(hotspot && s.ip && secret);
+  $('switch').textContent = t('switch_back', { name: s.ssid });
+  $('hint').textContent = t('open_hint', { address });
+  if (s.ip) $('open').href = 'https://' + s.ip + '/';
+  if (!s.ssid && !looked) {
+    looked = true;
+    $('scan').onclick();
+  }
+  waiting = p.left ? p.code : -1;
+  $('ask').hidden = waiting < 0;
+  if (waiting >= 0) $('asking').textContent = t('wants_to_pair', { name: p.name }) + ' ' + String(waiting).padStart(6, '0');
+  devices(s.devices);
+  if (document.activeElement !== $('power')) $('power').value = s.power_after;
+  const u = s.update;
+  $('updating').hidden = !u.left;
+  if (u.left) $('updating').textContent = t('web_code') + ': ' + String(u.code).padStart(6, '0') + ' (' + u.left + ' s)';
+}
+
+/* the networks found, as buttons: a tap puts the name in its box */
+function found(networks, count) {
+  scans = count;
+  if (asked >= 0 && count === asked) return;      /* still looking */
+  const now = JSON.stringify([networks, asked >= 0]);
+  if (now === listed) return;
+  listed = now;
+  $('found').replaceChildren(...networks.map(n => {
+    const b = el('button', n);
+    b.type = 'button';
+    b.onclick = () => { $('ssid').value = n; $('password').focus(); };
+    return b;
+  }));
+  if (!networks.length && asked >= 0) $('found').append(el('p', t('no_networks')));
+  asked = -1;
+}
+
+function closed() {
+  over = true;
+  $('setup').hidden = $('more').hidden = true;      /* the button to the box stays */
+  $('over').hidden = false;
+}
+
+function poll() {
+  if (over) return Promise.resolve();
+  return fetch('/setup/state').then(r => {
+    if (!r.ok) return closed();
+    return r.json().then(d => { draw(d.status, d.networks); found(d.networks, d.scans); });
+  }).catch(() => {});       /* the hotspot changes channel while the box joins: the next one gets through */
+}
+
+$('scan').onclick = () => {
+  asked = scans;
+  listed = '';
+  $('found').replaceChildren(el('p', t('searching')));
+  send('scan');
+};
+$('join').onsubmit = e => { e.preventDefault(); send('join', $('ssid').value, $('password').value); };
+function passwordSet(set) {
+  secret = set;
+  $('joinit').disabled = !set;                   /* nobody joins a network with a box that has no password */
+  $('save').textContent = t(set ? 'password_change' : 'password_save');
+}
+$('secret').onsubmit = e => {
+  e.preventDefault();
+  fetch('/setup/do', { method: 'POST', body: JSON.stringify({ name: 'password', args: [$('boxpassword').value] }) })
+    .then(r => {
+      if (!r.ok) return;
+      $('boxpassword').value = '';
+      $('saved').textContent = t('password_saved');
+      passwordSet(true);
+      poll();
+    }).catch(() => {});
+};
+$('pair').onclick = () => send('pair_open');
+$('allow').onclick = () => send('pair_answer', 1, waiting);
+$('refuse').onclick = () => send('pair_answer', 0, waiting);
+$('reset').onclick = () => confirm(t('reset_ask')) && send('reset');
+$('update').onclick = () => send('update_open');
+$('power').onchange = () => send('power_after', Number($('power').value));
+$('done').onclick = () => send('done').then(closed);
+
+fetch('/strings').then(r => r.json()).then(texts => {
+  T = texts;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  $('ssid').placeholder = t('setup_network');
+  $('password').placeholder = t('setup_password');
+  $('boxpassword').placeholder = t('box_password');
+  $('back').hidden = hotspot;
+  if (T.build) $('version').textContent = t('version_line').replace('{version}', T.build);
+  $('done').hidden = !hotspot;                   /* it closes the hotspot */
+  passwordSet(false);
+  fetch('/login').then(r => r.json()).then(l => passwordSet(l.password)).catch(() => {});
+  /* the next one only when this one is done: each is a new secure connection, which takes the box a while */
+  const again = () => poll().finally(() => setTimeout(again, 2500));
+  again();
+});
+</script>
+</body>
+</html>

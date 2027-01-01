@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   // A MIDI file on its way into a place: what the pedal will play (the converted score), what the file gave and
   // what it lost, the name on the pedal, the kick and snare kit, loop or once. Nothing is written until "Gravar".
   import Icon from './Icon.svelte';
@@ -43,37 +44,37 @@
     </ul>
   {/if}
 
-  <div class="preview" class:busy={d.busy}>
+  <div class={['preview', { busy: d.busy }]}>
     <DrumRoll roll={p} bar={p.bar} />
   </div>
 
   <div class="form">
     <label class="name">
       <span>{t('drums.name_short')}</span>
-      <input value={d.name} maxlength="16" spellcheck="false" use:focusName
+      <input value={d.name} maxlength="16" spellcheck="false" {@attach fromAction(focusName)}
              oninput={(e) => { d.name = pedalName(e.currentTarget.value); e.currentTarget.value = d.name; }}
              onkeydown={(e) => e.key === 'Enter' && !d.busy && drums.commit()} />
     </label>
     <div class="field">
       <span>{t('drums.kit')}</span>
       <div class="seg" role="radiogroup" aria-label={t('drums.kit')}>
-        <button role="radio" aria-checked={p.kit === 'acustico'} class:on={p.kit === 'acustico'} onclick={() => setKit('acustico')}>{t('drums.kit_acoustic')}</button>
-        <button role="radio" aria-checked={p.kit === 'eletronico'} class:on={p.kit === 'eletronico'} onclick={() => setKit('eletronico')}>{t('drums.kit_electronic')}</button>
+        <button role="radio" aria-checked={p.kit === 'acustico'} class={{ on: p.kit === 'acustico' }} onclick={() => setKit('acustico')}>{t('drums.kit_acoustic')}</button>
+        <button role="radio" aria-checked={p.kit === 'eletronico'} class={{ on: p.kit === 'eletronico' }} onclick={() => setKit('eletronico')}>{t('drums.kit_electronic')}</button>
       </div>
     </div>
     <div class="field">
       <span>{t('drums.at_end')}</span>
       <div class="seg" role="radiogroup" aria-label={t('drums.at_end')}>
-        <button role="radio" aria-checked={!p.once} class:on={!p.once} onclick={() => setOnce(false)}>
+        <button role="radio" aria-checked={!p.once} class={{ on: !p.once }} onclick={() => setOnce(false)}>
           <Icon name="loop" size={14} stroke={2} /> {t('drums.at_end_loop')}</button>
-        <button role="radio" aria-checked={p.once} class:on={p.once} onclick={() => setOnce(true)}>
+        <button role="radio" aria-checked={p.once} class={{ on: p.once }} onclick={() => setOnce(true)}>
           <Icon name="once" size={14} stroke={2} /> {t('drums.at_end_once')}</button>
       </div>
     </div>
   </div>
 
   <footer>
-    <p class:lost={!!replaced}>
+    <p class={{ lost: !!replaced }}>
       {replaced ? t('drums.replaces', { name: replaced.name, n: d.place + 1 }) : t('drums.place_empty', { n: d.place + 1 })}
     </p>
     <button onclick={() => (drums.draft = null)} disabled={d.busy}>{t('common.cancel')}</button>

@@ -6,6 +6,7 @@
   gives back (Saída do preset: short-term LUFS and peak, waveod_studio/level.py).
 -->
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import { reamp, RATE } from '../lib/reamp.svelte';
   import { t } from '../lib/i18n.svelte';
@@ -88,10 +89,10 @@
   function take(node: HTMLElement) { node.focus(); }
 </script>
 
-<div class="panel" class:over role="dialog" aria-labelledby="reamp-title" tabindex="-1" onkeydown={key} use:take
+<div class={['panel', { over }]} role="dialog" aria-labelledby="reamp-title" tabindex="-1" onkeydown={key} {@attach fromAction(take)}
          ondragover={(e) => { e.preventDefault(); over = true; }} ondragleave={() => (over = false)} ondrop={drop}>
   <header>
-    <h3 id="reamp-title"><span class="kicker">{t('reamp.kicker')}</span><span class="name" class:none={!info?.name} title={info?.name}>{info?.name || t('reamp.none')}</span></h3>
+    <h3 id="reamp-title"><span class="kicker">{t('reamp.kicker')}</span><span class={['name', { none: !info?.name }]} title={info?.name}>{info?.name || t('reamp.none')}</span></h3>
     <button class="ghost" onclick={() => input?.click()} disabled={reamp.loading !== null}>
       <Icon name="file" size={15} stroke={2} /> {t('reamp.open')}
     </button>
@@ -122,7 +123,7 @@
           <rect x="0" y="-1" width={fx(sel[0])} height="2" class="shade" />
           <rect x={fx(sel[1])} y="-1" width={Math.max(0, W - fx(sel[1]))} height="2" class="shade" />
         {/if}
-        <line x1={fx(st?.pos ?? 0)} x2={fx(st?.pos ?? 0)} y1="-1" y2="1" class="head" class:on={st?.playing} />
+        <line x1={fx(st?.pos ?? 0)} x2={fx(st?.pos ?? 0)} y1="-1" y2="1" class={['head', { on: st?.playing }]} />
       </svg>
     {/if}
   </div>
@@ -135,7 +136,7 @@
   {/if}
 
   <div class="controls">
-    <button class="play" class:on={st?.playing} disabled={!frames || reamp.loading !== null || !st?.available}
+    <button class={['play', { on: st?.playing }]} disabled={!frames || reamp.loading !== null || !st?.available}
             onclick={() => void reamp.play()}>
       <Icon name={st?.playing ? 'stop' : 'play'} size={16} stroke={2.2} /> {st?.playing ? t('reamp.stop') : t('reamp.play')}
     </button>
@@ -149,8 +150,8 @@
     </label>
     <div class="meter" title={t('reamp.meter_title')}>
       <span class="n">{t('reamp.into_chain')}</span>
-      <b class:clip={meter.clip}>{st?.playing && meter.db > -99 ? `${meter.db.toFixed(1)} dBFS` : '—'}</b>
-      <div class="bar"><i style:transform="scaleX({meter.w})" class:clip={meter.clip}></i></div>
+      <b class={{ clip: meter.clip }}>{st?.playing && meter.db > -99 ? `${meter.db.toFixed(1)} dBFS` : '—'}</b>
+      <div class="bar"><i style:transform="scaleX({meter.w})" class={{ clip: meter.clip }}></i></div>
     </div>
   </div>
   {#if st?.playing && out}

@@ -38,6 +38,7 @@ set(WAVEOD_APP_SOURCES
     editor/wv_settings_msgs.c
     editor/wv_bench_msgs.c
     editor/wv_fav_msgs.c
+    editor/wv_theme_msgs.c
     editor/wv_fw_msgs.c
     editor/wv_levels_msgs.c
     editor/wv_status_msgs.c
@@ -85,8 +86,10 @@ set(WAVEOD_APP_SOURCES
     fw/record_store.c
     fw/record_store_write.c
     fw/settings_record.c
+    fw/sample_store.c
     fw/wv_preset.c
     fw/wv_favorite.c
+    fw/wv_theme.c
     fw/wv_store.c
     fw/wv_library.c
     fw/fw_update.c
@@ -248,13 +251,13 @@ set(WAVEOD_TESTED_SOURCES
     fw/library.c fw/record_store.c fw/record_store_write.c fw/settings_record.c dsp/pitch.c dsp/polytune.c fw/preset_format.c
     fw/presets.c fw/wv_preset.c fw/wv_store.c fw/wv_library.c fw/fw_update.c fw/crc32.c fw/ir_store.c fw/catalog.c
     fw/globals_default.c fw/globals_format.c fw/preset_default.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
-    engine/looper.c engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c nam/a2.c
+    engine/looper.c fw/sample_store.c engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c nam/a2.c
     nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/auto_swell.c blocks/fx_loop.c blocks/clone/clone.c blocks/clone/clone_fast_fw.c blocks/dark_muff.c
     blocks/dark_muff_lite.c blocks/green_drive.c blocks/rodent_dist.c blocks/round_fuzz.c blocks/treble_boost.c
     blocks/amps/supero_od.c blocks/amps/supero_cl.c blocks/amps/calif_bass.c
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
     blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c blocks/pro_eq.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
-    engine/scope.c engine/level_taps.c model/levels.c model/levels_live.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
+    engine/scope.c engine/level_taps.c model/levels.c model/levels_live.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c fw/wv_theme.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
     editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
@@ -279,7 +282,7 @@ set(WAVEOD_TEST_SOURCES
     test_delay.c test_reverb.c test_plate.c test_nam.c test_clone.c test_spectrum.c test_synth.c test_favorites.c test_params32.c test_lanes.c
     test_levels.c test_safety.c test_autocab.c test_io_volume.c test_eq_profile.c test_fw_update.c test_capture.c test_tone_stack.c test_poly_read.c test_status.c test_studio_comp.c test_gate_sc.c test_wvui.c test_editor_image.c test_spatial_reverb.c test_graphic_eq.c test_pattern_tremolo.c
     test_delay_echoes.c
-    test_setting_restore.c
+    test_setting_restore.c test_theme.c test_samples.c
 )
 
 # the files that show the version (cmake/version.cmake)

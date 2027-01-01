@@ -8,16 +8,18 @@ import { stepped, valueText } from './format';
 import { MENUS, menuInfo } from './menus';
 import { t, type MsgKey } from './i18n.svelte';
 import { EDIT } from './types';
+import type { RemoteChanges, RemoteLevel, RemotePairing, RemoteStatus } from './types';
 import { MOD1, PARAM as CA_PARAM, isMod } from './controls';
 import { routeInsert } from './route';
 import { knobOnly, profileName } from './globalset';
 import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, EqProfiles, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
-  BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
+  BackupInfo, Block, CatalogItem, MemoryInfo, MemoryUsage, VaultItem, AiMode, AiOption, AiProvider, AiSounds, AiStatus, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
-  Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow, Levels, LevelsCol, BlockStatus,
+  Favorite, Release, AiAppId, AiJob, AiLocal, AiLocalJob, AiService, AiLooks, PedalTheme, PedalThemes, ThemePalettes, ThemePicture, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow, Levels, LevelsCol, BlockStatus,
 } from './types';
 import data from './demo.json';
+import palettes from '../../../waveod_studio/themes_builtin.json';
 
 /** the pedal's waveod: ?pedal=v0.4.0 poses as a released one (the update check), else the captured build */
 const demoVersion = () => new URLSearchParams(location.search).get('pedal') ?? FIX.info.version;
@@ -144,6 +146,45 @@ const WV_ITEMS: WvlibItem[] = [
 
 export class DemoBackend implements Backend {
   private index = 0;
+  // remote control: a phone asks to pair a moment after "Pair a mobile device"
+  private remote: RemoteStatus = {
+    enabled: false, running: false, port: 47815, secure: true, login: false, error: '', name: 'studio-mac', addresses: [], devices: [],
+  };
+  private pairing = 0;
+  async remoteStatus() { return clone(this.remote); }
+  async remoteSet(changes: RemoteChanges) {
+    Object.assign(this.remote, changes);
+    this.remote.running = this.remote.enabled;
+    this.remote.addresses = this.remote.running ? ['192.168.1.20'] : [];
+    return this.remoteStatus();
+  }
+  async remotePairStart() { this.pairing = Date.now(); }
+  async remotePairState(): Promise<RemotePairing> {
+    const s = this.pairing ? (Date.now() - this.pairing) / 1000 : 999;
+    const asking = s > 3 && s < 120;
+    return { open: s < 120, seconds: Math.max(0, Math.round(120 - s)), code: asking ? '652415' : null,
+             device: asking ? { name: 'Demo phone', platform: 'ios' } : null };
+  }
+  async remotePairAnswer(allow: boolean) {
+    this.pairing = 0;
+    const now = Math.round(Date.now() / 1000);
+    if (allow) this.remote.devices.push({ id: `d${now}`, name: 'Demo phone', platform: 'ios', level: 'play',
+                                          paired: now, seen: now, secure: this.remote.secure,
+                                          connected: true });
+    return true;
+  }
+  async remotePairCancel() { this.pairing = 0; }
+  async remoteDeviceSet(id: string, level: RemoteLevel) {
+    const d = this.remote.devices.find((x) => x.id === id);
+    if (d) d.level = level;
+    return this.remoteStatus();
+  }
+  async remoteConfirmState() { return null; }        // the demonstration's phone asks for no firmware
+  async remoteConfirmAnswer() { return false; }
+  async remoteDeviceRemove(id: string) {
+    this.remote.devices = this.remote.devices.filter((x) => x.id !== id);
+    return this.remoteStatus();
+  }
   private rigs = new Map<number, DemoRig>();
   private gen = 1;
   private places: Place[] = FIX.presets.map((p) => ({
@@ -188,6 +229,203 @@ export class DemoBackend implements Backend {
   async setPrefs(changes: Record<string, unknown>) {
     const p = { ...(await this.prefs()), ...changes };
     localStorage.setItem('waveod.prefs', JSON.stringify(p));
+  }
+  // the memory screen: the demonstration's own content; what is deleted here can be put back
+  private vault: (VaultItem & { back: () => void })[] = [];
+  private keep(kind: VaultItem['kind'], place: number, name: string, back: () => void) {
+    this.vault.unshift({ id: `${kind}-${place}-${this.vault.length}`, kind, place, name, size: 0,
+                         created: Date.now() / 1000, back });
+  }
+  // the assistant: canned sounds, no network; a "key" is only remembered as connected
+  private aiOn = new Set<AiProvider>();
+  private aiConsent = false;
+  private aiDoor = false;
+  async aiStatus(): Promise<AiStatus> {
+    const ids: AiProvider[] = ['claude', 'openai', 'chatgpt', 'openrouter', 'gemini', 'local'];
+    return {
+      providers: ids.map((id) => ({ id, key: id !== 'chatgpt' && this.aiOn.has(id) ? '...demo' : '',
+                                    sign_in: id === 'chatgpt' || id === 'openrouter', signed_in: this.aiOn.has(id) })),
+      app: this.aiDoor, command: '"python3" -m waveod_studio mcp', consent: this.aiConsent,
+    };
+  }
+  private aiLocalJob: AiLocalJob | null = null;
+  async aiLocal(): Promise<AiLocal> {
+    const have = this.aiOn.has('local');
+    const model = (id: string, name: string, size: number, memory: number, recommended = false) => ({
+      id, name, size, memory, recommended, repo: `demo/${id}`, licence: 'apache-2.0', fits: memory <= 24,
+      downloaded: have && recommended });
+    return { kind: 'mlx', chip: 'Demo chip', memory: 24, disk: 60, runtime_size: have ? 0 : 2.5e8, server: this.aiServer, servers: ['ollama', 'lmstudio', 'omlx'].map((id, i) => ({
+               id, name: ['Ollama', 'LM Studio', 'oMLX'][i], port: [11434, 1234, 8000][i], url: 'demo', running: i === 0,
+               locked: false, has_key: false, models: i === 0 ? ['demo-model:8b'] : [] })),
+             models: [model('small', 'Small model', 3.1e9, 8), model('middle', 'Middle model', 6e9, 16, true),
+                      model('large', 'Large model', 1.6e10, 32)], setup: this.aiLocalJob };
+  }
+  private aiServer = 'studio';
+  async aiLocalServer(server: string, _port: number, _key: string | null) {
+    this.aiServer = server;
+    if (server === 'ollama') this.aiOn.add('local');
+    return this.aiLocal();
+  }
+  async aiLocalSetup(model: string): Promise<AiLocalJob> {
+    this.aiLocalJob = { model, step: 'download', done: 0, total: 6e9, state: 'running', error: '', seconds: 0 };
+    return { ...this.aiLocalJob };
+  }
+  async aiLocalProgress() {
+    const job = this.aiLocalJob;
+    if (job?.state === 'running') {
+      job.done = Math.min(job.total, job.done + 1.5e9);
+      if (job.done === job.total) {
+        Object.assign(job, { step: 'test', state: 'done', seconds: 2.4 });
+        this.aiOn.add('local');
+      }
+    }
+    return job ? { ...job } : null;
+  }
+  async aiLocalCancel() { if (this.aiLocalJob) this.aiLocalJob.state = 'cancelled'; }
+  async aiLocalRemove() { this.aiOn.delete('local'); this.aiLocalJob = null; return this.aiLocal(); }
+  async aiSetKey(provider: AiProvider, _key: string) { this.aiOn.add(provider); return this.aiStatus(); }
+  async aiSignIn(provider: AiProvider) { await delay(300); this.aiOn.add(provider); return this.aiStatus(); }
+  async aiCancelSignIn() { /* nothing waits */ }
+  async aiDisconnect(provider: AiProvider) { this.aiOn.delete(provider); return this.aiStatus(); }
+  async aiModels(_provider: AiProvider) { return { models: [{ id: 'demo', name: 'Demo model' }], default: 'demo' }; }
+  private aiJob: AiJob | null = null;
+  private aiTicks = 0;
+  async aiStart(kind: 'patches' | 'themes', provider: AiProvider, model: string, request: string): Promise<AiJob> {
+    this.aiConsent = true;
+    this.aiTicks = 0;
+    this.aiJob = { id: (this.aiJob?.id ?? 0) + 1, kind, state: 'running', stage: 'connecting', attempt: 1, chars: 0,
+                   seconds: 0, error: '', result: null, where: provider === 'local' ? 'local' : 'online', provider, model };
+    if (request === 'fail') Object.assign(this.aiJob, { state: 'failed', stage: 'writing', error: 'Demonstration: this is where an error stays.' });
+    return { ...this.aiJob };
+  }
+  async aiProgress(): Promise<AiJob | null> {
+    const job = this.aiJob;
+    if (job?.state === 'running') {
+      const n = ++this.aiTicks;
+      job.stage = n < 3 ? 'reading' : n < 9 ? 'writing' : 'checking';
+      job.seconds = Math.floor(n / 2);
+      job.chars = Math.max(0, n - 2) * 320;
+      if (n >= 10) {
+        job.state = 'done';
+        job.result = job.kind === 'themes' ? await this.demoThemes() : this.demoPatches();
+      }
+    }
+    return job ? { ...job } : null;
+  }
+  async aiCancel() {
+    if (this.aiJob?.state === 'running') this.aiJob.state = 'cancelled';
+    return this.aiJob ? { ...this.aiJob } : null;
+  }
+  private demoPatches(): AiSounds {
+    const block = (tag: string, model: string, params: [string, number][]) => ({
+      menu: 0, tag, id: 0, model, on: true, params: params.map(([name, value]) => ({ name, value, text: `${value}` })) });
+    const gate = block('DYN', 'Gate 1', [['Threshold', 30]]);
+    const amp = block('AMP', 'Dark Deluxe', [['Gain', 25], ['Volume', 55]]);
+    const cab = block('CAB', 'TWD LUX 1x12', [['Volume', 50]]);
+    return { note: 'Demonstration: four fixed patches.', options: [
+      { name: 'WARM ROOM', why: 'Clean amp with a soft spring around it.', tempo: null,
+        blocks: [gate, amp, cab, block('RVB', 'Spring', [['Mix', 30]])] },
+      { name: 'SLOW ECHO', why: 'Long, dark repeats leave space between notes.', tempo: 72,
+        blocks: [amp, cab, block('DLY', 'Warm Delay', [['Mix', 35], ['Time', 620]]), block('RVB', 'Hall', [['Mix', 20]])] },
+      { name: 'EDGE OF NIGHT', why: 'A little break-up when you dig in.', tempo: null,
+        blocks: [block('DRV', 'Skreamer OD', [['Gain', 30], ['Tone', 40]]), amp, cab, block('RVB', 'Room', [['Mix', 18]])] },
+      { name: 'BARE BONES', why: 'Amp and cabinet, nothing in the way.', tempo: null, blocks: [amp, cab] },
+    ] };
+  }
+  async aiApply(_option: AiOption, index: number, _mode: AiMode, _discard: boolean) {
+    await delay(200);
+    await this.load(index);
+    return { index, skipped: [] };
+  }
+  async aiSave(index: number) { await delay(100); this.places[index] = { ...this.places[index], origin: 0, place: 0 }; }
+  async aiApp(on: boolean) { this.aiDoor = on; return this.aiStatus(); }
+  private aiAdded = new Set<AiAppId>();
+  async aiService(): Promise<AiService> {
+    const apps: AiAppId[] = ['code', 'desktop'];
+    return { on: this.aiDoor, clients: this.aiDoor && this.aiAdded.has('code') ? ['claude-code'] : [], last: null,
+             apps: apps.map((id) => ({ id, found: true, added: this.aiAdded.has(id), current: this.aiAdded.has(id) })),
+             command: '"python3" -m waveod_studio mcp' };
+  }
+  async aiConnect(app: AiAppId, on: boolean) {
+    if (on) this.aiAdded.add(app); else this.aiAdded.delete(app);
+    return this.aiService();
+  }
+  async aiOffered(_since: number) { return null; }
+  async aiOpen(_page: 'keys' | 'usage', _provider: AiProvider) { /* no browser in the demonstration */ }
+  async memory(): Promise<MemoryInfo> {
+    await delay(60);
+    return {
+      presets: { used: this.places.filter((p) => p.origin !== 2).length, total: this.places.length },
+      modules: { used: this.lib.used, capacity: this.lib.capacity,
+                 items: this.lib.modules.map((m) => ({ id: m.id, name: m.name, menu: m.menu, size: m.size })) },
+      irs: { total: 20, items: this.irSlots.filter((s) => s.used).map((s) => ({ slot: s.slot, name: s.name, size: 4096 })) },
+      captures: { total: this.slots.length,
+                  items: this.slots.filter((s) => s.named).map((s) => ({ slot: s.slot, name: s.name, kind: s.kind })) },
+      drums: { total: 20, items: this.drumState.slots.flatMap((s) => (s ? [{ place: s.place, name: s.name, bpm: s.bpm }] : [])) },
+      favorites: { total: 128, items: this.favList().map((f) => ({ key: f.key, name: f.name, menu: f.menu })) },
+      themes: { total: 8, items: this.themePlaces.flatMap((th, place) => (th ? [{ place, name: th.name }] : [])) },
+      can_free: true,
+    };
+  }
+  async memoryUsage(): Promise<MemoryUsage> {
+    await delay(200);
+    return { modules: {}, irs: {}, captures: {} };
+  }
+  async vaultList(): Promise<VaultItem[]> { return this.vault.map(({ back: _b, ...v }) => ({ ...v })); }
+  async vaultRestore(id: string) {
+    await delay(100);
+    const v = this.vault.find((x) => x.id === id);
+    if (!v) throw new Error(t('py.vault_gone'));
+    v.back();
+    return { kind: v.kind, place: v.place };
+  }
+  // custom themes: eight places kept in the page
+  private themePlaces: (PedalTheme | null)[] = Array(8).fill(null);
+  private themeChosen = 0;
+  async themePalettes(): Promise<ThemePalettes> { return structuredClone(palettes) as ThemePalettes; }
+  async themeProblems(_theme: PedalTheme) { return []; }
+  async themeDerive(theme: PedalTheme) { return theme; }
+  async themeOpen() { return null; }
+  async themeSave(_theme: PedalTheme) { return null; }
+  async themePedal(): Promise<PedalThemes> {
+    return { supported: true, places: 8, chosen: this.themeChosen,
+             themes: this.themePlaces.flatMap((th, place) => (th ? [{ place, base: th.base, name: th.name }] : [])) };
+  }
+  async themeRead(place: number) { return structuredClone(this.themePlaces[place]!); }
+  async themeInstall(theme: PedalTheme, place: number) { this.themePlaces[place] = structuredClone(theme); return this.themePedal(); }
+  async themeRemove(place: number) {
+    const old = this.themePlaces[place];
+    if (old) this.keep('theme', place, old.name, () => { this.themePlaces[place] = old; });
+    this.themePlaces[place] = null;
+    if (this.themeChosen === 128 + place) this.themeChosen = 0;
+    return this.themePedal();
+  }
+  async themeUse(value: number) { this.themeChosen = value; return this.themePedal(); }
+  async themePreview(_theme: PedalTheme) { /* no screen in the demonstration */ }
+  async themePreviewEnd() { /* nothing to end */ }
+  async themePicture(): Promise<ThemePicture> { throw new Error(t('store.not_connected')); }
+  private async demoThemes(): Promise<AiLooks> {
+    await delay(300);
+    const make = (name: string, base: number, why: string) => {
+      const b = palettes.themes[base];
+      return { why, theme: { name, author: '', base, roles: [...b.roles], bright: [...b.bright], dim: [...b.dim],
+                             ink: [...b.ink], edge: [...b.edge] } };
+    };
+    return { note: 'Demonstration: three built-in palettes.',
+             options: [make('MIDNIGHT DRIVE', 1, 'Blue on black.'), make('PAPER', 3, 'Light and plain.'),
+                       make('NEON', 5, 'A colour per footswitch.')] };
+  }
+  async irDelete(slot: number) {
+    const i = this.irSlots.findIndex((s) => s.slot === slot);
+    const old = { ...this.irSlots[i] };
+    this.keep('ir', slot, old.name, () => { this.irSlots[i] = old; });
+    this.irSlots[i] = { ...old, used: false };
+  }
+  async captureDelete(slot: number) {
+    const i = this.slots.findIndex((s) => s.slot === slot);
+    const old = { ...this.slots[i] };
+    this.keep('capture', slot, old.name, () => { this.slots[i] = old; });
+    this.slots[i] = { ...old, named: false, name: '' };
   }
   async setLanguage(_code: string) { /* the demonstration's messages stay as they are */ }
 
@@ -600,6 +838,8 @@ export class DemoBackend implements Backend {
   }
 
   async drumEmpty(place: number) {
+    const was = this.drumState.slots[place];
+    if (was) this.keep('drum', place, was.name, () => { this.drumState.slots[place] = was; });
     this.drumState.slots[place] = null;
     this.patterns.delete(place);
     if (this.drumState.playing_place === place) Object.assign(this.drumState, { playing_place: null, playing: false });
@@ -654,6 +894,8 @@ export class DemoBackend implements Backend {
   }
 
   async favoriteDelete(key: number) {
+    const was = this.favs.find((x) => x.key === key);
+    if (was) this.keep('favorite', key, was.name, () => { this.favs.push(was); });
     this.favs = this.favs.filter((x) => x.key !== key);
     return this.favList();
   }
@@ -755,6 +997,8 @@ export class DemoBackend implements Backend {
   }
 
   async removeModules(ids: number[]) {
+    for (const m of this.lib.modules.filter((x) => ids.includes(x.id)))
+      this.keep('module', m.id, m.name, () => { this.lib.modules.push(m); this.lib.used += m.size + 256; });
     this.lib.modules = this.lib.modules.filter((m) => !ids.includes(m.id));
     this.lib.used = this.lib.modules.length ? this.lib.modules.reduce((n, m) => n + m.size + 256, 0) : 0;
     await this.slowly('Gravando os efeitos', Math.ceil(this.lib.used / 1024));

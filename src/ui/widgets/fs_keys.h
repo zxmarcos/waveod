@@ -53,6 +53,7 @@ struct fs_card {
     uint8_t form;
     uint8_t big_fits;               /* the name set last fits in the form's own font (fs_card_fits) */
     uint8_t warn;                   /* the caller's sign sits where the dot is: the dot stays hidden */
+    int8_t pos;                     /* A-D: 0..3 (the theme's hue for it), else -1 */
     const char *broken;             /* fs_card_fill on the map: the name (grey) when no press link acts for a
                                        problem (else "Nothing" would read as chosen silence); 0 = none */
 };

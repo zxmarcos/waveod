@@ -1,0 +1,344 @@
+<!doctype html>
+<!-- The box's page (specs/011-esp32-bridge/contracts/web-transport.md): one file, nothing from the internet. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>waveod box</title>
+<style>
+:root { --back:#120c0a; --panel:#3f2e25; --off:#231915; --text:#fff5ea; --dim:#b5a597; --on:#ff9f5c; --ink:#1f0e03; --warn:#ff4a5c }
+[data-theme=amber] { --back:#0a0a09; --panel:#2c2c2e; --off:#1c1c1e; --text:#f5f5f7; --dim:#aeaeb4; --on:#f2af48; --ink:#1a1204; --warn:#fb5855 }
+[data-theme=carbon] { --back:#040404; --panel:#2b2b2b; --off:#171717; --text:#f6f6f6; --dim:#adadad; --on:#fff; --ink:#101010; --warn:#d92d3a }
+[data-theme=midnight] { --back:#070a11; --panel:#232c3e; --off:#151b28; --text:#f1f5fb; --dim:#a9b3c8; --on:#6fb8ff; --ink:#06121f; --warn:#ff5c68 }
+[data-theme=light] { --back:#e8e6e1; --panel:#fff; --off:#d3d1cb; --text:#151517; --dim:#5e5e64; --on:#9c4e00; --ink:#fefefe; --warn:#d3302d }
+* { box-sizing:border-box }
+/* one colour a category, the same as on the box's screen (ui/ui_look.c) */
+[data-cat="0"] { --c:#17D0D8; --d:#003C41 }
+[data-cat="1"] { --c:#E698DF; --d:#471E44 }
+[data-cat="2"] { --c:#FF8CC6; --d:#521A26 }
+[data-cat="3"] { --c:#FF958D; --d:#531B19 }
+[data-cat="4"] { --c:#F08A32; --d:#4E2300 }
+[data-cat="5"] { --c:#E6D75A; --d:#3E2F00 }
+[data-cat="6"] { --c:#E6D75A; --d:#3E2F00 }
+[data-cat="7"] { --c:#80CD82; --d:#0C3B11 }
+[data-cat="8"] { --c:#C4A4FE; --d:#372454 }
+[data-cat="9"] { --c:#73BDFF; --d:#003258 }
+[data-cat="10"] { --c:#36D2BA; --d:#003D32 }
+[data-cat="11"] { --c:#D8C8B8; --d:#521D09 }
+[data-cat="12"] { --c:#9FB0FF; --d:#242B5B }
+[data-cat="13"] { --c:#9FB0FF; --d:#242B5B }
+[data-cat="14"] { --c:#9FB0FF; --d:#242B5B }
+[data-cat="15"] { --c:#B5C159; --d:#303400 }
+[data-theme=light] [data-cat="0"] { --c:#057176; --d:#C4F0F2 }
+[data-theme=light] [data-cat="1"] { --c:#8E4089; --d:#F8DCF5 }
+[data-theme=light] [data-cat="2"] { --c:#A23950; --d:#FEDDE0 }
+[data-theme=light] [data-cat="3"] { --c:#A43B38; --d:#FEDDDA }
+[data-theme=light] [data-cat="4"] { --c:#925004; --d:#FEE0C9 }
+[data-theme=light] [data-cat="5"] { --c:#756208; --d:#EFE7C5 }
+[data-theme=light] [data-cat="6"] { --c:#756208; --d:#EFE7C5 }
+[data-theme=light] [data-cat="7"] { --c:#1F7729; --d:#D5EFD4 }
+[data-theme=light] [data-cat="8"] { --c:#704CA6; --d:#EAE1FE }
+[data-theme=light] [data-cat="9"] { --c:#0967A7; --d:#D3E9FE }
+[data-theme=light] [data-cat="10"] { --c:#0C7365; --d:#C7F1E7 }
+[data-theme=light] [data-cat="11"] { --c:#A24019; --d:#FDDFD4 }
+[data-theme=light] [data-cat="12"] { --c:#4C59B2; --d:#DFE5FD }
+[data-theme=light] [data-cat="13"] { --c:#4C59B2; --d:#DFE5FD }
+[data-theme=light] [data-cat="14"] { --c:#4C59B2; --d:#DFE5FD }
+[data-theme=light] [data-cat="15"] { --c:#626A03; --d:#E5EAC9 }
+body { margin:0; background:var(--back); color:var(--text); font:16px system-ui, sans-serif }
+main { max-width:760px; margin:0 auto; padding:10px }
+button, input, select { font:inherit; color:var(--text); background:var(--panel); border:0; border-radius:8px; padding:12px; min-height:46px }
+button { cursor:pointer }
+button.on { background:var(--on); color:var(--ink) }
+button.off { background:var(--off); color:var(--dim) }
+button.warn { background:var(--warn); color:var(--ink) }
+header, .row { display:flex; gap:8px; align-items:center; margin-bottom:10px }
+header h1 { flex:1; margin:0; font-size:22px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.row > .grow { flex:1; min-width:0 }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px }
+.grid button { min-height:72px; overflow:hidden }
+.grid small { display:block }
+.grid button[data-cat].on { background:var(--c, var(--on)) }
+.grid button[data-cat].off { background:var(--d, var(--off)) }
+.grid button[data-cat].off small { color:var(--c, var(--dim)) }
+[data-theme=light] .grid button[data-cat].off { border:2px solid var(--c, transparent) }
+#tag { height:6px; border-radius:3px; background:var(--c, var(--panel)); margin-bottom:12px }
+nav { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:10px }
+input[type=range] { width:100%; accent-color:var(--on); padding:0; background:transparent }
+input, select { width:100% }
+.note { color:var(--dim) }
+[hidden] { display:none !important }
+#toast { position:fixed; left:10px; right:10px; bottom:10px; background:var(--warn); color:var(--ink); border-radius:8px; padding:12px; text-align:center }
+.param { margin-bottom:12px }
+.param label { display:flex; justify-content:space-between }
+</style>
+</head>
+<body>
+<main>
+  <section id="pair" hidden>
+    <h2 id="heading"></h2>
+    <p id="intro" class="note"></p>
+    <form id="login" hidden>
+      <p><input id="password" type="password" maxlength="64" autocomplete="current-password" required></p>
+      <p><button class="on" data-t="sign_in"></button></p>
+    </form>
+    <form id="pairing">
+      <p><input id="code" inputmode="numeric" autocomplete="off" maxlength="6" required></p>
+      <p><input id="name" maxlength="40"></p>
+      <p><button class="on" data-t="web_pair"></button></p>
+    </form>
+    <p id="pairnote" class="note"></p>
+  </section>
+
+  <p id="status" class="note"></p>
+
+  <section id="app" hidden>
+    <header>
+      <h1 id="title"></h1>
+      <select id="theme" style="width:auto">
+        <option value="warm">Warm</option><option value="amber">Amber</option><option value="carbon">Carbon</option>
+        <option value="midnight">Midnight</option><option value="light">Light</option>
+      </select>
+      <button id="save" class="warn" data-t="save" hidden></button>
+    </header>
+    <div class="row">
+      <button id="prev">&lt;</button>
+      <div class="grow"><span data-t="volume"></span> <b id="volnum"></b><input id="volume" type="range" min="0" max="100"></div>
+      <button id="slower">-</button><b id="bpm"></b><button id="faster">+</button>
+      <button id="next">&gt;</button>
+    </div>
+    <nav>
+      <button data-tab="stomp" data-t="web_stomp"></button>
+      <button data-tab="scenes" data-t="web_scenes"></button>
+      <button data-tab="presets" data-t="presets"></button>
+      <button data-tab="edit" data-t="web_edit"></button>
+    </nav>
+    <div id="stomp" class="grid"></div>
+    <div id="scenes" class="grid"></div>
+    <div id="presets" class="grid"></div>
+    <div id="edit"><p><select id="block"></select></p><div id="tag"></div><div id="params"></div></div>
+    <p><a id="settings" href="/setup" data-t="box_settings" style="color:var(--on)" hidden></a></p>
+    <p><button id="forget" data-t="web_forget"></button></p>
+  </section>
+  <p id="version" class="note"></p>
+  <div id="toast" hidden></div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let T = {}, ws = null, next = 1, state = null, tab = 'stomp', level = 'play', opened = false;
+const waiting = new Map();
+
+const t = key => T[key] || key;
+/* the pedal sends three of its groups as fixed Portuguese words, whatever the language; "/" means none */
+const GROUPS = { Gabinetes: 'type_cabs', Capturas: 'type_captures', 'Usuário': 'type_user', '/': '' };
+const typeName = type => type in GROUPS ? GROUPS[type] && t(GROUPS[type]) : type;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+}
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+/* one call, its answer's result; a failed call shows why. Nothing is ever sent twice. */
+function call(name, ...args) {
+  if (!ws || ws.readyState !== 1) return Promise.reject(new Error('offline'));
+  const id = next++;
+  ws.send(JSON.stringify({ id, name, args }));
+  return new Promise((resolve, reject) => waiting.set(id, { resolve, reject }));
+}
+const act = action => call('run_action', action).catch(e => toast(e.message));
+
+function connect() {
+  ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api');
+  let up = false;
+  ws.onopen = () => {
+    up = opened = true;
+    call('remote.hello', { contract: 1, app: 'web' }).then(welcome => {
+      level = welcome.level;
+      $('pair').hidden = true;
+      $('app').hidden = false;
+      who();
+      $('status').textContent = '';
+      draw(welcome.state);
+      return call('remote.subscribe', ['state']);
+    }).catch(e => toast(e.message));
+  };
+  ws.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (d.event === 'state') draw(d.data);
+    const w = waiting.get(d.id);
+    if (!w) return;
+    waiting.delete(d.id);
+    if (d.ok) w.resolve(d.result); else w.reject(new Error(d.message));
+  };
+  ws.onclose = () => {
+    for (const w of waiting.values()) w.reject(new Error(t('web_offline')));
+    waiting.clear();
+    /* refused before it opened while the box still answers: not paired */
+    fetch('/strings').then(() => {
+      if (up || opened) { $('status').textContent = t('web_offline'); setTimeout(connect, 2000); }
+      else { $('app').hidden = true; $('pair').hidden = false; who(); }
+    }).catch(() => { $('status').textContent = t('web_offline'); setTimeout(connect, 2000); });
+    opened = false;
+  };
+}
+setInterval(() => { if (ws && ws.readyState === 1) call('remote.ping').catch(() => {}); }, 10000);
+
+function show() {
+  for (const id of ['stomp', 'scenes', 'presets', 'edit']) $(id).hidden = id !== tab;
+  for (const b of document.querySelectorAll('nav button')) b.className = b.dataset.tab === tab ? 'on' : '';
+  if (tab === 'presets') presets();
+  if (tab === 'edit') blocks();
+}
+
+function draw(s) {
+  const old = state && state.preset ? state.preset.index : -1;
+  state = s;
+  const p = s.preset;
+  $('title').textContent = p ? p.label + '  ' + p.name : (s.pedal && s.pedal.message) || t('waiting');
+  $('save').hidden = !(p && p.modified && level === 'edit');
+  if (!p) return;
+  if (document.activeElement !== $('volume')) $('volume').value = s.volume;
+  $('volnum').textContent = s.volume;
+  $('bpm').textContent = s.bpm;
+  $('stomp').replaceChildren(...s.blocks.map(b => {
+    const e = el('button', b.name, b.on ? 'on' : 'off');
+    e.prepend(el('small', typeName(b.type)));
+    e.dataset.cat = b.menu;
+    e.onclick = () => act({ type: 'block', position: b.position });
+    return e;
+  }));
+  $('scenes').replaceChildren(...s.scene.names.map((name, i) => {
+    const e = el('button', name, i === s.scene.active ? 'on' : '');
+    e.onclick = () => act({ type: 'scene', n: i });
+    return e;
+  }));
+  if (old !== p.index) { if (tab === 'presets') presets(); if (tab === 'edit') blocks(); }
+}
+
+function presets() {
+  call('presets').then(list => {
+    $('presets').replaceChildren(...list.map(x => {
+      const label = String(Math.floor(x.index / 4) + 1).padStart(2, '0') + 'ABCD'[x.index % 4];
+      const e = el('button', label + ' ' + x.name, state.preset && x.index === state.preset.index ? 'on' : '');
+      e.onclick = () => call('load', x.index).catch(err => toast(err.message));
+      return e;
+    }));
+  }).catch(e => toast(e.message));
+}
+
+function blocks() {
+  if (!state || !state.blocks) return;
+  const chosen = $('block').value;
+  $('block').replaceChildren(...state.blocks.map(b => {
+    const o = el('option', b.position + '. ' + b.name);
+    o.value = b.slot;
+    return o;
+  }));
+  if (state.blocks.some(b => String(b.slot) === chosen)) $('block').value = chosen;
+  params();
+}
+
+function params() {
+  const slot = Number($('block').value);
+  const chosen = state.blocks.find(b => b.slot === slot);
+  $('tag').dataset.cat = chosen ? chosen.menu : '';
+  call('block', slot).then(list => {
+    $('params').replaceChildren(...list.map(p => {
+      const box = el('div', undefined, 'param'), head = el('label'), value = el('b', p.text);
+      head.append(el('span', p.name), value);
+      let input;
+      if (p.options.length) {
+        input = el('select');
+        p.options.forEach((name, i) => { const o = el('option', name); o.value = p.min + i; input.append(o); });
+      } else {
+        input = el('input');
+        input.type = 'range';
+        input.min = p.min;
+        input.max = p.max;
+        input.step = p.step || 'any';
+        input.oninput = () => { value.textContent = input.value; };
+      }
+      input.value = p.value;
+      /* sent when the finger lifts; the pedal's own text of the value is read back */
+      input.onchange = () => call('edit', 0, slot, p.k, 0, Number(input.value)).then(params).catch(e => toast(e.message));
+      box.append(head, input);
+      return box;
+    }));
+  }).catch(e => toast(e.message));
+}
+
+$('block').onchange = params;
+$('prev').onclick = () => act({ type: 'preset_step', by: -1 });
+$('next').onclick = () => act({ type: 'preset_step', by: 1 });
+$('slower').onclick = () => state && state.bpm > 40 && act({ type: 'bpm', value: --state.bpm });
+$('faster').onclick = () => state && state.bpm < 300 && act({ type: 'bpm', value: ++state.bpm });
+$('volume').oninput = () => { $('volnum').textContent = $('volume').value; };
+$('volume').onchange = () => { act({ type: 'volume', value: Number($('volume').value) }); $('volume').blur(); };
+$('save').onclick = () => {
+  const p = state.preset;
+  if (confirm(t('save_ask').replace('{place}', p.label + ' ' + p.name)))
+    call('edit', 11, p.index).catch(e => toast(e.message));
+};
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => { tab = b.dataset.tab; show(); };
+$('forget').onclick = () => fetch('/forget', { method: 'POST' }).then(() => location.reload());
+$('theme').onchange = () => {
+  document.documentElement.dataset.theme = $('theme').value;
+  localStorage.setItem('theme', $('theme').value);
+};
+const device = ['iPhone', 'iPad', 'Android', 'Mac', 'Windows'].find(n => navigator.userAgent.includes(n)) || 'Browser';
+const pair = (code, name) => fetch('/pair', { method: 'POST', body: JSON.stringify({ code, name }) })
+  .then(r => r.ok).catch(() => false);
+$('pairing').onsubmit = e => {
+  e.preventDefault();
+  $('pairnote').textContent = t('web_allow');
+  pair($('code').value, $('name').value || device).then(ok => {
+    $('pairnote').textContent = ok ? '' : t('web_refused');
+    if (ok) connect();
+  });
+};
+$('login').onsubmit = e => {
+  e.preventDefault();
+  $('pairnote').textContent = '';
+  fetch('/login', { method: 'POST', body: JSON.stringify({ password: $('password').value, name: device }) })
+    .then(r => {
+      if (!r.ok) { $('pairnote').textContent = t(r.status === 429 ? 'too_many' : 'wrong_password'); return; }
+      $('password').value = '';
+      connect();
+    })
+    .catch(() => { $('pairnote').textContent = t('web_offline'); });
+};
+/* a box with a password asks for it; one with a screen may also show a code to type */
+setInterval(() => { if (!$('pair').hidden) who(); }, 3000);
+function who() {
+  return fetch('/login').then(r => r.json()).then(l => {
+    $('login').hidden = !l.password;
+    $('pairing').hidden = l.password && !l.pairing;      /* a code, while the box offers one */
+    $('heading').textContent = t(l.password ? 'sign_in' : 'web_title');
+    $('intro').textContent = t(l.password ? 'web_login_intro' : 'web_pair_intro');
+    $('settings').hidden = !l.admin;
+  }).catch(() => {});
+}
+
+fetch('/strings').then(r => r.json()).then(texts => {
+  T = texts;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  $('code').placeholder = t('web_code');
+  $('name').placeholder = t('web_name');
+  $('name').value = device;
+  $('theme').value = localStorage.getItem('theme') || 'warm';
+  $('theme').onchange();
+  if (T.build) $('version').textContent = t('version_line').replace('{version}', T.build);
+  show();
+  who().then(connect);
+});
+</script>
+</body>
+</html>

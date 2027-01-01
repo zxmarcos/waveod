@@ -1,0 +1,2 @@
+# ESP32-S3-DevKitC-1 N8R8: 8 MB flash and 8 MB octal PSRAM. A module with more flash or quad PSRAM: change here.
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y

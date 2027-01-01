@@ -64,7 +64,7 @@
        looper's buffer). The screens used 592 KB of it at most before the control screens' views, 626 KB with
        them (the map and a footswitch's links opened), measured on the PC, where pointers are twice the pedal's
        (waveod-sim's mem command). */
-    #define LV_MEM_SIZE (944 * 1024U)           /*[bytes]*/
+    #define LV_MEM_SIZE (928 * 1024U)           /*[bytes]*/
 
     /*Size of the memory expand for `lv_malloc()` in bytes*/
     #define LV_MEM_POOL_EXPAND_SIZE 0

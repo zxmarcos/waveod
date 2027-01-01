@@ -48,6 +48,7 @@ enum fs_function {
     FSF_MODE = 23, FSF_SLOT1 = 24, FSF_SLOT12 = 35,
     /* waveod's (never in a record of the original's): the global EQ's profiles (model/eq_profile.h) */
     FSF_EQ_PREV = 40, FSF_EQ_NEXT = 41, FSF_EQ_1 = 42, FSF_EQ_10 = 51,
+    FSF_STANDBY = 52,                       /* waveod's: into standby (ui.c) */
 };
 
 struct exp_target {

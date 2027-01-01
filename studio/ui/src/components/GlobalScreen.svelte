@@ -145,7 +145,7 @@
     <div class="body">
       <div class="sections" role="tablist" aria-label={t('global.sections')} aria-orientation="vertical" tabindex="-1" onkeydown={navKey}>
         {#each SECTIONS as x (x.id)}
-          <button class="sec" class:on={sec === x.id} data-id={x.id} role="tab" aria-selected={sec === x.id}
+          <button class={['sec', { on: sec === x.id }]} data-id={x.id} role="tab" aria-selected={sec === x.id}
                   tabindex={sec === x.id ? 0 : -1}
                   onclick={() => (globals.section = x.id)}>
             <span class="ic"><Icon name={x.icon} size={18} stroke={2} /></span>
@@ -193,13 +193,13 @@
                   <text class="ax" x={HP.l - 6} y={hist.y(hist.lo) + 4} text-anchor="end">{hist.lo} °C</text>
                   <polyline class="line" points={hist.line} />
                   {#if hover !== null && globals.history[hover]}
-                    {@const p = globals.history[hover]}
+                    {const p = $derived(globals.history[hover])}
                     <line class="cross" x1={hist.x(p.t)} x2={hist.x(p.t)} y1={HP.t} y2={HP.t + hist.hh} />
                     <circle class="dot" cx={hist.x(p.t)} cy={hist.y(p.v)} r="4" />
                   {/if}
                 </svg>
                 {#if hover !== null && globals.history[hover]}
-                  {@const p = globals.history[hover]}
+                  {const p = $derived(globals.history[hover])}
                   <span class="htip" style:left="{Math.min(hist.x(p.t), Math.max(100, histW) - 160)}px">{new Date(p.t).toLocaleTimeString(i18n.lang)} · {deg(p.v)}</span>
                 {/if}
               {:else}
@@ -215,7 +215,7 @@
           </header>
           <div class="rows">
             {#each rowsOf(card) as r (r.name)}
-              {@const c = r.control}
+              {const c = $derived(r.control)}
               <div class="row">
                 <div class="what">
                   <span class="t">{r.title}</span>
@@ -226,7 +226,7 @@
                   {#if c.kind === 'choice' && c.options.length <= 4}
                     <div class="seg" role="radiogroup" aria-label={r.title}>
                       {#each c.options as o, n (n)}
-                        <button role="radio" aria-checked={v(r.name) === n} class:on={v(r.name) === n}
+                        <button role="radio" aria-checked={v(r.name) === n} class={{ on: v(r.name) === n }}
                                 onclick={() => globals.set(r.name, n)}>{o}</button>
                       {/each}
                     </div>
@@ -236,16 +236,16 @@
                     </select>
                   {:else if c.kind === 'switch'}
                     <div class="seg" role="radiogroup" aria-label={r.title}>
-                      <button role="radio" aria-checked={!v(r.name)} class:on={!v(r.name)} onclick={() => globals.set(r.name, 0)}>{c.off}</button>
-                      <button role="radio" aria-checked={!!v(r.name)} class:on={!!v(r.name)} onclick={() => globals.set(r.name, 1)}>{c.on}</button>
+                      <button role="radio" aria-checked={!v(r.name)} class={{ on: !v(r.name) }} onclick={() => globals.set(r.name, 0)}>{c.off}</button>
+                      <button role="radio" aria-checked={!!v(r.name)} class={{ on: !!v(r.name) }} onclick={() => globals.set(r.name, 1)}>{c.on}</button>
                     </div>
                   {:else if c.kind === 'list'}
                     <select value={v(r.name)} aria-label={r.title} onchange={(e) => globals.set(r.name, Number(e.currentTarget.value))}>
                       {#each c.options as [val, label] (val)}<option value={val}>{label}</option>{/each}
                     </select>
                   {:else if c.kind === 'range' && s(r.name)}
-                    {@const x = s(r.name)!}
-                    <div class="range" class:locked={locked(r)}>
+                    {const x = $derived(s(r.name)!)}
+                    <div class={['range', { locked: locked(r) }]}>
                       <input type="range" min={x.min} max={x.max} step={x.step} value={x.value} aria-label={r.title} style:--p="{((x.value - x.min) / Math.max(1e-9, x.max - x.min)) * 100}%"
                              disabled={locked(r)}
                              oninput={(e) => globals.set(r.name, Number(e.currentTarget.value))} />
@@ -254,8 +254,8 @@
                   {:else if c.kind === 'tempo'}
                     <div class="range">
                       <div class="seg" role="radiogroup" aria-label={r.title}>
-                        <button role="radio" aria-checked={!v('tempo')} class:on={!v('tempo')} onclick={() => tempo(false)}>{t('global.off')}</button>
-                        <button role="radio" aria-checked={!!v('tempo')} class:on={!!v('tempo')} onclick={() => tempo(true)}>{t('global.on')}</button>
+                        <button role="radio" aria-checked={!v('tempo')} class={{ on: !v('tempo') }} onclick={() => tempo(false)}>{t('global.off')}</button>
+                        <button role="radio" aria-checked={!!v('tempo')} class={{ on: !!v('tempo') }} onclick={() => tempo(true)}>{t('global.on')}</button>
                       </div>
                       {#if v('tempo')}
                         <input type="range" min="40" max="300" step="1" value={v('tempo')} aria-label="BPM" style:--p="{((v('tempo') - 40) / 260) * 100}%"
@@ -264,8 +264,8 @@
                       {/if}
                     </div>
                   {:else if c.kind === 'exp'}
-                    {@const lo = v(`exp${c.pedal}_min`)}
-                    {@const hi = v(`exp${c.pedal}_max`)}
+                    {const lo = $derived(v(`exp${c.pedal}_min`))}
+                    {const hi = $derived(v(`exp${c.pedal}_max`))}
                     <div class="range">
                       <span class="cal" aria-hidden="true"><i style:left="{(lo / 255) * 100}%" style:width="{Math.max(2, ((hi - lo) / 255) * 100)}%"></i></span>
                       <b>{lo} – {hi}</b>

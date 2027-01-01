@@ -1,0 +1,2 @@
+# Arduino Nano ESP32: NORA-W106 module, 16 MB flash and 8 MB octal PSRAM. No screen.
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y

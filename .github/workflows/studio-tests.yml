@@ -1,0 +1,107 @@
+# waveod Studio's tests on Windows and macOS (specs/001-macos-support). The same tests run locally with
+# python studio/run_tests.py
+name: Studio tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false              # one system's failure must not hide the other's result
+      matrix:
+        os: [windows-latest, macos-latest]
+        python: ['3.11', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Python packages
+        run: python -m pip install pywebview==6.2.1 cryptography
+
+      - name: The system's MIDI API loads
+        working-directory: studio
+        run: python -c "from waveod_studio.usb import htmidi; print(htmidi.Port.__module__, htmidi.list_ports())"
+
+      - name: Tests
+        run: python studio/run_tests.py
+
+      - name: Version and translations
+        run: |
+          python tools/version.py check
+          python tools/i18n.py check --strict
+
+  package:
+    name: macOS app
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: studio/ui/package-lock.json
+
+      - name: Python packages
+        run: python -m pip install pyinstaller==6.22.3 pywebview==6.2.1 sounddevice==0.5.6 cryptography pillow
+
+      # fails when the app's signature does not verify
+      - name: Package
+        run: |
+          python tools/wvbuild.py clonefit
+          python tools/package_studio.py work/studio.zip --clonefit out/clonefit/clonefit
+
+      - name: The app carries the version
+        run: |
+          ditto -x -k work/studio.zip work/unzipped
+          app=work/unzipped/waveod-studio/waveod-studio.app
+          test "$(plutil -extract CFBundleShortVersionString raw $app/Contents/Info.plist)" = "$(tr -d '[:space:]' < VERSION)"
+          codesign --verify --deep --strict $app
+
+  interface:
+    name: Interface on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: studio/ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: studio/ui/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build

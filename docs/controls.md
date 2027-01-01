@@ -200,6 +200,11 @@ the global ones out. MENU turns move the cursor over the rows, MENU press (or a 
 (the pairs straight away, without KEY), EFX shows the next mode, dragging scrolls. On the global table the same,
 without the active preset's key, the modulators and KNOBS.
 
+A–D (right of C+D; in the list view a row under EXT FS 2; preset and stomp mode): a sheet that makes A-D scenes 1-4 in
+the mode shown, on HOLD (PRESS stays) or on PRESS (what it did goes; HOLD stays), in this preset or in every preset
+(on the global table only the latter; stored at once from a preset's map). An ALTERNATE key is made FREE. REMOVE takes
+the scenes out; on the global table preset mode gets its preset links back.
+
 A second page, CONTROLS · MODULATORS (on a preset only): a card per modulator, MOD 1-4, with its type and rate,
 a small drawing of it playing and its first link (+n for the others); a card opens the modulators screen on it
 (Modulators, below). MENU turns go on from KNOBS to MOD 1-4 and the page follows; swipe sideways or tap a page's
@@ -377,6 +382,10 @@ group (green A, red B) everywhere. The tuner and any warning switch the key LEDs
 looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
 waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)
 and half speed on BANK + (yellow). The BANK screen: all six blink cyan together, the playing preset's key white.
+Rest (Settings › Power, `ui/idle_plan.h`) switches every LED off, the EXP one too, until the next control. Standby
+breathes all of them red (or leaves them off): the LEDs have no brightness, so they are switched every millisecond
+(`breathe_on`, `leds_flush`). In standby only a press or a turn wakes, and is swallowed, footswitches too. Stage lock
+takes every event but the footswitches'; MENU held ends it.
 
 ## After a crash
 
@@ -414,6 +423,7 @@ overdub shows until it is undone), the levels and a card per footswitch. The foo
 | C + D, EXIT | Leave (the loop keeps playing) |
 | Knob 1 / 3 | Record / playback level (100 / 100 = unity) |
 | Knob 2 | PRE (mono, before the effects: the loop goes through them) / POST (stereo, after them); only while empty |
+| MENU turn, or tap Samples | The samples sheet: with the looper empty load an own recording; with a loop save it (PRE only, first 4 s) |
 | MENU press | Erase the loop (stopped) |
 | SYNC / 1/2 / REV chips (touch, top right of the waveform) | The same three switches |
 

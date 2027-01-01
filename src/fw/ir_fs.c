@@ -433,12 +433,12 @@ int irfs_rename(enum irfs_kind kind, int slot, const char *name)
     return rewrite_part(f, part, cur, idx, e, 1, 0);
 }
 
-int irfs_delete_clone(int slot)
+int irfs_delete(enum irfs_kind kind, int slot)
 {
     generation++;
-    if (ext_slot(IRFS_CLONE, slot) >= 0)
-        return ext_delete(ext_slot(IRFS_CLONE, slot));
-    struct fs *f = &clone_fs;
+    if (ext_slot(kind, slot) >= 0)
+        return ext_delete(ext_slot(kind, slot));
+    struct fs *f = fs_of(kind);
     if (!slot_ok(f, slot))
         return -1;
     unsigned cur = f->current[(unsigned)slot / f->per];
@@ -450,4 +450,9 @@ int irfs_delete_clone(int slot)
         return 0;
     e[0] = 0;
     return flash_program(entry_at(f, cur, (unsigned)slot % f->per), e, f->esize) ? -1 : 0;
+}
+
+int irfs_delete_clone(int slot)
+{
+    return irfs_delete(IRFS_CLONE, slot);
 }

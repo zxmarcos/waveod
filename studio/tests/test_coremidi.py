@@ -1,6 +1,6 @@
 """macOS (usb/coremidi.py): the thread that keeps CoreMIDI's device list current, and the packet list a message is
 sent in. Lists ports, opens none. A restart of the pedal and a firmware write cannot be simulated: check those with
-a real one (../../docs/update_troubleshooting.md).
+a real one (specs/001-macos-support/tasks.md, T013, T014).
     python tests/test_coremidi.py
 """
 import os

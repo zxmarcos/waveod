@@ -443,7 +443,7 @@ def test_web(tmp):
     asked['answer'] = os.path.join(tmp, 'web')       # no extension: the dialog's type was the first, the pack
     r = api.export_preset(4)
     check(r['pack'] and r['file'] == 'web.wvpack' and r['clones'] == 1 and r['irs'] == 2 and
-          r['missing'] == ['0x57080999'] and asked['name'] == '02A PACK TEST' and '.wvpack' in asked['types'][0],
+          r['missing'] == ([] if mod else ['0x57030abc']) + ['0x57080999'] and asked['name'] == '02A PACK TEST' and '.wvpack' in asked['types'][0],
           'web export: %s, asked for "%s"' % (r, asked['name']))
     asked['answer'] = os.path.join(tmp, 'web.wvp')
     r = api.export_preset(4)

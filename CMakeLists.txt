@@ -95,6 +95,10 @@ if(WAVEOD_FW)
     set_target_properties(waveod PROPERTIES OUTPUT_NAME waveod.elf LINK_DEPENDS "${FW_LD}")
     target_include_directories(waveod PRIVATE ${APP_INCLUDES} config/freestanding)
     target_compile_options(waveod PRIVATE ${FW_OPT} -flto ${COMMON_FLAGS} ${FW_FLAGS})
+    # the editor protocol runs in the main loop only: built small, for the SDRAM it leaves the screens and themes
+    file(GLOB WAVEOD_SMALL_SOURCES ${CMAKE_SOURCE_DIR}/src/editor/*.c)
+    # appended: wv_msgs.c already has the option that includes the version
+    set_property(SOURCE ${WAVEOD_SMALL_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "-Os")
     target_link_options(waveod PRIVATE -flto -Wl,--lto-O3 -Wl,-O3 -T "${FW_LD}" -Wl,--gc-sections
                         -Wl,--entry=reset_handler -Wl,-Map=${CMAKE_BINARY_DIR}/waveod.map)
     target_link_libraries(waveod PRIVATE lvgl "${BUILTINS}")

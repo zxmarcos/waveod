@@ -177,7 +177,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     (void)ui;
     static const char *const letters[4] = { "A", "B", "C", "D" };
     for (int c = 0; c < 4; c++) {
-        lv_obj_t *h = theme_label(root, &font_tag_15, C_SECOND, 0);
+        lv_obj_t *h = theme_label(root, &font_tag_15, theme_ink(c, C_SECOND), 0);
         lv_label_set_text_static(h, letters[c]);
         lv_obj_set_pos(h, CELL_X + c * (CELL_W + GAP) + IN_X, HEAD_Y);
     }
@@ -341,7 +341,7 @@ static void refresh(struct ui_ctx *ui)
         int bank = s.top + row;
         lv_snprintf(text, sizeof text, "%02d", bank + 1);
         theme_set_text(s.bank[row], text);
-        theme_set_color(s.bank[row], bank == r->index / 4 ? C_ACCENT : C_SECOND);
+        theme_set_color(s.bank[row], bank == r->index / 4 ? C_ACCENT : theme_ink(bank % 4, C_SECOND));
         for (int c = 0; c < 4; c++) {
             int i = bank * 4 + c, active = i == r->index, cursor = i == ui->preset_cursor;
             /* the active one as edited, the others as stored: read every time (a table look-up), a save or the
@@ -357,7 +357,10 @@ static void refresh(struct ui_ctx *ui)
             theme_set_color(s.name[row][c], active ? C_ACCENT : name[0] ? C_PRIMARY : C_QUIET);
             uint32_t bg = active ? C_ACCENT_BG : C_SURFACE;
             theme_set_bg(s.cell[row][c], bg);
-            theme_set_border(s.cell[row][c], cursor ? C_PRIMARY : bg);     /* the cursor: the ring only */
+            /* the cursor's ring; a theme with lines: the playing one ringed, lines only on the cursor's bank (A-D) */
+            theme_set_border(s.cell[row][c], cursor ? C_PRIMARY
+                             : active ? (theme_lit_ring(C_ACCENT) ? C_ACCENT : bg)
+                             : bank == ui->preset_cursor / 4 ? theme_edge(c, bg) : bg);
         }
     }
     refresh_ask(ui);

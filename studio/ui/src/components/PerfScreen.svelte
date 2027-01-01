@@ -123,7 +123,7 @@
             {#if !perf.live}
               <button class="pill" disabled={perf.reading} onclick={() => perf.readOnce()}>{perf.reading ? t('perf.reading') : t('perf.read_now')}</button>
             {/if}
-            <button class="toggle" class:on={perf.live} role="switch" aria-checked={perf.live} onclick={() => perf.setLive(!perf.live)}
+            <button class={['toggle', { on: perf.live }]} role="switch" aria-checked={perf.live} onclick={() => perf.setLive(!perf.live)}
                     title={t('perf.live_title')}>
               <span class="dot"></span>{perf.live ? t('perf.live') : t('perf.stopped')}
             </button>
@@ -151,11 +151,11 @@
                onpointerleave={() => { hot = null; tip = null; }}>
             <div class="fill" style:width="{Math.min(100, 100 * share)}%">
               {#each rows as r (r.slot)}
-                <span class="part" class:hot={hot === `s${r.slot}`} style:flex={Math.max(r.mean, 1)} style:background={r.info.color}
+                <span class={['part', { hot: hot === `s${r.slot}` }]} style:flex={Math.max(r.mean, 1)} style:background={r.info.color}
                       role="presentation"
                       onpointermove={(e) => segTip(e, `s${r.slot}`, `${r.info.tag} ${r.name} · ${kc(r.mean)} · ${pct(r.mean / use.budget)}`)}></span>
               {/each}
-              <span class="part fw" class:hot={hot === 'fw'} style:flex={Math.max(use.firmware, 1)} role="presentation"
+              <span class={['part fw', { hot: hot === 'fw' }]} style:flex={Math.max(use.firmware, 1)} role="presentation"
                     onpointermove={(e) => segTip(e, 'fw', `${t('perf.firmware')} · ${kc(use.firmware)} · ${pct(use.firmware / use.budget)}`)}></span>
             </div>
             {#if use.worst > 0}<i class="worst" style:left="{Math.min(100, (100 * use.worst) / use.budget)}%" title={t('perf.worst')}></i>{/if}
@@ -168,7 +168,7 @@
               <thead><tr><th>{t('perf.col_block')}</th><th class="n">{t('perf.col_mean')}</th><th class="n">{t('perf.col_max')}</th><th class="n">{t('perf.col_last')}</th><th class="n">{t('perf.col_use')}</th><th class="barcol"></th></tr></thead>
               <tbody>
                 {#each rows as r (r.slot)}
-                  <tr class:hot={hot === `s${r.slot}`} onpointerenter={() => (hot = `s${r.slot}`)} onpointerleave={() => (hot = null)}>
+                  <tr class={{ hot: hot === `s${r.slot}` }} onpointerenter={() => (hot = `s${r.slot}`)} onpointerleave={() => (hot = null)}>
                     <td class="name" title={r.info.name}><i class="chip" style:background={r.info.color}></i>{r.name}</td>
                     <td class="n strong">{kc(r.mean)}</td>
                     <td class="n">{kc(r.max)}</td>
@@ -179,7 +179,7 @@
                 {:else}
                   <tr><td colspan="6" class="none">{t('perf.no_blocks')}</td></tr>
                 {/each}
-                <tr class="fwrow" class:hot={hot === 'fw'}>
+                <tr class={['fwrow', { hot: hot === 'fw' }]}>
                   <td class="name"><i class="chip fw"></i><button class="link" onclick={() => (showSections = !showSections)} aria-expanded={showSections}>
                     {t('perf.firmware')} <Icon name={showSections ? 'down' : 'next'} size={13} stroke={2.2} /></button></td>
                   <td class="n strong">{kc(use.firmware)}</td><td class="n"></td><td class="n"></td>
@@ -218,9 +218,9 @@
               </tr></thead>
               <tbody>
                 {#each perf.runs as r (r.id)}
-                  {@const m = crcMark(r)}
-                  {@const d = delta(r)}
-                  <tr class:shown={perf.shown === r.id} onclick={() => (perf.shown = r.id)}>
+                  {const m = $derived(crcMark(r))}
+                  {const d = $derived(delta(r))}
+                  <tr class={{ shown: perf.shown === r.id }} onclick={() => (perf.shown = r.id)}>
                     <td>
                       <span class="name"><i class="chip" style:background={menuInfo(r.result.menu).color}></i><b>{r.label}</b>{#if r.result.cold}<span class="flag">{t('perf.flag_cold')}</span>{/if}{#if r.result.bypass}<span class="flag">{t('perf.flag_bypass')}</span>{/if}</span>
                       <small>{r.detail} · {tn('perf.n_blocks', r.result.blocks)}{#if r.result.build_s}{` · ${t('perf.built_in', { s: comma(r.result.build_s, 1) })}`}{/if} · {new Date(r.at).toLocaleTimeString(i18n.lang)}</small>
@@ -229,7 +229,7 @@
                     <td class="n wideonly">{kc(r.result.p99)}</td>
                     <td class="n">{kc(r.result.max)}</td>
                     <td class="n strong">{r.result.emu ? '—' : pct(r.result.median / r.result.budget)}</td>
-                    <td class="n delta" class:better={d.startsWith('-')} class:worse={d.startsWith('+')}>{d}</td>
+                    <td class={['n delta', { better: d.startsWith('-'), worse: d.startsWith('+') }]}>{d}</td>
                     <td class="crc">
                       <code>{r.result.crc}</code>
                       {#if m === 'ref'}<span class="mark ref">{t('perf.ref')}</span>
@@ -290,8 +290,8 @@
       <p class="text">{t('perf.bench_text')}</p>
 
       <div class="seg wide" role="radiogroup" aria-label={t('perf.what')}>
-        <button role="radio" aria-checked={perf.source === 'catalog'} class:on={perf.source === 'catalog'} onclick={() => (perf.source = 'catalog')}>{t('perf.from_pedal')}</button>
-        <button role="radio" aria-checked={perf.source === 'file'} class:on={perf.source === 'file'} onclick={() => (perf.source = 'file')}>{t('perf.from_file')}</button>
+        <button role="radio" aria-checked={perf.source === 'catalog'} class={{ on: perf.source === 'catalog' }} onclick={() => (perf.source = 'catalog')}>{t('perf.from_pedal')}</button>
+        <button role="radio" aria-checked={perf.source === 'file'} class={{ on: perf.source === 'file' }} onclick={() => (perf.source = 'file')}>{t('perf.from_file')}</button>
       </div>
       {#if perf.source === 'catalog'}
         <select bind:value={perf.menu} aria-label={t('perf.menu')}>
@@ -305,13 +305,13 @@
         <p class="text small">{@html t('perf.bench_file')}</p>
         <button class="pill file-pick" onclick={() => perf.pickModule()}><Icon name="file" size={15} stroke={2} />{t('perf.pick_file')}</button>
         {#if perf.module}
-          {@const m = perf.module}
+          {const m = $derived(perf.module)}
           <div class="file">
             {#if m.name}<b>{m.name}</b>{/if}
             <span>{m.file}{#if m.source}<span class="flag">{t('perf.source_flag')}</span>{/if}</span>
             <span>{#if m.size}{bytes(m.size)} · {/if}{#if m.menu !== undefined}{menuInfo(m.menu).name} · {/if}{t('perf.saved_at', { time: time(m.modified) })}</span>
           </div>
-          <button class="toggle" class:on={perf.watching} role="switch" aria-checked={perf.watching}
+          <button class={['toggle', { on: perf.watching }]} role="switch" aria-checked={perf.watching}
                   onclick={() => perf.setWatch(!perf.watching)}
                   title={t(m.source ? 'perf.watch_title_src' : 'perf.watch_title')}>
             <span class="dot"></span>{perf.watching ? t('perf.watching') : t('perf.watch')}
@@ -329,7 +329,7 @@
         <span>{t('perf.blocks_label')}</span>
         <div class="seg" role="radiogroup" aria-label={t('perf.blocks_aria')}>
           {#each perf.emu ? [20, 50, 200] : BLOCKS as n (n)}
-            <button role="radio" aria-checked={perf.opts.blocks === n} class:on={perf.opts.blocks === n}
+            <button role="radio" aria-checked={perf.opts.blocks === n} class={{ on: perf.opts.blocks === n }}
                     onclick={() => (perf.opts.blocks = n)}>{n}</button>
           {/each}
         </div>

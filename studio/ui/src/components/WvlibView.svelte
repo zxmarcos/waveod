@@ -55,7 +55,7 @@
         <b>{t('wvlib.all')}</b><span class="n">{num(wvlib.all)}</span>
       </button>
       {#each MENUS.filter((m) => (wvlib.menus[m.tag] ?? 0) > 0) as m (m.tag)}
-        <button class="chip" class:current={wvlib.menu === m.tag} style:--c={m.color}
+        <button class={['chip', { current: wvlib.menu === m.tag }]} style:--c={m.color}
                 aria-current={wvlib.menu === m.tag ? 'true' : undefined} onclick={() => wvlib.filter(m.tag)}>
           <b>{m.tag}</b><span class="n">{num(wvlib.menus[m.tag])}</span>
         </button>
@@ -75,7 +75,7 @@
           {#each groups as g (g.mi.tag)}
             <h3 style:--c={g.mi.color}><Icon name={g.mi.icon} size={14} stroke={2} />{g.mi.name} <span class="n">{num(g.items.length)}</span></h3>
             {#each g.items as x (x.slug)}
-              <button class:picked={x.slug === wvlib.picked} style:--c={g.mi.color}
+              <button class={{ picked: x.slug === wvlib.picked }} style:--c={g.mi.color}
                       aria-current={x.slug === wvlib.picked ? 'true' : undefined}
                       onclick={() => (wvlib.picked = x.slug)}>
                 <span class="txt">
@@ -83,7 +83,7 @@
                   <span class="by"><span class="at">@</span>{x.author.handle}</span>
                 </span>
                 <span class="meta">
-                  <span class="rating" class:none={x.rating.avg === null}>
+                  <span class={['rating', { none: x.rating.avg === null }]}>
                     {#if x.rating.avg !== null}<Icon name="star" size={11} stroke={1.5} />{/if}{rating(x)}
                   </span>
                   <span class="down"><Icon name="download" size={11} stroke={2.4} />{num(x.downloads)}</span>

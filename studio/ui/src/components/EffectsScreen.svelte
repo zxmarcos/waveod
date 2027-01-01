@@ -42,9 +42,9 @@
       <span class="sub">{studio.fxSource === 'wvlib' ? t('wvlib.sub') : t('fx.sub')}</span>
     </div>
     <div class="source" role="group" aria-label={t('fx.source_aria')}>
-      <button class:on={studio.fxSource === 'pedal'} aria-pressed={studio.fxSource === 'pedal'}
+      <button class={{ on: studio.fxSource === 'pedal' }} aria-pressed={studio.fxSource === 'pedal'}
               onclick={() => (studio.fxSource = 'pedal')}>{t('fx.source_pedal')}</button>
-      <button class:on={studio.fxSource === 'wvlib'} aria-pressed={studio.fxSource === 'wvlib'}
+      <button class={{ on: studio.fxSource === 'wvlib' }} aria-pressed={studio.fxSource === 'wvlib'}
               onclick={() => (studio.fxSource = 'wvlib')}>{t('tab.wvlib')}</button>
     </div>
     {#if studio.fxSource === 'wvlib'}
@@ -58,7 +58,7 @@
       </button>
     {:else}
       {#if lib}
-        {@const usage = t('fx.usage', { used: kb(lib.used), total: kb(lib.capacity) })}
+        {const usage = $derived(t('fx.usage', { used: kb(lib.used), total: kb(lib.capacity) }))}
         <div class="usage" title={usage}>
           <div class="meter"><span style:width="{Math.max(usedPct, lib.used ? 1 : 0)}%"></span></div>
           <span>{usage}</span>
@@ -82,10 +82,10 @@
     <div class="body">
       <nav class="list" aria-label={t('fx.list_aria')}>
         {#each groups as [menu, mods] (menu)}
-          {@const mi = menuInfo(menu)}
+          {const mi = $derived(menuInfo(menu))}
           <h3 style:--c={mi.color}><Icon name={mi.icon} size={14} stroke={2} />{mi.name}</h3>
           {#each mods as x (x.id)}
-            <button class:picked={x.id === effects.picked} style:--c={mi.color} onclick={() => (effects.picked = x.id)}
+            <button class={{ picked: x.id === effects.picked }} style:--c={mi.color} onclick={() => (effects.picked = x.id)}
                     aria-current={x.id === effects.picked ? 'true' : undefined}>
               <span class="nm">{x.name}</span>
               {#if x.problem}<span class="warn" title={problemOf(x)}><Icon name="info" size={15} stroke={2} /></span>{/if}
@@ -96,7 +96,7 @@
       </nav>
 
       {#if m}
-        {@const mi = menuInfo(m.menu)}
+        {const mi = $derived(menuInfo(m.menu))}
         <section class="detail" style:--c={mi.color} style:--dark={mi.dark} aria-label={m.name}>
           <div class="head">
             <span class="badge"><Icon name={mi.icon} size={24} stroke={2} /></span>

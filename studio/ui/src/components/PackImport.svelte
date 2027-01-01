@@ -114,7 +114,7 @@
     {#if plan.firmware}<div><dt>{t('pack.firmware_ver')}</dt><dd>{plan.firmware}</dd></div>{/if}
   </dl>
 
-  <div class="list" class:busy={pk.busy}>
+  <div class={['list', { busy: pk.busy }]}>
     {#if !things.length && !modules.length}
       <p class="none">{t('pack.nothing')}</p>
     {/if}
@@ -122,7 +122,7 @@
       <h4>{t('pack.captures')}</h4>
       <ul>
         {#each things as it (it.key)}
-          {@const s = status(it)}
+          {const s = $derived(status(it))}
           <li>
             <span class="kind">{typeLabel(it)}</span>
             <span class="name" title={it.name}>{it.name || slotName(it, it.src)}</span>
@@ -146,7 +146,7 @@
       <h4>{t('pack.modules')}</h4>
       <ul>
         {#each modules as it (it.key)}
-          {@const s = status(it)}
+          {const s = $derived(status(it))}
           <li>
             <span class="kind">{t('pack.type_module')}</span>
             <span class="name" title={it.category ? `${it.category} › ${it.name}` : it.name}>{it.name || `0x${it.src.toString(16).padStart(8, '0')}`}</span>
@@ -187,7 +187,7 @@
   </div>
 
   <footer>
-    <p class:lost={!isVacant(to) || live}>
+    <p class={{ lost: !isVacant(to) || live }}>
       {#if !plan.ready}
         {t('pack.not_ready')}
       {:else}

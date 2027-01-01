@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- New firmware for the box, open only while the box says so (main/update.h). -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>waveod box</title>
+<style>
+body { margin:0; background:#120c0a; color:#fff5ea; font:16px system-ui, sans-serif }
+main { max-width:560px; margin:0 auto; padding:12px }
+h1 { font-size:22px }
+button, input { font:inherit; color:#fff5ea; background:#3f2e25; border:0; border-radius:8px; padding:12px; min-height:46px; width:100%; box-sizing:border-box; margin-bottom:10px }
+button { background:#ff9f5c; color:#1f0e03 }
+progress { width:100% }
+.note { color:#b5a597 }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-t="update_title"></h1>
+  <p id="version" class="note"></p>
+  <form id="send">
+    <input id="code" inputmode="numeric" autocomplete="off" maxlength="6" required>
+    <p class="note" data-t="update_file"></p>
+    <input id="file" type="file" accept=".bin" required>
+    <p id="chosen"></p>
+    <button id="go" data-t="update_send"></button>
+  </form>
+  <progress id="bar" max="100" value="0" hidden></progress>
+  <p id="said" class="note"></p>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let T = {};
+const t = key => T[key] || key;
+let chosen = '';
+
+/* the version inside an image, as the box would show it: from the description at its start (esp_app_desc_t) */
+$('file').onchange = async () => {
+  chosen = '';
+  const file = $('file').files[0];
+  if (file) {
+    const d = new Uint8Array(await file.slice(0, 180).arrayBuffer());
+    if (d.length === 180 && new DataView(d.buffer).getUint32(32, true) === 0xABCD5432) {
+      const version = new TextDecoder().decode(d.subarray(48, 80)).split('\0')[0];
+      const hash = [...d.subarray(176, 180)].map(b => b.toString(16).padStart(2, '0')).join('');
+      chosen = version + ' (' + hash + ')';
+    }
+  }
+  $('chosen').textContent = chosen && t('update_file_version').replace('{version}', chosen);
+};
+
+/* once it has restarted, what does it run? */
+function running(tries) {
+  fetch('/strings').then(r => r.json()).then(now => {
+    const same = !chosen || now.build === chosen;
+    $('said').textContent = t(same ? 'update_running' : 'update_not_kept').replace('{version}', now.build);
+  }).catch(() => { if (tries > 1) setTimeout(running, 3000, tries - 1); });
+}
+
+$('send').onsubmit = e => {
+  e.preventDefault();
+  const x = new XMLHttpRequest();
+  const done = ok => {
+    $('said').textContent = ok ? t('update_done') : t('update_failed') + ' [' + x.status + ']';
+    $('go').disabled = ok;
+    $('bar').hidden = true;
+    if (ok) setTimeout(running, 10000, 10);
+  };
+  $('go').disabled = true;
+  $('bar').hidden = false;
+  x.upload.onprogress = p => {
+    const percent = Math.round(100 * p.loaded / p.total);
+    $('bar').value = percent;
+    $('said').textContent = t('update_sending').replace('{percent}', percent);
+  };
+  x.onload = () => done(x.status === 200);
+  x.onerror = () => done(false);
+  x.open('POST', '/update');
+  x.setRequestHeader('X-Code', $('code').value);
+  x.send($('file').files[0]);
+};
+
+fetch('/strings').then(r => r.json()).then(texts => {
+  T = texts;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  $('code').placeholder = t('web_code');
+  if (T.build) $('version').textContent = t('version_line').replace('{version}', T.build);
+});
+</script>
+</body>
+</html>

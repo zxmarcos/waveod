@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
-  import { BROWSABLE, menuInfo } from '../lib/menus';
+  import { BROWSABLE, menuInfo, UNTRANSLATED_TYPES } from '../lib/menus';
   import { studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { CatalogItem, Favorite } from '../lib/types';
@@ -38,7 +38,8 @@
       return out;
     }
     for (const item of items(studio.browseMenu)) {
-      const title = item.type && item.type !== '-' && item.type !== '/' ? item.type : menu.name;
+      const title = item.type && item.type !== '-' && item.type !== '/' && !UNTRANSLATED_TYPES.includes(item.type)
+        ? item.type : menu.name;
       let g = out.find((x) => x.title === title);
       if (!g) out.push((g = { title, menu: studio.browseMenu, items: [] }));
       g.items.push(item);
@@ -87,7 +88,7 @@
     <!-- first the categories, as the pedal goes: menu, then model; each in its menu's colour, with its count -->
     <nav class="cats" aria-label={t('browser.categories')}>
       {#if studio.canFavorites}
-        <button class="cat" style:--c="var(--accent)" style:--t="var(--accent-bg)" class:here={showFav}
+        <button class={['cat', { here: showFav }]} style:--c="var(--accent)" style:--t="var(--accent-bg)"
                 onclick={() => { showFav = true; picking = false; }}>
           <span class="ico"><Icon name="star" size={16} stroke={1.9} /></span>
           <span class="cname">{t('fav.title')}</span>
@@ -96,7 +97,7 @@
         </button>
       {/if}
       {#each BROWSABLE as m (m.menu)}
-        <button class="cat" style:--c={m.color} style:--t={m.dark} class:here={!showFav && studio.browseMenu === m.menu}
+        <button class={['cat', { here: !showFav && studio.browseMenu === m.menu }]} style:--c={m.color} style:--t={m.dark}
                 aria-current={!showFav && studio.browseMenu === m.menu}
                 onclick={() => { studio.browseMenu = m.menu; showFav = false; picking = false; }}>
           <span class="ico"><Icon name={m.icon} size={16} stroke={1.9} /></span>
@@ -144,7 +145,7 @@
           <ul>
             {#each g.items as f (f.key)}
               <li class="fav">
-                <button class="item" class:missing={f.missing} style:--c={menuInfo(f.menu).color} draggable={!f.missing}
+                <button class={['item', { missing: f.missing }]} style:--c={menuInfo(f.menu).color} draggable={!f.missing}
                         ondragstart={(e) => dragFav(e, f)} onclick={() => studio.applyFavorite(f.key)}
                         title={f.missing ? t('fav.missing_title') : t('fav.apply_title')}>
                   <span class="name">{f.name}</span>
@@ -152,7 +153,7 @@
                   {#if f.default}<span class="star" title={t('fav.default_title')}><Icon name="star" size={13} stroke={2.2} /></span>{/if}
                 </button>
                 <span class="acts">
-                  <button class:on={f.default} title={f.default ? t('fav.default_off_title') : t('fav.default_on_title')}
+                  <button class={{ on: f.default }} title={f.default ? t('fav.default_off_title') : t('fav.default_on_title')}
                           aria-label={t('fav.default_on_title')} aria-pressed={f.default}
                           onclick={() => studio.toggleFavoriteDefault(f.key)}><Icon name="star" size={14} stroke={2.2} /></button>
                   <button title={t('fav.rename_title')} aria-label={t('fav.rename_title')}
@@ -175,9 +176,9 @@
           <h3>{g.title}</h3>
           <ul>
             {#each g.items as item (item.index)}
-              {@const here = target?.menu === g.menu && target?.id === item.id}
+              {const here = $derived(target?.menu === g.menu && target?.id === item.id)}
               <li>
-                <button class="item" class:here style:--c={menuInfo(g.menu).color} draggable="true"
+                <button class={['item', { here }]} style:--c={menuInfo(g.menu).color} draggable="true"
                         ondragstart={(e) => drag(e, g.menu, item)}
                         onclick={() => studio.choose(g.menu, item.index)}>
                   <span class="name">{item.name}</span>
